@@ -1,9 +1,16 @@
 import * as React from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Play, Pause, RotateCcw, Timer, Lightbulb } from 'lucide-react';
 import { Language } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
+import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import {
+  AnimatedNumber,
+  CollapsibleMotion,
+  NumberFlowGroup,
+} from '@/components/ui/MotionPrimitives';
 
 interface StudyTimerProps {
   defaultMinutes?: number;
@@ -23,6 +30,7 @@ export function StudyTimer({
   onSuggestHint,
 }: StudyTimerProps) {
   const copy = getCopy(lang);
+  const prefersReduced = Boolean(useReducedMotion());
   const [targetMinutes, setTargetMinutes] = React.useState(defaultMinutes);
   const [remaining, setRemaining] = React.useState(defaultMinutes * 60);
   const [running, setRunning] = React.useState(false);
@@ -66,6 +74,15 @@ export function StudyTimer({
     }
   }, [problemId, onLogSeconds]);
 
+  React.useEffect(() => {
+    return () => {
+      if (elapsedRef.current > 0) {
+        onLogSeconds(problemId, elapsedRef.current);
+        elapsedRef.current = 0;
+      }
+    };
+  }, [problemId, onLogSeconds]);
+
   const toggleRun = () => {
     if (running) {
       setRunning(false);
@@ -93,8 +110,8 @@ export function StudyTimer({
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - pct);
 
-  const mm = String(Math.floor(remaining / 60)).padStart(2, '0');
-  const ss = String(remaining % 60).padStart(2, '0');
+  const mins = Math.floor(remaining / 60);
+  const secs = remaining % 60;
   const loggedMin = Math.floor(loggedSeconds / 60);
 
   return (
@@ -106,28 +123,44 @@ export function StudyTimer({
         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <Timer className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="truncate">{copy.timer.title(targetMinutes)}</span>
+          {running && !prefersReduced ? (
+            <span
+              className="h-2 w-2 shrink-0 rounded-full bg-status-green animate-pulse"
+              aria-hidden="true"
+            />
+          ) : null}
         </h2>
         <div className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-background p-0.5">
-          {[20, 35].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => reset(m)}
-              className={cn(
-                'rounded-sm px-2 py-0.5 font-mono text-xs tabular-nums transition-colors focus-ring',
-                targetMinutes === m
-                  ? 'bg-surface-elevated font-medium text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              {m}m
-            </button>
-          ))}
+          {[20, 35].map((m) => {
+            const active = targetMinutes === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => reset(m)}
+                aria-pressed={active}
+                className={cn(
+                  'relative min-h-[28px] rounded-sm px-2 py-0.5 font-mono text-xs tabular-nums transition-colors focus-ring',
+                  active ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="timer-preset-active"
+                    transition={SPRING_INDICATOR}
+                    className="absolute inset-0 rounded-sm bg-surface-elevated"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span className="relative z-10">{m}m</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
       <div className="flex items-center gap-4">
-        <div className="relative h-[120px] w-[120px] shrink-0">
+        <div className="relative h-[112px] w-[112px] shrink-0 sm:h-[120px] sm:w-[120px]">
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
             <circle
               cx="60"
@@ -137,7 +170,7 @@ export function StudyTimer({
               stroke="hsl(var(--surface-elevated))"
               strokeWidth="7"
             />
-            <circle
+            <motion.circle
               cx="60"
               cy="60"
               r={radius}
@@ -146,14 +179,22 @@ export function StudyTimer({
               strokeWidth="7"
               strokeLinecap="round"
               strokeDasharray={circumference}
-              strokeDashoffset={dashOffset}
-              className="transition-[stroke-dashoffset] duration-slow"
+              animate={{ strokeDashoffset: dashOffset }}
+              transition={
+                prefersReduced
+                  ? { duration: 0 }
+                  : { duration: 0.35, ease: EASE_OUT_EXPO }
+              }
             />
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
-            <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
-              {mm}:{ss}
-            </span>
+            <NumberFlowGroup>
+              <span className="inline-flex items-baseline font-mono text-lg font-semibold tabular-nums text-foreground">
+                <AnimatedNumber value={mins} format={{ minimumIntegerDigits: 2 }} />
+                <span aria-hidden="true">:</span>
+                <AnimatedNumber value={secs} format={{ minimumIntegerDigits: 2 }} />
+              </span>
+            </NumberFlowGroup>
             <span className="text-[11px] leading-tight text-muted-foreground">
               {running
                 ? copy.timer.focusing
@@ -166,12 +207,12 @@ export function StudyTimer({
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col gap-2.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <p className="text-xs leading-relaxed text-muted-foreground">
             {targetMinutes === 20 ? copy.timer.desc20 : copy.timer.desc35}
           </p>
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={toggleRun} className="flex-1">
+            <Button size="sm" onClick={toggleRun} className="min-h-[38px] flex-1">
               {running ? (
                 <>
                   <Pause className="h-3.5 w-3.5" aria-hidden="true" />
@@ -189,7 +230,7 @@ export function StudyTimer({
               variant="secondary"
               onClick={() => reset(targetMinutes)}
               aria-label={copy.timer.resetAria}
-              className="h-8 w-8"
+              className="h-[38px] w-[38px]"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
@@ -202,7 +243,7 @@ export function StudyTimer({
         </div>
       </div>
 
-      {completed ? (
+      <CollapsibleMotion open={completed}>
         <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-status-yellow/35 bg-status-yellow-soft px-3 py-2 text-xs text-status-yellow-text">
           <span className="flex items-center gap-1.5 font-medium">
             <Lightbulb className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -218,7 +259,7 @@ export function StudyTimer({
             </button>
           ) : null}
         </div>
-      ) : null}
+      </CollapsibleMotion>
     </section>
   );
 }

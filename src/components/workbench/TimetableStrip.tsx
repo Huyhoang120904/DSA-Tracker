@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   BookCheck,
@@ -7,7 +8,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   Circle,
   RotateCcw,
 } from 'lucide-react';
@@ -17,9 +17,11 @@ import { Language, ProblemProgress, ScheduleResult, ScheduledDay } from '@/data/
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
 import { localizeWeek } from '@/lib/localize';
+import { SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/Controls';
+import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
 
 interface TimetableStripProps {
   schedule: ScheduleResult;
@@ -77,16 +79,16 @@ export function TimetableStrip({
   return (
     <section
       aria-label={copy.timetable.ariaLabel}
-      className="rounded-lg border border-border bg-surface px-4 py-3.5"
+      className="rounded-lg border border-border bg-surface px-3 py-3 sm:px-4 sm:py-3.5"
     >
-      {/* Top 1-Line Clean Header */}
+      {/* Top Clean Header */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="inline-flex items-center gap-0.5">
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7"
+              className="h-8 w-8"
               disabled={activeWeek <= 1}
               aria-label={copy.timetable.prevWeekAria}
               onClick={() => jumpToWeek(activeWeek - 1)}
@@ -100,7 +102,7 @@ export function TimetableStrip({
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7"
+              className="h-8 w-8"
               disabled={activeWeek >= 12}
               aria-label={copy.timetable.nextWeekAria}
               onClick={() => jumpToWeek(activeWeek + 1)}
@@ -109,7 +111,9 @@ export function TimetableStrip({
             </Button>
           </div>
 
-          <span className="text-sm font-semibold text-foreground">{activeWeekMeta.title}</span>
+          <span className="truncate text-sm font-semibold text-foreground">
+            {activeWeekMeta.title}
+          </span>
           <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
             {formatHumanDate(weekStartISO, false, lang)} – {formatHumanDate(weekEndISO, false, lang)}
           </span>
@@ -120,7 +124,7 @@ export function TimetableStrip({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           <span
             className={cn(
               'inline-flex items-center gap-1 text-xs font-medium',
@@ -149,17 +153,19 @@ export function TimetableStrip({
             className="h-8 gap-1 px-2.5 text-xs"
           >
             <span>{expanded ? copy.timetable.collapse12Weeks : copy.timetable.expand12Weeks}</span>
-            {expanded ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
+            <ChevronDown
+              className={cn(
+                'h-3.5 w-3.5 transition-transform duration-normal',
+                expanded && 'rotate-180',
+              )}
+              aria-hidden="true"
+            />
           </Button>
         </div>
       </div>
 
       {/* Default View: 7 Crisp Days of the Active Week */}
-      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      <div className="grid grid-cols-7 gap-1 sm:gap-2">
         {weekDays.map((day) => {
           const state = getDayState(day, progress);
           const isSelected = day.dayIndex === selectedDayIndex;
@@ -183,9 +189,9 @@ export function TimetableStrip({
               aria-label={tooltipText}
               aria-pressed={isSelected}
               className={cn(
-                'flex min-h-[58px] flex-col items-center justify-between rounded-md border px-1 py-2 text-center transition-colors duration-fast focus-ring sm:px-2',
+                'relative flex min-h-[56px] flex-col items-center justify-between rounded-md border px-0.5 py-2 text-center transition-colors duration-fast focus-ring sm:px-2',
                 isSelected
-                  ? 'border-primary bg-primary-soft text-foreground'
+                  ? 'border-transparent text-foreground'
                   : state === 'green'
                     ? 'border-status-green/45 bg-status-green-soft/65 text-status-green-text hover:border-status-green'
                     : state === 'yellow'
@@ -196,18 +202,27 @@ export function TimetableStrip({
                 isToday && !isSelected && 'border-primary/80',
               )}
             >
+              {isSelected ? (
+                <motion.span
+                  layoutId="timetable-selected-day"
+                  transition={SPRING_INDICATOR}
+                  className="absolute inset-0 rounded-md border border-primary bg-primary-soft"
+                  aria-hidden="true"
+                />
+              ) : null}
+
               <span
                 className={cn(
-                  'text-[11px] font-medium leading-none',
+                  'relative z-10 text-[10px] font-medium leading-none sm:text-[11px]',
                   isSelected || isToday ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
                 {day.weekdayName}
               </span>
-              <span className="font-mono text-xs font-semibold tabular-nums leading-none">
+              <span className="relative z-10 font-mono text-xs font-semibold tabular-nums leading-none">
                 {dayNum}
               </span>
-              <span className="flex items-center justify-center gap-0.5 leading-none">
+              <span className="relative z-10 flex items-center justify-center gap-0.5 leading-none">
                 {state === 'green' ? (
                   <CheckCircle2 className="h-3.5 w-3.5 text-status-green" aria-hidden="true" />
                 ) : state === 'partial' ? (
@@ -231,7 +246,7 @@ export function TimetableStrip({
       </div>
 
       {/* Expandable Progressive-Disclosure 12-Week Overview (4 Phases) */}
-      {expanded ? (
+      <CollapsibleMotion open={expanded}>
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
           {CURRICULUM_PHASES.map((phase) => (
             <div key={phase.id} className="flex flex-col gap-1.5">
@@ -251,7 +266,7 @@ export function TimetableStrip({
                       type="button"
                       onClick={() => jumpToWeek(weekNum)}
                       className={cn(
-                        'flex flex-col gap-2 rounded-md border px-3 py-2.5 text-left transition-colors focus-ring',
+                        'flex min-h-[54px] flex-col gap-2 rounded-md border px-3 py-2.5 text-left transition-colors focus-ring',
                         isCurr
                           ? 'border-primary bg-primary-soft'
                           : 'border-border bg-background hover:border-border-strong',
@@ -296,7 +311,7 @@ export function TimetableStrip({
             </div>
           ))}
         </div>
-      ) : null}
+      </CollapsibleMotion>
     </section>
   );
 }

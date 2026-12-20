@@ -1,23 +1,56 @@
 import * as React from 'react';
-import { MotionConfig } from 'framer-motion';
+import { MotionConfig, motion } from 'framer-motion';
+import { Toaster, toast } from 'sonner';
 import { RouteKey, StudyStep } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
+import { TRANSITION_ENTER } from '@/lib/motion';
 import { findDayIndexForDate } from '@/lib/scheduler';
 import { useCourseStore } from '@/hooks/useCourseStore';
 import { useAuthSession } from '@/hooks/useAuthSession';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { AccessKeyGate } from '@/components/auth/AccessKeyGate';
 import { AppShell } from '@/components/layout/AppShell';
 import { TodayView } from '@/pages/TodayView';
-import { DashboardView } from '@/pages/DashboardView';
-import { ScheduleView } from '@/pages/ScheduleView';
-import { ReviewsView } from '@/pages/ReviewsView';
-import { CourseHubTab, CourseView } from '@/pages/CourseView';
-import { ResourcesView } from '@/pages/ResourcesView';
-import { SettingsExportsView } from '@/pages/SettingsExportsView';
+import type { CourseHubTab } from '@/pages/CourseView';
+
+const DashboardView = React.lazy(() =>
+  import('@/pages/DashboardView').then((m) => ({ default: m.DashboardView })),
+);
+const ScheduleView = React.lazy(() =>
+  import('@/pages/ScheduleView').then((m) => ({ default: m.ScheduleView })),
+);
+const ReviewsView = React.lazy(() =>
+  import('@/pages/ReviewsView').then((m) => ({ default: m.ReviewsView })),
+);
+const CourseView = React.lazy(() =>
+  import('@/pages/CourseView').then((m) => ({ default: m.CourseView })),
+);
+const ResourcesView = React.lazy(() =>
+  import('@/pages/ResourcesView').then((m) => ({ default: m.ResourcesView })),
+);
+const SettingsExportsView = React.lazy(() =>
+  import('@/pages/SettingsExportsView').then((m) => ({ default: m.SettingsExportsView })),
+);
+
+function RouteFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[260px] w-full items-center justify-center rounded-lg border border-border bg-surface/60"
+    >
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="h-2 w-2 rounded-full bg-primary animate-pulse" aria-hidden="true" />
+        <span className="font-mono">Loading…</span>
+      </div>
+    </div>
+  );
+}
 
 export function App() {
   const store = useCourseStore();
   const auth = useAuthSession();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const copy = getCopy(store.lang);
   const [activeRoute, setActiveRoute] = React.useState<RouteKey>('today');
   const [selectedDayIndex, setSelectedDayIndex] = React.useState<number>(() =>
@@ -34,20 +67,21 @@ export function App() {
     const idx = findDayIndexForDate(store.schedule, store.todayISO);
     return store.schedule.days[idx]?.week ?? 1;
   });
-  const [toastMessage, setToastMessage] = React.useState<string | null>(null);
-  const toastTimerRef = React.useRef<number | null>(null);
 
-  const notify = React.useCallback((message: string) => {
-    setToastMessage(message);
-    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToastMessage(null), 3200);
-  }, []);
-
-  React.useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    };
-  }, []);
+  const notify = React.useCallback(
+    (message: string, tone: 'default' | 'success' | 'warning' | 'error' = 'default') => {
+      if (tone === 'success') {
+        toast.success(message);
+      } else if (tone === 'warning') {
+        toast.warning(message);
+      } else if (tone === 'error') {
+        toast.error(message);
+      } else {
+        toast(message);
+      }
+    },
+    [],
+  );
 
   const handleOpenDayProblem = (dayIndex: number, problemId?: string) => {
     setSelectedDayIndex(dayIndex);
@@ -89,14 +123,14 @@ export function App() {
     store.markTheoryWeekDone(week);
     setStudyStep('practice');
     if (!wasDone) {
-      notify(copy.toasts.theoryMarkedDone(week));
+      notify(copy.toasts.theoryMarkedDone(week), 'success');
     }
   };
 
   const handleSkipToday = () => {
     const added = store.skipDateAndShift(store.todayISO);
     if (added) {
-      notify(copy.toasts.skippedToday(store.todayISO));
+      notify(copy.toasts.skippedToday(store.todayISO), 'warning');
     } else {
       notify(copy.toasts.alreadySkipped(store.todayISO));
     }
@@ -124,6 +158,12 @@ export function App() {
   if (auth.status === 'locked') {
     return (
       <MotionConfig reducedMotion="user">
+        <Toaster
+          theme={store.state.settings.theme}
+          position="bottom-center"
+          duration={3000}
+          closeButton
+        />
         <AccessKeyGate
           lang={store.lang}
           theme={store.state.settings.theme}
@@ -140,6 +180,14 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <Toaster
+        theme={store.state.settings.theme}
+        position="bottom-right"
+        offset={isDesktop ? { bottom: 20, right: 20 } : { bottom: 76, right: 12 }}
+        mobileOffset={{ bottom: 76, left: 12, right: 12 }}
+        duration={3000}
+        closeButton
+      />
       <AppShell
         activeRoute={activeRoute}
         onNavigate={setActiveRoute}
@@ -158,167 +206,190 @@ export function App() {
         onSkipToday={handleSkipToday}
         todayIsSkipped={todayIsSkipped}
         stats={store.stats}
-        toastMessage={toastMessage}
       >
-        {activeRoute === 'today' ? (
-          <TodayView
-            schedule={store.schedule}
-            settings={store.state.settings}
-            progress={store.state.progress}
-            reviewBuckets={store.reviewBuckets}
-            todayISO={store.todayISO}
-            lang={store.lang}
-            selectedDayIndex={selectedDayIndex}
-            selectedProblemId={selectedProblemId}
-            completedCsWeeks={store.state.completedCsWeeks}
-            completedTheoryWeeks={store.state.completedTheoryWeeks}
-            bookmarkedResourceIds={store.state.bookmarkedResourceIds}
-            studyStep={studyStep}
-            onChangeStudyStep={setStudyStep}
-            onToggleTheoryWeek={store.toggleTheoryWeek}
-            onCompleteTheoryAndPractice={handleCompleteTheoryAndPractice}
-            onOpenMindmap={handleOpenMindmap}
-            onToggleBookmark={store.toggleBookmark}
-            onOpenResources={() => setActiveRoute('resources')}
-            onSelectDay={(dayIdx) => {
-              const prevWeek = store.schedule.days[selectedDayIndex]?.week;
-              const nextDay = store.schedule.days[dayIdx];
-              const nextWeek = nextDay?.week ?? 1;
-              setSelectedDayIndex(dayIdx);
-              setSelectedProblemId(nextDay?.problems[0]?.id ?? null);
-              if (nextWeek !== prevWeek) {
-                setStudyStep(
-                  store.state.completedTheoryWeeks.includes(nextWeek) ? 'practice' : 'theory',
-                );
-              }
-            }}
-            onSelectProblem={setSelectedProblemId}
-            onJumpToToday={handleJumpToToday}
-            onOpenReviews={() => setActiveRoute('reviews')}
-            onRateProblem={(id, rating) => {
-              store.rateProblem(id, rating);
-              if (rating === 'green') notify(copy.toasts.ratedGreen);
-              else if (rating === 'yellow') notify(copy.toasts.ratedYellow);
-              else if (rating === 'red') notify(copy.toasts.ratedRed);
-            }}
-            onUpdateNotes={store.updateProblemNotes}
-            onToggleEdgeCase={store.toggleEdgeCase}
-            onLogSeconds={store.logTimerSeconds}
-            onToggleCoreCsWeek={store.toggleCoreCsWeek}
-          />
-        ) : null}
+        <motion.div
+          key={activeRoute}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={TRANSITION_ENTER}
+          className="min-w-0"
+        >
+            {activeRoute === 'today' ? (
+              <TodayView
+                schedule={store.schedule}
+                settings={store.state.settings}
+                progress={store.state.progress}
+                reviewBuckets={store.reviewBuckets}
+                todayISO={store.todayISO}
+                lang={store.lang}
+                selectedDayIndex={selectedDayIndex}
+                selectedProblemId={selectedProblemId}
+                completedCsWeeks={store.state.completedCsWeeks}
+                completedTheoryWeeks={store.state.completedTheoryWeeks}
+                bookmarkedResourceIds={store.state.bookmarkedResourceIds}
+                studyStep={studyStep}
+                onChangeStudyStep={setStudyStep}
+                onToggleTheoryWeek={store.toggleTheoryWeek}
+                onCompleteTheoryAndPractice={handleCompleteTheoryAndPractice}
+                onOpenMindmap={handleOpenMindmap}
+                onToggleBookmark={store.toggleBookmark}
+                onOpenResources={() => setActiveRoute('resources')}
+                onSelectDay={(dayIdx) => {
+                  const prevWeek = store.schedule.days[selectedDayIndex]?.week;
+                  const nextDay = store.schedule.days[dayIdx];
+                  const nextWeek = nextDay?.week ?? 1;
+                  setSelectedDayIndex(dayIdx);
+                  setSelectedProblemId(nextDay?.problems[0]?.id ?? null);
+                  if (nextWeek !== prevWeek) {
+                    setStudyStep(
+                      store.state.completedTheoryWeeks.includes(nextWeek) ? 'practice' : 'theory',
+                    );
+                  }
+                }}
+                onSelectProblem={setSelectedProblemId}
+                onJumpToToday={handleJumpToToday}
+                onOpenReviews={() => setActiveRoute('reviews')}
+                onRateProblem={(id, rating) => {
+                  store.rateProblem(id, rating);
+                  if (rating === 'green') notify(copy.toasts.ratedGreen, 'success');
+                  else if (rating === 'yellow') notify(copy.toasts.ratedYellow, 'warning');
+                  else if (rating === 'red') notify(copy.toasts.ratedRed, 'error');
+                }}
+                onUpdateNotes={store.updateProblemNotes}
+                onToggleEdgeCase={store.toggleEdgeCase}
+                onLogSeconds={store.logTimerSeconds}
+                onToggleCoreCsWeek={store.toggleCoreCsWeek}
+              />
+            ) : null}
 
-        {activeRoute === 'dashboard' ? (
-          <DashboardView
-            schedule={store.schedule}
-            progress={store.state.progress}
-            reviewBuckets={store.reviewBuckets}
-            completedTheoryWeeks={store.state.completedTheoryWeeks}
-            completedCsWeeks={store.state.completedCsWeeks}
-            todayISO={store.todayISO}
-            lang={store.lang}
-            onOpenToday={(dayIndex, problemId, step) => {
-              const targetIndex =
-                dayIndex ?? findDayIndexForDate(store.schedule, store.todayISO);
-              const targetDay = store.schedule.days[targetIndex];
-              setSelectedDayIndex(targetIndex);
-              setSelectedProblemId(problemId ?? targetDay?.problems[0]?.id ?? null);
-              if (step) {
-                setStudyStep(step);
-              } else {
-                const wk = targetDay?.week ?? 1;
-                setStudyStep(
-                  store.state.completedTheoryWeeks.includes(wk) ? 'practice' : 'theory',
-                );
-              }
-              setActiveRoute('today');
-            }}
-            onOpenWeekTheory={handleOpenWeekTheory}
-            onOpenWeekPractice={handleOpenWeekPractice}
-            onOpenProblem={handleOpenDayProblem}
-            onOpenReviews={() => setActiveRoute('reviews')}
-            onOpenMindmap={() => handleOpenMindmap(activeDay?.week ?? 1)}
-          />
-        ) : null}
+            {activeRoute === 'dashboard' ? (
+              <React.Suspense fallback={<RouteFallback />}>
+                <DashboardView
+                  schedule={store.schedule}
+                  progress={store.state.progress}
+                  reviewBuckets={store.reviewBuckets}
+                  completedTheoryWeeks={store.state.completedTheoryWeeks}
+                  completedCsWeeks={store.state.completedCsWeeks}
+                  todayISO={store.todayISO}
+                  lang={store.lang}
+                  onOpenToday={(dayIndex, problemId, step) => {
+                    const targetIndex =
+                      dayIndex ?? findDayIndexForDate(store.schedule, store.todayISO);
+                    const targetDay = store.schedule.days[targetIndex];
+                    setSelectedDayIndex(targetIndex);
+                    setSelectedProblemId(problemId ?? targetDay?.problems[0]?.id ?? null);
+                    if (step) {
+                      setStudyStep(step);
+                    } else {
+                      const wk = targetDay?.week ?? 1;
+                      setStudyStep(
+                        store.state.completedTheoryWeeks.includes(wk) ? 'practice' : 'theory',
+                      );
+                    }
+                    setActiveRoute('today');
+                  }}
+                  onOpenWeekTheory={handleOpenWeekTheory}
+                  onOpenWeekPractice={handleOpenWeekPractice}
+                  onOpenProblem={handleOpenDayProblem}
+                  onOpenReviews={() => setActiveRoute('reviews')}
+                  onOpenMindmap={() => handleOpenMindmap(activeDay?.week ?? 1)}
+                />
+              </React.Suspense>
+            ) : null}
 
-        {activeRoute === 'schedule' ? (
-          <ScheduleView
-            schedule={store.schedule}
-            settings={store.state.settings}
-            progress={store.state.progress}
-            todayISO={store.todayISO}
-            lang={store.lang}
-            onOpenDayProblem={handleOpenDayProblem}
-            onToggleSkipDate={(dateISO) => {
-              const wasSkipped = store.state.settings.skippedDates.includes(dateISO);
-              store.toggleSkipDate(dateISO);
-              notify(
-                wasSkipped
-                  ? copy.toasts.restoredDate(dateISO)
-                  : copy.toasts.markedOffDate(dateISO),
-              );
-            }}
-          />
-        ) : null}
+            {activeRoute === 'schedule' ? (
+              <React.Suspense fallback={<RouteFallback />}>
+                <ScheduleView
+                  schedule={store.schedule}
+                  settings={store.state.settings}
+                  progress={store.state.progress}
+                  todayISO={store.todayISO}
+                  lang={store.lang}
+                  onOpenDayProblem={handleOpenDayProblem}
+                  onToggleSkipDate={(dateISO) => {
+                    const wasSkipped = store.state.settings.skippedDates.includes(dateISO);
+                    store.toggleSkipDate(dateISO);
+                    notify(
+                      wasSkipped
+                        ? copy.toasts.restoredDate(dateISO)
+                        : copy.toasts.markedOffDate(dateISO),
+                      wasSkipped ? 'success' : 'warning',
+                    );
+                  }}
+                />
+              </React.Suspense>
+            ) : null}
 
-        {activeRoute === 'reviews' ? (
-          <ReviewsView
-            reviewBuckets={store.reviewBuckets}
-            lang={store.lang}
-            onPracticeProblem={handleOpenDayProblem}
-            onRateProblem={(id, rating) => {
-              store.rateProblem(id, rating);
-              const label =
-                rating === 'green'
-                  ? copy.badges.mastered
-                  : rating === 'yellow'
-                    ? copy.badges.review3d
-                    : rating === 'red'
-                      ? copy.badges.redo37d
-                      : copy.badges.unrated;
-              notify(copy.toasts.reviewUpdated(label));
-            }}
-          />
-        ) : null}
+            {activeRoute === 'reviews' ? (
+              <React.Suspense fallback={<RouteFallback />}>
+                <ReviewsView
+                  reviewBuckets={store.reviewBuckets}
+                  lang={store.lang}
+                  onPracticeProblem={handleOpenDayProblem}
+                  onRateProblem={(id, rating) => {
+                    store.rateProblem(id, rating);
+                    const label =
+                      rating === 'green'
+                        ? copy.badges.mastered
+                        : rating === 'yellow'
+                          ? copy.badges.review3d
+                          : rating === 'red'
+                            ? copy.badges.redo37d
+                            : copy.badges.unrated;
+                    notify(
+                      copy.toasts.reviewUpdated(label),
+                      rating === 'green' ? 'success' : rating === 'yellow' ? 'warning' : 'error',
+                    );
+                  }}
+                />
+              </React.Suspense>
+            ) : null}
 
-        {activeRoute === 'course' ? (
-          <CourseView
-            progress={store.state.progress}
-            completedTheoryWeeks={store.state.completedTheoryWeeks}
-            bookmarkedResourceIds={store.state.bookmarkedResourceIds}
-            activeWeek={activeDay?.week ?? 1}
-            initialTab={courseTab}
-            initialWeek={courseFocusWeek}
-            lang={store.lang}
-            onToggleTheoryWeek={store.toggleTheoryWeek}
-            onOpenWeekPractice={handleOpenWeekPractice}
-            onToggleBookmark={store.toggleBookmark}
-            onOpenResources={() => setActiveRoute('resources')}
-          />
-        ) : null}
+            {activeRoute === 'course' ? (
+              <React.Suspense fallback={<RouteFallback />}>
+                <CourseView
+                  progress={store.state.progress}
+                  completedTheoryWeeks={store.state.completedTheoryWeeks}
+                  bookmarkedResourceIds={store.state.bookmarkedResourceIds}
+                  activeWeek={activeDay?.week ?? 1}
+                  initialTab={courseTab}
+                  initialWeek={courseFocusWeek}
+                  lang={store.lang}
+                  onToggleTheoryWeek={store.toggleTheoryWeek}
+                  onOpenWeekPractice={handleOpenWeekPractice}
+                  onToggleBookmark={store.toggleBookmark}
+                  onOpenResources={() => setActiveRoute('resources')}
+                />
+              </React.Suspense>
+            ) : null}
 
-        {activeRoute === 'resources' ? (
-          <ResourcesView
-            bookmarkedIds={store.state.bookmarkedResourceIds}
-            lang={store.lang}
-            onToggleBookmark={store.toggleBookmark}
-          />
-        ) : null}
+            {activeRoute === 'resources' ? (
+              <React.Suspense fallback={<RouteFallback />}>
+                <ResourcesView
+                  bookmarkedIds={store.state.bookmarkedResourceIds}
+                  lang={store.lang}
+                  onToggleBookmark={store.toggleBookmark}
+                />
+              </React.Suspense>
+            ) : null}
 
-        {activeRoute === 'settings' ? (
-          <SettingsExportsView
-            state={store.state}
-            schedule={store.schedule}
-            lang={store.lang}
-            onSetStartDate={store.setStartDate}
-            onUpdateStudyTimes={store.updateStudyTimes}
-            onToggleSkipDate={store.toggleSkipDate}
-            onApplyHolidayPreset={store.applyHolidayPreset}
-            onImportState={store.importState}
-            onResetAll={store.resetAllProgress}
-            onNotify={notify}
-          />
-        ) : null}
+            {activeRoute === 'settings' ? (
+              <React.Suspense fallback={<RouteFallback />}>
+                <SettingsExportsView
+                  state={store.state}
+                  schedule={store.schedule}
+                  lang={store.lang}
+                  onSetStartDate={store.setStartDate}
+                  onUpdateStudyTimes={store.updateStudyTimes}
+                  onToggleSkipDate={store.toggleSkipDate}
+                  onApplyHolidayPreset={store.applyHolidayPreset}
+                  onImportState={store.importState}
+                  onResetAll={store.resetAllProgress}
+                  onNotify={(msg) => notify(msg, 'success')}
+                />
+              </React.Suspense>
+            ) : null}
+        </motion.div>
       </AppShell>
     </MotionConfig>
   );

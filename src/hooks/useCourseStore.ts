@@ -73,6 +73,15 @@ export function useCourseStore() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', state.settings.theme === 'dark');
+    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeMeta) {
+      const bgToken = getComputedStyle(document.documentElement)
+        .getPropertyValue('--background')
+        .trim();
+      if (bgToken) {
+        themeMeta.content = `hsl(${bgToken})`;
+      }
+    }
   }, [state.settings.theme]);
 
   useEffect(() => {

@@ -1,6 +1,8 @@
+import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, CheckCircle2, Code2 } from 'lucide-react';
 import { Language, StudyStep } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
+import { SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 interface StudyPhaseStepperProps {
@@ -36,17 +38,25 @@ export function StudyPhaseStepper({
         onClick={() => onSelectStep('theory')}
         aria-current={step === 'theory' ? 'step' : undefined}
         className={cn(
-          'flex min-h-[54px] items-center gap-3 rounded-lg border px-4 py-2.5 text-left transition-colors duration-fast focus-ring',
+          'relative flex min-h-[54px] items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors duration-fast focus-ring sm:px-4',
           step === 'theory'
-            ? 'border-primary bg-primary-soft text-foreground'
+            ? 'border-transparent text-foreground'
             : theoryCompleted
               ? 'border-status-green/35 bg-surface text-foreground hover:border-status-green'
               : 'border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground',
         )}
       >
+        {step === 'theory' ? (
+          <motion.span
+            layoutId="study-phase-active"
+            transition={SPRING_INDICATOR}
+            className="absolute inset-0 rounded-lg border border-primary bg-primary-soft"
+            aria-hidden="true"
+          />
+        ) : null}
         <span
           className={cn(
-            'flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-xs font-semibold',
+            'relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-xs font-semibold transition-colors',
             theoryCompleted
               ? 'bg-status-green-soft text-status-green-text'
               : step === 'theory'
@@ -60,7 +70,7 @@ export function StudyPhaseStepper({
             <BookOpen className="h-4 w-4" aria-hidden="true" />
           )}
         </span>
-        <span className="flex min-w-0 flex-col leading-tight">
+        <span className="relative z-10 flex min-w-0 flex-col leading-tight">
           <span className="truncate text-sm font-semibold text-foreground">
             {copy.stepper.step1Title(week)}
           </span>
@@ -82,15 +92,23 @@ export function StudyPhaseStepper({
         onClick={() => onSelectStep('practice')}
         aria-current={step === 'practice' ? 'step' : undefined}
         className={cn(
-          'flex min-h-[54px] items-center gap-3 rounded-lg border px-4 py-2.5 text-left transition-colors duration-fast focus-ring',
+          'relative flex min-h-[54px] items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors duration-fast focus-ring sm:px-4',
           step === 'practice'
-            ? 'border-primary bg-primary-soft text-foreground'
+            ? 'border-transparent text-foreground'
             : 'border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground',
         )}
       >
+        {step === 'practice' ? (
+          <motion.span
+            layoutId="study-phase-active"
+            transition={SPRING_INDICATOR}
+            className="absolute inset-0 rounded-lg border border-primary bg-primary-soft"
+            aria-hidden="true"
+          />
+        ) : null}
         <span
           className={cn(
-            'flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-xs font-semibold',
+            'relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-xs font-semibold transition-colors',
             step === 'practice'
               ? 'bg-primary text-primary-foreground'
               : 'bg-surface-elevated text-foreground',
@@ -98,7 +116,7 @@ export function StudyPhaseStepper({
         >
           <Code2 className="h-4 w-4" aria-hidden="true" />
         </span>
-        <span className="flex min-w-0 flex-col leading-tight">
+        <span className="relative z-10 flex min-w-0 flex-col leading-tight">
           <span className="truncate text-sm font-semibold text-foreground">
             {copy.stepper.step2Title}
           </span>

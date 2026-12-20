@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { motion } from 'framer-motion';
 import { Search, Bookmark, ExternalLink } from 'lucide-react';
 import { TECH_RESOURCES } from '@/data/resources';
 import { Language, ResourceCategory } from '@/data/types';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input, SelectField } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/Status';
+import { SPRING_INDICATOR, SPRING_LAYOUT } from '@/lib/motion';
 
 interface ResourcesViewProps {
   bookmarkedIds: string[];
@@ -118,22 +120,34 @@ export function ResourcesView({
           </Button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={cn(
-                'rounded-sm border px-2.5 py-1 text-xs font-medium transition-colors focus-ring',
-                category === cat
-                  ? 'border-primary bg-primary-soft text-primary'
-                  : 'border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground',
-              )}
-            >
-              {copy.resources.categoryLabels[cat]}
-            </button>
-          ))}
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          {CATEGORIES.map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                aria-pressed={active}
+                className={cn(
+                  'relative shrink-0 rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors focus-ring',
+                  active
+                    ? 'border-transparent text-primary'
+                    : 'border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground',
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="resource-cat-active"
+                    transition={SPRING_INDICATOR}
+                    className="absolute inset-0 rounded-sm border border-primary bg-primary-soft"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span className="relative z-10">{copy.resources.categoryLabels[cat]}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -162,7 +176,9 @@ export function ResourcesView({
           {filtered.map((res) => {
             const saved = bookmarkedSet.has(res.id);
             return (
-              <article
+              <motion.article
+                layout
+                transition={{ layout: SPRING_LAYOUT }}
                 key={res.id}
                 className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface p-4"
               >
@@ -225,7 +241,7 @@ export function ResourcesView({
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 </div>
-              </article>
+              </motion.article>
             );
           })}
         </div>

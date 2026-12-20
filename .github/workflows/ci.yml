@@ -20,25 +20,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+      - name: Setup Bun 1.4.4
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
+          bun-version: "1.4.4"
+
+      - name: Cache Bun install cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Typecheck (src, scripts, api)
-        run: npm run typecheck
+        run: bun run typecheck
 
-      - name: Run unit tests (Vitest)
-        run: npm run test
+      - name: Run unit tests (Vitest on Bun)
+        run: bun run test
 
       - name: Build production bundle
-        run: npm run build
+        run: bun run build
 
       - name: Verify dated schedule generation (SCHEDULE.md)
         run: |
-          npx tsx scripts/generate-schedule-md.ts
+          bun run generate:schedule
           test -s SCHEDULE.md

@@ -34,6 +34,7 @@ import {
   SkillRadarChartCard,
   WeeklyProgressChartCard,
 } from '@/components/dashboard/DashboardCharts';
+import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
 
 interface DashboardViewProps {
   schedule: ScheduleResult;
@@ -195,7 +196,7 @@ export function DashboardView({
         aria-label={copy.dashboard.nextActionTitle}
         className="grid overflow-hidden rounded-lg border border-border bg-surface divide-y divide-border lg:grid-cols-[minmax(0,1fr)_auto] lg:divide-x lg:divide-y-0"
       >
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-5 sm:flex-nowrap">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-4 p-4 sm:flex-nowrap sm:p-5">
           <div className="flex min-w-0 items-start gap-3.5">
             <div
               className={cn(
@@ -234,30 +235,33 @@ export function DashboardView({
         </div>
 
         {/* Inline Tabular Pace & Counts Summary */}
-        <div className="flex min-w-0 flex-col justify-center gap-3 bg-background/40 p-5 lg:min-w-[360px] xl:min-w-[420px]">
+        <div className="flex min-w-0 flex-col justify-center gap-3 bg-background/40 p-4 sm:p-5 lg:min-w-[360px] xl:min-w-[420px]">
           <dl className="grid grid-cols-2 gap-x-5 gap-y-2.5">
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-xs text-muted-foreground">{copy.dashboard.metricPractice}</dt>
               <dd className="font-mono text-sm font-semibold tabular-nums text-status-green-text">
-                {overall.mastered}/{overall.totalProblems}
+                <AnimatedNumber value={overall.mastered} />/{overall.totalProblems}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-xs text-muted-foreground">{copy.dashboard.metricTheory}</dt>
               <dd className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                {overall.theoryDone}/{overall.theoryTotal}
+                <AnimatedNumber value={overall.theoryDone} />/{overall.theoryTotal}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-xs text-muted-foreground">{copy.dashboard.metricCoreCs}</dt>
               <dd className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                {overall.csDone}/{overall.csTotal}
+                <AnimatedNumber value={overall.csDone} />/{overall.csTotal}
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <dt className="text-xs text-muted-foreground">{copy.dashboard.metricStudyTime}</dt>
-              <dd className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                {copy.dashboard.minutesUnit(overall.loggedMinutes)}
+              <dd className="shrink-0 whitespace-nowrap font-mono text-sm font-semibold tabular-nums text-foreground">
+                <AnimatedNumber value={overall.loggedMinutes} />
+                <span className="ml-0.5 text-xs font-normal text-muted-foreground">
+                  {lang === 'vi' ? 'phút' : 'min'}
+                </span>
               </dd>
             </div>
           </dl>
@@ -386,13 +390,22 @@ export function DashboardView({
                             className="flex h-2 w-24 shrink-0 overflow-hidden rounded-full bg-surface-elevated sm:w-28"
                           >
                             {gPct > 0 ? (
-                              <div className="h-full bg-status-green" style={{ width: `${gPct}%` }} />
+                              <div
+                                className="h-full bg-status-green transition-[width] duration-slow"
+                                style={{ width: `${gPct}%` }}
+                              />
                             ) : null}
                             {yPct > 0 ? (
-                              <div className="h-full bg-status-yellow" style={{ width: `${yPct}%` }} />
+                              <div
+                                className="h-full bg-status-yellow transition-[width] duration-slow"
+                                style={{ width: `${yPct}%` }}
+                              />
                             ) : null}
                             {rPct > 0 ? (
-                              <div className="h-full bg-status-red" style={{ width: `${rPct}%` }} />
+                              <div
+                                className="h-full bg-status-red transition-[width] duration-slow"
+                                style={{ width: `${rPct}%` }}
+                              />
                             ) : null}
                           </div>
 
@@ -490,19 +503,19 @@ export function DashboardView({
                     <div className="flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-elevated">
                       {row.mastered > 0 ? (
                         <div
-                          className="h-full bg-status-green"
+                          className="h-full bg-status-green transition-[width] duration-slow"
                           style={{ width: `${pct(row.mastered, row.total)}%` }}
                         />
                       ) : null}
                       {row.yellow > 0 ? (
                         <div
-                          className="h-full bg-status-yellow"
+                          className="h-full bg-status-yellow transition-[width] duration-slow"
                           style={{ width: `${pct(row.yellow, row.total)}%` }}
                         />
                       ) : null}
                       {row.red > 0 ? (
                         <div
-                          className="h-full bg-status-red"
+                          className="h-full bg-status-red transition-[width] duration-slow"
                           style={{ width: `${pct(row.red, row.total)}%` }}
                         />
                       ) : null}

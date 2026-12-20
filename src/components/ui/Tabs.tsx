@@ -40,7 +40,7 @@ export const TabsContent = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <TabsPrimitive.Content
     ref={ref}
-    className={cn('focus-ring outline-none', className)}
+    className={cn('focus-ring outline-none data-[state=active]:animate-fade-in', className)}
     {...props}
   />
 ));

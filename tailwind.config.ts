@@ -105,10 +105,15 @@ const config: Config = {
           from: { opacity: '0', transform: 'translateY(6px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        'dialog-in': {
+          from: { opacity: '0', transform: 'translate(-50%, calc(-50% + 8px)) scale(0.98)' },
+          to: { opacity: '1', transform: 'translate(-50%, -50%) scale(1)' },
+        },
       },
       animation: {
-        'fade-in': 'fade-in 150ms ease-out',
-        'slide-up': 'slide-up 200ms ease-out',
+        'fade-in': 'fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-up': 'slide-up 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'dialog-in': 'dialog-in 200ms cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
   },

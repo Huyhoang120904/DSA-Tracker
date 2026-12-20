@@ -10,7 +10,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   Clock,
   Code2,
   Copy,
@@ -29,6 +28,7 @@ import { localizeResource } from '@/lib/localize';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
 import { TheoryDiagram } from './TheoryDiagram';
 
 interface WeekTheorySectionProps {
@@ -168,7 +168,7 @@ export function WeekTheorySection({
   return (
     <article className="min-w-0 rounded-lg border border-border bg-surface">
       {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-5 py-5 sm:px-6">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="primary">
@@ -220,7 +220,7 @@ export function WeekTheorySection({
       {/* Quick In-Page Jump Bar */}
       <nav
         aria-label={theory.shortLabel[lang]}
-        className="w-full min-w-0 overflow-x-auto border-b border-border bg-background/60 px-5 py-2.5 sm:px-6"
+        className="no-scrollbar w-full min-w-0 overflow-x-auto border-b border-border bg-background/60 px-4 py-2.5 sm:px-6"
       >
         <div className="flex w-max items-center gap-1.5">
           {jumpItems.map((item) => {
@@ -669,16 +669,18 @@ export function WeekTheorySection({
                           aria-expanded={isOpen}
                           aria-controls={answerId}
                           onClick={() => toggleQuizItem(quiz.id)}
-                          className="shrink-0 text-xs"
+                          className="min-h-[34px] shrink-0 text-xs"
                         >
                           <span>
                             {isOpen ? copy.theory.hideAnswer : copy.theory.revealAnswer}
                           </span>
-                          {isOpen ? (
-                            <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
+                          <ChevronDown
+                            className={cn(
+                              'h-3.5 w-3.5 transition-transform duration-normal',
+                              isOpen && 'rotate-180',
+                            )}
+                            aria-hidden="true"
+                          />
                         </Button>
                       </div>
                       <p className="text-sm font-medium leading-relaxed text-foreground">
@@ -686,18 +688,15 @@ export function WeekTheorySection({
                       </p>
                     </div>
 
-                    {isOpen ? (
-                      <div
-                        id={answerId}
-                        className="flex items-start gap-2.5 rounded-md border border-status-green/35 bg-status-green-soft/65 px-3.5 py-2.5 text-sm leading-relaxed text-status-green-text"
-                      >
+                    <CollapsibleMotion open={isOpen} id={answerId}>
+                      <div className="flex items-start gap-2.5 rounded-md border border-status-green/35 bg-status-green-soft/65 px-3.5 py-2.5 text-sm leading-relaxed text-status-green-text">
                         <CheckCircle2
                           className="mt-0.5 h-4 w-4 shrink-0"
                           aria-hidden="true"
                         />
                         <p>{quiz.answer[lang]}</p>
                       </div>
-                    ) : null}
+                    </CollapsibleMotion>
                   </div>
                 );
               })}
