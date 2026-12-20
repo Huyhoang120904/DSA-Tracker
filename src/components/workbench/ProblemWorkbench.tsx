@@ -16,16 +16,16 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Language, MasteryRating, Problem, ProblemProgress, TechResource } from '@/data/types';
-import { TECH_RESOURCES } from '@/data/resources';
+import { useTrack } from '@/tracks/TrackContext';
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
-import { localizeProblem } from '@/lib/localize';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { DifficultyBadge, MasteryBadge } from '@/components/ui/Status';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { tabContentVariants } from '@/lib/motion';
 
 interface ProblemWorkbenchProps {
@@ -49,8 +49,9 @@ export function ProblemWorkbench({
   onUpdateNotes,
   onToggleEdgeCase,
 }: ProblemWorkbenchProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
-  const problem = React.useMemo(() => localizeProblem(rawProblem, lang), [rawProblem, lang]);
+  const problem = React.useMemo(() => track.localizeItem(rawProblem, lang), [track, rawProblem, lang]);
   const [hintVisible, setHintVisible] = React.useState(false);
   const [copiedTemplate, setCopiedTemplate] = React.useState(false);
   const [savedNotice, setSavedNotice] = React.useState(false);
@@ -61,14 +62,14 @@ export function ProblemWorkbench({
   }, [problem.id]);
 
   const relatedResources: TechResource[] = React.useMemo(() => {
-    return TECH_RESOURCES.filter((r) =>
+    return track.resources.filter((r) =>
       r.topics.some(
         (t) =>
           t.toLowerCase() === problem.topic.toLowerCase() ||
           t.toLowerCase().includes(problem.topic.split(' ')[0].toLowerCase()),
       ),
     ).slice(0, 6);
-  }, [problem.topic]);
+  }, [track.resources, problem.topic]);
 
   const copyTemplate = async () => {
     try {
@@ -109,7 +110,9 @@ export function ProblemWorkbench({
             </h2>
             <div className="flex flex-wrap items-center gap-1.5">
               <DifficultyBadge difficulty={problem.difficulty} lang={lang} />
-              <Badge variant="primary">{problem.pattern}</Badge>
+              <Badge variant="primary">
+                <Md text={problem.pattern} />
+              </Badge>
               <Badge variant="mono">
                 {copy.workbench.timePrefix} {problem.timeComplexity}
               </Badge>
@@ -184,7 +187,7 @@ export function ProblemWorkbench({
                     className="flex flex-col gap-3"
                   >
                     <p className="max-w-[70ch] text-sm leading-relaxed text-foreground">
-                      {problem.hint}
+                      <Md text={problem.hint} />
                     </p>
                     <div>
                       <Button
@@ -245,7 +248,9 @@ export function ProblemWorkbench({
                       ) : (
                         <Square className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       )}
-                      <span className={cn(checked && 'line-through opacity-90')}>{edge}</span>
+                      <span className={cn(checked && 'line-through opacity-90')}>
+                        <Md text={edge} />
+                      </span>
                     </button>
                   </li>
                 );

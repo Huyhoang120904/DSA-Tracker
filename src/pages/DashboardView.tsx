@@ -20,10 +20,10 @@ import {
   ScheduleResult,
   StudyStep,
 } from '@/data/types';
-import { getWeekTheory } from '@/data/theoryCurriculum';
+import { isDesignProblem } from '@/lib/studyItem';
 import { computeDashboardMetrics } from '@/lib/dashboardMetrics';
 import { formatHumanDate } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -35,6 +35,8 @@ import {
   WeeklyProgressChartCard,
 } from '@/components/dashboard/DashboardCharts';
 import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
+import { Md } from '@/components/ui/InlineMarkdown';
+import { useTrack } from '@/tracks/TrackContext';
 
 interface DashboardViewProps {
   schedule: ScheduleResult;
@@ -72,7 +74,9 @@ export function DashboardView({
   onOpenReviews,
   onOpenMindmap,
 }: DashboardViewProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const [activeMasterySlice, setActiveMasterySlice] = React.useState<
     'green' | 'yellow' | 'red' | 'none' | null
   >(null);
@@ -86,8 +90,17 @@ export function DashboardView({
         completedTheoryWeeks,
         completedCsWeeks,
         todayISO,
+        phases: track.phases,
       }),
-    [schedule, progress, reviewBuckets, completedTheoryWeeks, completedCsWeeks, todayISO],
+    [
+      schedule,
+      progress,
+      reviewBuckets,
+      completedTheoryWeeks,
+      completedCsWeeks,
+      todayISO,
+      track.phases,
+    ],
   );
 
   const { overall, nextAction } = metrics;
@@ -108,18 +121,18 @@ export function DashboardView({
         icon: Award,
         tone: 'green' as const,
         title: copy.dashboard.nextDoneTitle,
-        description: copy.dashboard.nextDoneDesc,
+        description: trackCopy.dashboardNextDoneDesc(overall.totalProblems),
         cta: copy.dashboard.nextDoneBtn,
         onClick: onOpenMindmap,
       };
     }
     if (nextAction.kind === 'theory') {
-      const shortName = getWeekTheory(nextAction.week).shortLabel[lang];
+      const shortName = track.getWeekTheory(nextAction.week).shortLabel[lang];
       return {
         icon: BookOpen,
         tone: 'primary' as const,
         title: copy.dashboard.nextTheoryTitle(nextAction.week, shortName),
-        description: copy.dashboard.nextTheoryDesc,
+        description: trackCopy.dashboardNextTheoryDesc,
         cta: copy.dashboard.nextTheoryBtn,
         onClick: () => onOpenToday(nextAction.dayIndex, undefined, 'theory'),
       };
@@ -128,11 +141,11 @@ export function DashboardView({
       icon: Compass,
       tone: 'primary' as const,
       title: copy.dashboard.nextPracticeTitle(nextAction.dayNumber, nextAction.remainingToday),
-      description: copy.dashboard.nextPracticeDesc,
+      description: trackCopy.dashboardNextPracticeDesc,
       cta: copy.dashboard.nextPracticeBtn,
       onClick: () => onOpenToday(nextAction.dayIndex, undefined, 'practice'),
     };
-  }, [nextAction, copy, lang, onOpenReviews, onOpenMindmap, onOpenToday]);
+  }, [nextAction, copy, trackCopy, track, overall.totalProblems, lang, onOpenReviews, onOpenMindmap, onOpenToday]);
 
   const ActionIcon = actionContent.icon;
 
@@ -218,7 +231,7 @@ export function DashboardView({
                 <Badge variant="neutral">{copy.dashboard.nextActionTitle}</Badge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {actionContent.description}
+                <Md text={actionContent.description} />
               </p>
             </div>
           </div>
@@ -250,7 +263,7 @@ export function DashboardView({
               </dd>
             </div>
             <div className="flex items-baseline justify-between gap-2">
-              <dt className="text-xs text-muted-foreground">{copy.dashboard.metricCoreCs}</dt>
+              <dt className="text-xs text-muted-foreground">{trackCopy.capsuleLabel}</dt>
               <dd className="font-mono text-sm font-semibold tabular-nums text-foreground">
                 <AnimatedNumber value={overall.csDone} />/{overall.csTotal}
               </dd>
@@ -323,7 +336,7 @@ export function DashboardView({
                     </span>
                     <span className="hidden text-xs text-muted-foreground sm:inline">
                       {' '}
-                      — {phase.subtitle[lang]}
+                      — <Md text={phase.subtitle[lang]} />
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-3 font-mono text-xs tabular-nums text-muted-foreground">
@@ -339,7 +352,7 @@ export function DashboardView({
 
                 <div className="divide-y divide-border">
                   {phase.weeks.map((weekRow) => {
-                    const weekShort = getWeekTheory(weekRow.week).shortLabel[lang];
+                    const weekShort = track.getWeekTheory(weekRow.week).shortLabel[lang];
                     const gPct = pct(weekRow.mastered, weekRow.total);
                     const yPct = pct(weekRow.yellow, weekRow.total);
                     const rPct = pct(weekRow.red, weekRow.total);
@@ -417,14 +430,14 @@ export function DashboardView({
                             className="flex w-4 shrink-0 items-center justify-center"
                             title={
                               weekRow.csDone
-                                ? `${copy.dashboard.metricCoreCs}: ${copy.today.done}`
+                                ? `${trackCopy.capsuleLabel}: ${copy.today.done}`
                                 : undefined
                             }
                           >
                             {weekRow.csDone ? (
                               <Cpu
                                 className="h-3.5 w-3.5 text-primary"
-                                aria-label={`${copy.dashboard.metricCoreCs}: ${copy.today.done}`}
+                                aria-label={`${trackCopy.capsuleLabel}: ${copy.today.done}`}
                               />
                             ) : null}
                           </span>
@@ -560,9 +573,15 @@ export function DashboardView({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
-                          #{item.problem.leetcodeNum}
-                        </span>
+                        {isDesignProblem(item.problem) ? (
+                          <span className="shrink-0 rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tabular-nums text-muted-foreground">
+                            {trackCopy.exerciseTypeLabels[item.problem.exerciseType]} · {item.problem.timeboxMinutes}m
+                          </span>
+                        ) : (
+                          <span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+                            #{item.problem.leetcodeNum}
+                          </span>
+                        )}
                         <span className="truncate text-sm font-medium text-foreground">
                           {item.problem.title}
                         </span>

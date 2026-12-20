@@ -2,7 +2,9 @@ import * as React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Play, Pause, RotateCcw, Timer, Lightbulb } from 'lucide-react';
 import { Language } from '@/data/types';
+import { useTrack } from '@/tracks/TrackContext';
 import { getCopy } from '@/lib/i18n';
+import { getDesignCopy } from '@/lib/i18nDesign';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +16,7 @@ import {
 
 interface StudyTimerProps {
   defaultMinutes?: number;
+  presets?: { practice: number; mock: number };
   problemId: string;
   lang: Language;
   onLogSeconds: (problemId: string, seconds: number) => void;
@@ -22,17 +25,23 @@ interface StudyTimerProps {
 }
 
 export function StudyTimer({
-  defaultMinutes = 20,
+  defaultMinutes,
+  presets,
   problemId,
   lang,
   onLogSeconds,
   loggedSeconds,
   onSuggestHint,
 }: StudyTimerProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const dcopy = getDesignCopy(lang);
+  const isDesign = track.id === 'sysdesign';
+  const resolvedPresets = presets ?? track.timerPresets;
+  const resolvedDefault = defaultMinutes ?? resolvedPresets.practice;
   const prefersReduced = Boolean(useReducedMotion());
-  const [targetMinutes, setTargetMinutes] = React.useState(defaultMinutes);
-  const [remaining, setRemaining] = React.useState(defaultMinutes * 60);
+  const [targetMinutes, setTargetMinutes] = React.useState(resolvedDefault);
+  const [remaining, setRemaining] = React.useState(resolvedDefault * 60);
   const [running, setRunning] = React.useState(false);
   const [completed, setCompleted] = React.useState(false);
   const elapsedRef = React.useRef(0);
@@ -40,10 +49,10 @@ export function StudyTimer({
   React.useEffect(() => {
     setRunning(false);
     setCompleted(false);
-    setTargetMinutes(defaultMinutes);
-    setRemaining(defaultMinutes * 60);
+    setTargetMinutes(resolvedDefault);
+    setRemaining(resolvedDefault * 60);
     elapsedRef.current = 0;
-  }, [defaultMinutes, problemId]);
+  }, [resolvedDefault, problemId]);
 
   React.useEffect(() => {
     if (!running) return;
@@ -113,16 +122,46 @@ export function StudyTimer({
   const mins = Math.floor(remaining / 60);
   const secs = remaining % 60;
   const loggedMin = Math.floor(loggedSeconds / 60);
+  const elapsedMin = Math.max(0, (totalSeconds - remaining) / 60);
+  const showSdCheckpoints = isDesign && targetMinutes === resolvedPresets.mock;
+  const presetList =
+    resolvedPresets.practice === resolvedPresets.mock
+      ? [resolvedPresets.practice]
+      : [resolvedPresets.practice, resolvedPresets.mock];
+
+  const activeCheckpointIdx = React.useMemo(() => {
+    if (!showSdCheckpoints || elapsedMin <= 0) return -1;
+    let cursor = 0;
+    for (let i = 0; i < dcopy.timer.checkpoints.length; i += 1) {
+      cursor += dcopy.timer.checkpoints[i].minutes;
+      if (elapsedMin < cursor) return i;
+    }
+    return dcopy.timer.checkpoints.length - 1;
+  }, [showSdCheckpoints, elapsedMin, dcopy.timer.checkpoints]);
+
+  const timerAria = isDesign ? dcopy.timer.ariaLabel : copy.timer.ariaLabel;
+  const timerTitle = isDesign ? dcopy.timer.title(targetMinutes) : copy.timer.title(targetMinutes);
+  const timerDesc = isDesign
+    ? showSdCheckpoints
+      ? dcopy.timer.descMock(targetMinutes)
+      : dcopy.timer.descPractice(targetMinutes)
+    : targetMinutes === 20
+      ? copy.timer.desc20
+      : copy.timer.desc35;
+  const reachedText = isDesign
+    ? dcopy.timer.reachedBanner(targetMinutes)
+    : copy.timer.reachedBanner(targetMinutes);
+  const openHintText = isDesign ? dcopy.timer.openHint : copy.timer.openHint;
 
   return (
     <section
-      aria-label={copy.timer.ariaLabel}
+      aria-label={timerAria}
       className="rounded-lg border border-border bg-surface p-4"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
           <Timer className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <span className="truncate">{copy.timer.title(targetMinutes)}</span>
+          <span className="truncate">{timerTitle}</span>
           {running && !prefersReduced ? (
             <span
               className="h-2 w-2 shrink-0 rounded-full bg-status-green animate-pulse"
@@ -131,7 +170,7 @@ export function StudyTimer({
           ) : null}
         </h2>
         <div className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-background p-0.5">
-          {[20, 35].map((m) => {
+          {presetList.map((m) => {
             const active = targetMinutes === m;
             return (
               <button
@@ -209,7 +248,7 @@ export function StudyTimer({
 
         <div className="flex min-w-0 flex-1 flex-col gap-2.5">
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {targetMinutes === 20 ? copy.timer.desc20 : copy.timer.desc35}
+            {timerDesc}
           </p>
           <div className="flex items-center gap-2">
             <Button size="sm" onClick={toggleRun} className="min-h-[38px] flex-1">
@@ -243,11 +282,43 @@ export function StudyTimer({
         </div>
       </div>
 
+      {showSdCheckpoints ? (
+        <div className="mt-3 rounded-md border border-border bg-background px-3 py-2">
+          <span className="mb-1.5 block text-[11px] font-medium text-muted-foreground">
+            {dcopy.timer.checkpointsTitle}
+          </span>
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[11px] tabular-nums">
+            {dcopy.timer.checkpoints.map((cp, idx) => {
+              const isActive = activeCheckpointIdx === idx;
+              return (
+                <React.Fragment key={cp.label}>
+                  {idx > 0 ? (
+                    <span className="text-muted-foreground/60" aria-hidden="true">
+                      ·
+                    </span>
+                  ) : null}
+                  <span
+                    className={cn(
+                      'rounded-sm px-1 py-0.5 transition-colors',
+                      isActive
+                        ? 'bg-primary-soft font-semibold text-primary'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {cp.label} {cp.minutes}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       <CollapsibleMotion open={completed}>
         <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-status-yellow/35 bg-status-yellow-soft px-3 py-2 text-xs text-status-yellow-text">
           <span className="flex items-center gap-1.5 font-medium">
             <Lightbulb className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {copy.timer.reachedBanner(targetMinutes)}
+            {reachedText}
           </span>
           {onSuggestHint ? (
             <button
@@ -255,7 +326,7 @@ export function StudyTimer({
               onClick={onSuggestHint}
               className="shrink-0 font-semibold underline focus-ring"
             >
-              {copy.timer.openHint}
+              {openHintText}
             </button>
           ) : null}
         </div>

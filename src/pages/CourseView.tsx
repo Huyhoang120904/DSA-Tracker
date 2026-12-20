@@ -11,12 +11,8 @@ import {
   ExternalLink,
   Network,
 } from 'lucide-react';
-import { ALL_WEEKS } from '@/data/curriculum';
-import { BIG_O_QUICK_TABLE, PYTHON_TOOLKIT_ITEMS } from '@/data/pythonToolkit';
-import { getWeekTheory } from '@/data/theoryCurriculum';
 import { Language, ProblemProgress } from '@/data/types';
-import { getCopy } from '@/lib/i18n';
-import { localizeBigORow, localizeToolkitItem } from '@/lib/localize';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -24,6 +20,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { RoadmapMindmap } from '@/components/roadmap/RoadmapMindmap';
 import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
+import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
+import { Md } from '@/components/ui/InlineMarkdown';
+import { useTrack } from '@/tracks/TrackContext';
 
 export type CourseHubTab = 'mindmap' | 'theory' | 'python';
 
@@ -54,7 +53,9 @@ export function CourseView({
   onToggleBookmark,
   onOpenResources,
 }: CourseViewProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const [tab, setTab] = React.useState<CourseHubTab>(initialTab);
   const [selectedTheoryWeek, setSelectedTheoryWeek] = React.useState<number>(
     initialWeek ?? activeWeek,
@@ -90,7 +91,7 @@ export function CourseView({
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {copy.course.title}
         </h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{copy.course.subtitle}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{trackCopy.courseSubtitle}</p>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as CourseHubTab)}>
@@ -106,7 +107,7 @@ export function CourseView({
             </TabsTrigger>
             <TabsTrigger value="python" className="min-h-[34px]">
               <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {copy.course.tabPython}
+              {trackCopy.toolkitTabTitle}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -130,7 +131,7 @@ export function CourseView({
         <TabsContent value="theory" className="mt-4 flex flex-col gap-4">
           <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-              {ALL_WEEKS.map((w) => {
+              {track.weeks.map((w) => {
                 const isSelected = selectedTheoryWeek === w.week;
                 const isDone = completedTheorySet.has(w.week);
                 return (
@@ -139,7 +140,7 @@ export function CourseView({
                     type="button"
                     onClick={() => setSelectedTheoryWeek(w.week)}
                     aria-pressed={isSelected}
-                    title={getWeekTheory(w.week).shortLabel[lang]}
+                    title={stripInlineMarkdown(track.getWeekTheory(w.week).shortLabel[lang])}
                     className={cn(
                       'relative inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors focus-ring',
                       isSelected
@@ -218,29 +219,31 @@ export function CourseView({
         <TabsContent value="python" className="mt-4 flex flex-col gap-5">
           <section className="overflow-hidden rounded-lg border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-semibold text-foreground">{copy.course.bigOTitle}</h2>
+              <h2 className="text-sm font-semibold text-foreground">{trackCopy.quickTableTitle}</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[540px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-border bg-background text-muted-foreground">
-                    <th className="px-4 py-2 font-medium">{copy.course.colConstraint}</th>
-                    <th className="px-4 py-2 font-medium">{copy.course.colComplexity}</th>
-                    <th className="px-4 py-2 font-medium">{copy.course.colPatterns}</th>
+                    <th className="px-4 py-2 font-medium">{trackCopy.quickTableColConstraint}</th>
+                    <th className="px-4 py-2 font-medium">{trackCopy.quickTableColComplexity}</th>
+                    <th className="px-4 py-2 font-medium">{trackCopy.quickTableColPatterns}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {BIG_O_QUICK_TABLE.map((rawRow) => {
-                    const row = localizeBigORow(rawRow, lang);
+                  {track.quickTable.map((rawRow) => {
+                    const row = track.localizeQuickRow(rawRow, lang);
                     return (
                       <tr key={row.constraint}>
                         <td className="whitespace-nowrap px-4 py-2 font-mono tabular-nums text-foreground">
-                          {row.constraint}
+                          <Md text={row.constraint} />
                         </td>
                         <td className="whitespace-nowrap px-4 py-2 font-mono text-primary">
-                          {row.maxComplexity}
+                          <Md text={row.maxComplexity} />
                         </td>
-                        <td className="px-4 py-2 text-muted-foreground">{row.typicalPattern}</td>
+                        <td className="px-4 py-2 text-muted-foreground">
+                          <Md text={row.typicalPattern} />
+                        </td>
                       </tr>
                     );
                   })}
@@ -250,8 +253,8 @@ export function CourseView({
           </section>
 
           <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-            {PYTHON_TOOLKIT_ITEMS.map((rawItem) => {
-              const item = localizeToolkitItem(rawItem, lang);
+            {track.toolkitItems.map((rawItem) => {
+              const item = track.localizeToolkitItem(rawItem, lang);
               return (
                 <section
                   key={item.id}
@@ -264,14 +267,14 @@ export function CourseView({
                         <Badge variant="mono">{item.module}</Badge>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        {item.summary}
+                        <Md text={item.summary} />
                       </p>
                     </div>
                     <a
                       href={item.docUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`${item.name} — Python docs`}
+                      aria-label={`${item.name} — ${trackCopy.toolkitDocAriaSuffix}`}
                       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:border-border-strong hover:text-foreground focus-ring"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -286,7 +289,9 @@ export function CourseView({
                       >
                         <code className="text-foreground">{op.op}</code>
                         <div className="flex items-center gap-2 text-right">
-                          <span className="hidden text-muted-foreground sm:inline">{op.note}</span>
+                          <span className="hidden text-muted-foreground sm:inline">
+                            <Md text={op.note} />
+                          </span>
                           <Badge variant="primary" className="font-mono">
                             {op.complexity}
                           </Badge>

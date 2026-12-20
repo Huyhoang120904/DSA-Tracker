@@ -1,9 +1,9 @@
-import { ALL_WEEKS, TOTAL_COURSE_DAYS, getProblemsForDay } from '@/data/curriculum';
 import { HolidayPreset, Language, ScheduleResult, ScheduledDay, SlotType } from '@/data/types';
+import { DSA_TRACK } from '@/tracks/dsa';
+import { TrackRuntime } from '@/tracks/types';
 import { addDays, getWeekdayName, isValidISODate } from './dateUtils';
-import { localizeWeek } from './localize';
 
-export const DEFAULT_START_DATE = '2026-12-21';
+export const DEFAULT_START_DATE = DSA_TRACK.defaultStartDate;
 
 export const HOLIDAY_PRESETS: HolidayPreset[] = [
   {
@@ -17,6 +17,12 @@ export const HOLIDAY_PRESETS: HolidayPreset[] = [
     label: 'Tet 2027 Break (5 days)',
     description: 'Skip Feb 5–9, 2027 so you can rest cleanly without losing your place.',
     dates: ['2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09'],
+  },
+  {
+    id: 'reunification-2027',
+    label: 'Reunification & Labour Day 2027',
+    description: 'Skip Apr 30 – May 1, 2027 and shift remaining days forward +2d.',
+    dates: ['2027-04-30', '2027-05-01'],
   },
 ];
 
@@ -35,6 +41,12 @@ export function getHolidayPresets(lang: Language = 'en'): HolidayPreset[] {
         description: 'Bỏ qua 5–9/2/2027 để nghỉ Tết trọn vẹn không mất nhịp.',
         dates: ['2027-02-05', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09'],
       },
+      {
+        id: 'reunification-2027',
+        label: 'Nghỉ 30/4 – 1/5/2027',
+        description: 'Bỏ qua 30/4 – 1/5/2027 và dời các buổi còn lại +2 ngày.',
+        dates: ['2027-04-30', '2027-05-01'],
+      },
     ];
   }
   return HOLIDAY_PRESETS;
@@ -43,10 +55,11 @@ export function getHolidayPresets(lang: Language = 'en'): HolidayPreset[] {
 export function generateSchedule(
   startDate: string,
   skippedDates: string[] = [],
-  totalDays: number = TOTAL_COURSE_DAYS,
+  totalDays: number = DSA_TRACK.totalDays,
   lang: Language = 'en',
+  track: TrackRuntime = DSA_TRACK,
 ): ScheduleResult {
-  const safeStart = isValidISODate(startDate) ? startDate : DEFAULT_START_DATE;
+  const safeStart = isValidISODate(startDate) ? startDate : track.defaultStartDate;
   const skippedDateSet = new Set(skippedDates.filter(isValidISODate));
   const days: ScheduledDay[] = [];
 
@@ -62,8 +75,8 @@ export function generateSchedule(
     const week = Math.floor(dayIndex / 7) + 1;
     const dayInWeek = dayIndex % 7;
     const slotType: SlotType = dayInWeek === 5 ? 'saturday' : dayInWeek === 6 ? 'sunday' : 'weekday';
-    const rawMeta = ALL_WEEKS[week - 1];
-    const weekMeta = rawMeta ? localizeWeek(rawMeta, lang) : undefined;
+    const rawMeta = track.weeks[week - 1];
+    const weekMeta = rawMeta ? track.localizeWeek(rawMeta, lang) : undefined;
 
     days.push({
       dayIndex,
@@ -72,7 +85,7 @@ export function generateSchedule(
       dateISO: cursor,
       weekdayName: getWeekdayName(cursor, lang),
       slotType,
-      problems: getProblemsForDay(dayIndex),
+      problems: track.getItemsForDay(dayIndex),
       hasSaturdayReview: slotType === 'saturday',
       hasSundayCoreCs: slotType === 'sunday',
       coreCs: slotType === 'sunday' && weekMeta ? weekMeta.coreCs : undefined,

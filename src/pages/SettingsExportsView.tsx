@@ -15,8 +15,9 @@ import {
 } from 'lucide-react';
 import { CourseSettings, CourseStoreState, Language, ScheduleResult } from '@/data/types';
 import { formatFullDate, isValidISODate } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { formatSlotTimeRange, getHolidayPresets } from '@/lib/scheduler';
+import { useTrack } from '@/tracks/TrackContext';
 import {
   downloadFile,
   exportToCSV,
@@ -64,7 +65,9 @@ export function SettingsExportsView({
   onResetAll,
   onNotify,
 }: SettingsExportsViewProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const { settings } = state;
   const presets = React.useMemo(() => getHolidayPresets(lang), [lang]);
   const [newSkipDate, setNewSkipDate] = React.useState('');
@@ -78,8 +81,8 @@ export function SettingsExportsView({
   const exportSettings = React.useMemo(() => ({ ...settings, lang }), [settings, lang]);
 
   const mdContent = React.useMemo(
-    () => (showMdPreview ? exportToMarkdown(schedule, state.progress, exportSettings) : ''),
-    [showMdPreview, schedule, state.progress, exportSettings],
+    () => (showMdPreview ? exportToMarkdown(schedule, state.progress, exportSettings, track) : ''),
+    [showMdPreview, schedule, state.progress, exportSettings, track],
   );
 
   const handleAddSkipDate = (e: React.FormEvent) => {
@@ -93,26 +96,42 @@ export function SettingsExportsView({
   };
 
   const handleExportMD = () => {
-    const content = exportToMarkdown(schedule, state.progress, exportSettings);
-    downloadFile(`cadence-dsa-${settings.startDate}.md`, content, 'text/markdown;charset=utf-8');
+    const content = exportToMarkdown(schedule, state.progress, exportSettings, track);
+    downloadFile(
+      `${trackCopy.exportPrefix}-${settings.startDate}.md`,
+      content,
+      'text/markdown;charset=utf-8',
+    );
     onNotify(copy.toasts.expMd);
   };
 
   const handleExportICS = () => {
-    const content = exportToICS(schedule, exportSettings);
-    downloadFile(`cadence-dsa-${settings.startDate}.ics`, content, 'text/calendar;charset=utf-8');
-    onNotify(copy.toasts.expIcs);
+    const content = exportToICS(schedule, exportSettings, track);
+    downloadFile(
+      `${trackCopy.exportPrefix}-${settings.startDate}.ics`,
+      content,
+      'text/calendar;charset=utf-8',
+    );
+    onNotify(trackCopy.toastsExpIcs);
   };
 
   const handleExportCSV = () => {
-    const content = exportToCSV(schedule, state.progress, lang);
-    downloadFile(`cadence-dsa-${settings.startDate}.csv`, content, 'text/csv;charset=utf-8');
+    const content = exportToCSV(schedule, state.progress, lang, track);
+    downloadFile(
+      `${trackCopy.exportPrefix}-${settings.startDate}.csv`,
+      content,
+      'text/csv;charset=utf-8',
+    );
     onNotify(copy.toasts.expCsv);
   };
 
   const handleExportJSON = () => {
-    const content = exportToJSON(state);
-    downloadFile(`cadence-dsa-backup-${settings.startDate}.json`, content, 'application/json;charset=utf-8');
+    const content = exportToJSON(state, track.id);
+    downloadFile(
+      `${trackCopy.exportPrefix}-backup-${settings.startDate}.json`,
+      content,
+      'application/json;charset=utf-8',
+    );
     onNotify(copy.toasts.expJson);
   };
 
@@ -121,7 +140,7 @@ export function SettingsExportsView({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const result = parseImportedJSON(String(reader.result ?? ''));
+      const result = parseImportedJSON(String(reader.result ?? ''), track.id, lang);
       if (result.ok) {
         onImportState(result.state);
         setImportFeedback({ ok: true, msg: copy.toasts.restoredBackupFile(file.name) });
@@ -140,7 +159,7 @@ export function SettingsExportsView({
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {copy.settings.title}
         </h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{copy.settings.subtitle}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{trackCopy.settingsSubtitle}</p>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -292,7 +311,7 @@ export function SettingsExportsView({
           </div>
 
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {copy.settings.exportDesc(settings.startDate)}
+            {trackCopy.settingsExportDesc(settings.startDate)}
           </p>
 
           <div className="grid gap-2.5 sm:grid-cols-2">
@@ -301,7 +320,7 @@ export function SettingsExportsView({
               <span className="flex flex-col items-start text-left">
                 <span className="text-xs font-semibold">{copy.settings.expMdTitle}</span>
                 <span className="text-[11px] font-normal text-muted-foreground">
-                  {copy.settings.expMdSub}
+                  {trackCopy.settingsExpMdSub}
                 </span>
               </span>
             </Button>
@@ -311,7 +330,7 @@ export function SettingsExportsView({
               <span className="flex flex-col items-start text-left">
                 <span className="text-xs font-semibold">{copy.settings.expIcsTitle}</span>
                 <span className="text-[11px] font-normal text-muted-foreground">
-                  {copy.settings.expIcsSub}
+                  {trackCopy.settingsExpIcsSub}
                 </span>
               </span>
             </Button>

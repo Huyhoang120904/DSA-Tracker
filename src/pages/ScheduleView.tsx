@@ -11,7 +11,6 @@ import {
   CalendarOff,
   RotateCcw,
 } from 'lucide-react';
-import { ALL_WEEKS } from '@/data/curriculum';
 import {
   CourseSettings,
   Language,
@@ -28,11 +27,12 @@ import {
   parseISODate,
   shiftMonth,
 } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
-import { localizeWeek } from '@/lib/localize';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
+import { isDesignProblem } from '@/lib/studyItem';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
 import { Input, SelectField } from '@/components/ui/Input';
 import { DifficultyBadge, EmptyState, MasteryBadge } from '@/components/ui/Status';
 import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
@@ -44,6 +44,8 @@ import {
   DrawerTitle,
 } from '@/components/ui/Drawer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { Md } from '@/components/ui/InlineMarkdown';
+import { useTrack } from '@/tracks/TrackContext';
 
 interface ScheduleViewProps {
   schedule: ScheduleResult;
@@ -64,7 +66,9 @@ export function ScheduleView({
   onOpenDayProblem,
   onToggleSkipDate,
 }: ScheduleViewProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const [viewMode, setViewMode] = React.useState<'timeline' | 'calendar'>('timeline');
   const [search, setSearch] = React.useState('');
   const [weekFilter, setWeekFilter] = React.useState('all');
@@ -132,21 +136,26 @@ export function ScheduleView({
     if (ratingFilter !== 'all' && rating !== ratingFilter) return false;
     if (query) {
       const trigger = (progress[p.id]?.patternTrigger ?? '').toLowerCase();
+      const extraMatch = isDesignProblem(p)
+        ? p.exerciseType.toLowerCase().includes(query) ||
+          p.referenceSource.toLowerCase().includes(query) ||
+          `${p.timeboxMinutes}m`.includes(query)
+        : String(p.leetcodeNum).includes(query);
       return (
         p.title.toLowerCase().includes(query) ||
         p.pattern.toLowerCase().includes(query) ||
         p.topic.toLowerCase().includes(query) ||
         day.dateISO.includes(query) ||
         trigger.includes(query) ||
-        String(p.leetcodeNum).includes(query)
+        extraMatch
       );
     }
     return true;
   };
 
   const localizedWeeks = React.useMemo(
-    () => ALL_WEEKS.map((w) => localizeWeek(w, lang)),
-    [lang],
+    () => track.weeks.map((w) => track.localizeWeek(w, lang)),
+    [track, lang],
   );
 
   const filteredWeeks = localizedWeeks
@@ -188,7 +197,7 @@ export function ScheduleView({
             ? settings.weekdayTime
             : inspectedDay.slotType === 'saturday'
               ? copy.schedule.slotSat
-              : copy.schedule.slotSun,
+              : trackCopy.scheduleSlotSun,
         )
       : copy.schedule.outsideDesc;
 
@@ -224,9 +233,11 @@ export function ScheduleView({
           {inspectedDay.coreCs ? (
             <div className="rounded-md border border-border bg-surface-elevated p-3 text-xs">
               <span className="font-semibold text-foreground">
-                Core CS ({inspectedDay.coreCs.category}):
+                {trackCopy.capsuleLabel} ({inspectedDay.coreCs.category}):
               </span>{' '}
-              <span className="text-muted-foreground">{inspectedDay.coreCs.title}</span>
+              <span className="text-muted-foreground">
+                <Md text={inspectedDay.coreCs.title} />
+              </span>
             </div>
           ) : null}
         </div>
@@ -312,7 +323,7 @@ export function ScheduleView({
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder={copy.schedule.searchPlaceholder}
+                  placeholder={trackCopy.scheduleSearchPlaceholder}
                   className="pl-8"
                   aria-label={copy.schedule.searchAria}
                 />
@@ -444,7 +455,7 @@ export function ScheduleView({
                                       ? settings.weekdayTime
                                       : day.slotType === 'saturday'
                                         ? copy.schedule.slotSat
-                                        : copy.schedule.slotSun}
+                                        : trackCopy.scheduleSlotSun}
                                   </span>
                                 </div>
 
@@ -454,9 +465,18 @@ export function ScheduleView({
                                   className="text-left text-sm font-semibold text-foreground hover:text-primary focus-ring"
                                 >
                                   {problem.title}{' '}
-                                  <span className="font-mono text-xs font-normal text-muted-foreground">
-                                    #{problem.leetcodeNum}
-                                  </span>
+                                  {isDesignProblem(problem) ? (
+                                    <span className="ml-1 inline-flex items-center gap-1 align-middle font-mono text-[11px] font-normal text-muted-foreground">
+                                      <Badge variant="neutral" className="px-1.5 py-0 text-[10px] uppercase">
+                                        {trackCopy.exerciseTypeLabels[problem.exerciseType]}
+                                      </Badge>
+                                      {problem.timeboxMinutes}m
+                                    </span>
+                                  ) : (
+                                    <span className="font-mono text-xs font-normal text-muted-foreground">
+                                      #{problem.leetcodeNum}
+                                    </span>
+                                  )}
                                 </button>
 
                                 {prog?.patternTrigger ? (
@@ -469,7 +489,7 @@ export function ScheduleView({
                                   <DifficultyBadge difficulty={problem.difficulty} lang={lang} />
                                   <MasteryBadge rating={prog?.rating ?? 'none'} lang={lang} />
                                   <span className="text-xs text-muted-foreground">
-                                    · {problem.pattern}
+                                    · <Md text={problem.pattern} />
                                   </span>
                                 </div>
 
@@ -483,10 +503,14 @@ export function ScheduleView({
                                     {copy.schedule.openBtn}
                                   </Button>
                                   <a
-                                    href={problem.leetcodeUrl}
+                                    href={isDesignProblem(problem) ? problem.referenceUrl : problem.leetcodeUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    aria-label={`${problem.title} — LeetCode`}
+                                    aria-label={
+                                      isDesignProblem(problem)
+                                        ? `${problem.title} — ${problem.referenceSource}`
+                                        : `${problem.title} — LeetCode`
+                                    }
                                     className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-surface-elevated hover:text-foreground focus-ring"
                                   >
                                     <ExternalLink className="h-4 w-4" />
@@ -504,9 +528,9 @@ export function ScheduleView({
                               <tr className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
                                 <th className="px-4 py-2.5">{copy.schedule.colDate}</th>
                                 <th className="px-3 py-2.5">{copy.schedule.colSlot}</th>
-                                <th className="px-3 py-2.5">{copy.schedule.colProblem}</th>
+                                <th className="px-3 py-2.5">{trackCopy.scheduleColProblem}</th>
                                 <th className="px-3 py-2.5">{copy.schedule.colDiff}</th>
-                                <th className="px-3 py-2.5">{copy.schedule.colPattern}</th>
+                                <th className="px-3 py-2.5">{trackCopy.scheduleColPattern}</th>
                                 <th className="px-3 py-2.5">{copy.schedule.colStatus}</th>
                                 <th className="px-4 py-2.5 text-right">{copy.schedule.colAction}</th>
                               </tr>
@@ -532,7 +556,7 @@ export function ScheduleView({
                                         ? settings.weekdayTime
                                         : day.slotType === 'saturday'
                                           ? copy.schedule.slotSat
-                                          : copy.schedule.slotSun}
+                                          : trackCopy.scheduleSlotSun}
                                     </td>
                                     <td className="px-3 py-2.5">
                                       <div className="flex flex-col gap-0.5">
@@ -542,9 +566,18 @@ export function ScheduleView({
                                           className="w-fit text-left font-medium text-foreground hover:text-primary hover:underline focus-ring"
                                         >
                                           {problem.title}{' '}
-                                          <span className="font-mono text-xs font-normal text-muted-foreground">
-                                            #{problem.leetcodeNum}
-                                          </span>
+                                          {isDesignProblem(problem) ? (
+                                            <span className="ml-1 inline-flex items-center gap-1 align-middle font-mono text-[11px] font-normal text-muted-foreground">
+                                              <Badge variant="neutral" className="px-1.5 py-0 text-[10px] uppercase">
+                                                {trackCopy.exerciseTypeLabels[problem.exerciseType]}
+                                              </Badge>
+                                              {problem.timeboxMinutes}m
+                                            </span>
+                                          ) : (
+                                            <span className="font-mono text-xs font-normal text-muted-foreground">
+                                              #{problem.leetcodeNum}
+                                            </span>
+                                          )}
                                         </button>
                                         {prog?.patternTrigger ? (
                                           <span className="max-w-[340px] truncate text-xs text-muted-foreground">
@@ -557,7 +590,7 @@ export function ScheduleView({
                                       <DifficultyBadge difficulty={problem.difficulty} lang={lang} />
                                     </td>
                                     <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                                      {problem.pattern}
+                                      <Md text={problem.pattern} />
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-2.5">
                                       <MasteryBadge rating={prog?.rating ?? 'none'} lang={lang} />
@@ -573,10 +606,19 @@ export function ScheduleView({
                                           {copy.schedule.openBtn}
                                         </Button>
                                         <a
-                                          href={problem.leetcodeUrl}
+                                          href={isDesignProblem(problem) ? problem.referenceUrl : problem.leetcodeUrl}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          aria-label={`${problem.title} — LeetCode`}
+                                          title={
+                                            isDesignProblem(problem)
+                                              ? problem.referenceSource
+                                              : 'LeetCode'
+                                          }
+                                          aria-label={
+                                            isDesignProblem(problem)
+                                              ? `${problem.title} — ${problem.referenceSource}`
+                                              : `${problem.title} — LeetCode`
+                                          }
                                           className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-elevated hover:text-foreground focus-ring"
                                         >
                                           <ExternalLink className="h-3.5 w-3.5" />

@@ -1,15 +1,18 @@
 import * as React from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle2, AlertTriangle, RotateCcw, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, RotateCcw, ArrowRight, Eye, EyeOff, ExternalLink } from 'lucide-react';
 import { Language, MasteryRating, ReviewBucketItem, ReviewBuckets } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
+import { isDesignProblem } from '@/lib/studyItem';
 import { SPRING_LAYOUT, listItemVariants } from '@/lib/motion';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { DifficultyBadge, EmptyState, MasteryBadge } from '@/components/ui/Status';
 import { AnimatedNumber, CollapsibleMotion } from '@/components/ui/MotionPrimitives';
+import { Md } from '@/components/ui/InlineMarkdown';
+import { useTrack } from '@/tracks/TrackContext';
 
 interface ReviewsViewProps {
   reviewBuckets: ReviewBuckets;
@@ -30,7 +33,9 @@ const ReviewRow = React.forwardRef<HTMLDivElement, ReviewRowProps>(function Revi
   { item, index, lang, onPractice, onRate },
   ref,
 ) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const [showTrigger, setShowTrigger] = React.useState(false);
 
   return (
@@ -52,18 +57,39 @@ const ReviewRow = React.forwardRef<HTMLDivElement, ReviewRowProps>(function Revi
             onClick={onPractice}
             className="text-left text-sm font-semibold text-foreground hover:text-primary hover:underline focus-ring"
           >
-            <span className="mr-1.5 font-mono text-xs font-normal text-muted-foreground">
-              #{item.problem.leetcodeNum}
-            </span>
+            {isDesignProblem(item.problem) ? (
+              <span className="mr-1.5 inline-flex items-center gap-1 align-middle font-mono text-[11px] font-normal text-muted-foreground">
+                <Badge variant="neutral" className="px-1.5 py-0 text-[10px] uppercase">
+                  {trackCopy.exerciseTypeLabels[item.problem.exerciseType]}
+                </Badge>
+                {item.problem.timeboxMinutes}m
+              </span>
+            ) : (
+              <span className="mr-1.5 font-mono text-xs font-normal text-muted-foreground">
+                #{item.problem.leetcodeNum}
+              </span>
+            )}
             {item.problem.title}
           </button>
+          {isDesignProblem(item.problem) ? (
+            <a
+              href={item.problem.referenceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-[11px] font-medium text-primary hover:underline focus-ring"
+              aria-label={`${item.problem.title} — ${item.problem.referenceSource}`}
+            >
+              <span>{item.problem.referenceSource}</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </a>
+          ) : null}
           <DifficultyBadge difficulty={item.problem.difficulty} lang={lang} />
           <MasteryBadge rating={item.progress.rating} lang={lang} />
           <Badge variant="neutral">{copy.today.weekPrefix(item.problem.week)}</Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span>{item.problem.pattern}</span>
+          <Md text={item.problem.pattern} />
           {item.dueDate ? (
             <span className="font-mono tabular-nums">
               {copy.reviews.dueLabel(formatHumanDate(item.dueDate, true, lang), item.daysUntilDue)}
@@ -150,7 +176,9 @@ export function ReviewsView({
   onPracticeProblem,
   onRateProblem,
 }: ReviewsViewProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const dueNow = [...reviewBuckets.overdue, ...reviewBuckets.dueToday];
 
   const renderBucket = (
@@ -182,7 +210,7 @@ export function ReviewsView({
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           {copy.reviews.title}
         </h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{copy.reviews.subtitle}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">{trackCopy.reviewsSubtitle}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
@@ -242,7 +270,7 @@ export function ReviewsView({
             dueNow,
             <CheckCircle2 className="h-5 w-5 text-status-green" />,
             copy.reviews.emptyDueTitle,
-            copy.reviews.emptyDueDesc,
+            trackCopy.reviewsEmptyDueDesc,
           )}
         </TabsContent>
 
@@ -251,7 +279,7 @@ export function ReviewsView({
             reviewBuckets.saturdayQueue,
             <RotateCcw className="h-5 w-5" />,
             copy.reviews.emptySatTitle,
-            copy.reviews.emptySatDesc,
+            trackCopy.reviewsEmptySatDesc,
           )}
         </TabsContent>
 
@@ -260,7 +288,7 @@ export function ReviewsView({
             reviewBuckets.upcoming,
             <AlertTriangle className="h-5 w-5" />,
             copy.reviews.emptyUpTitle,
-            copy.reviews.emptyUpDesc,
+            trackCopy.reviewsEmptyUpDesc,
           )}
         </TabsContent>
 
@@ -269,7 +297,7 @@ export function ReviewsView({
             reviewBuckets.mastered,
             <CheckCircle2 className="h-5 w-5 text-status-green" />,
             copy.reviews.emptyMastTitle,
-            copy.reviews.emptyMastDesc,
+            trackCopy.reviewsEmptyMastDesc,
           )}
         </TabsContent>
       </Tabs>

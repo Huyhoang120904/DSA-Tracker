@@ -1,3 +1,12 @@
+export type TrackId = 'dsa' | 'sysdesign';
+
+export type DesignExerciseType = 'drill' | 'design' | 'mock';
+
+export interface DesignDeepDive {
+  question: string;
+  answer: string;
+}
+
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
 export type MasteryRating = 'none' | 'green' | 'yellow' | 'red';
@@ -105,6 +114,7 @@ export interface MindmapNodeLayout {
 export type ResourceCategory =
   | 'Official Docs'
   | 'Pattern Blog'
+  | 'Engineering Blog'
   | 'Roadmap & Sheet'
   | 'Visualizer'
   | 'Core CS'
@@ -116,9 +126,11 @@ export type CoreCsCategory =
   | 'OS'
   | 'Networks'
   | 'System Design'
+  | 'Case Study'
   | 'Behavioral';
 
 export interface Problem {
+  kind?: 'dsa';
   id: string;
   week: number;
   dayIndex: number; // 0..83
@@ -136,6 +148,69 @@ export interface Problem {
   pythonTemplate: string;
   edgeCases: string[];
   isMockSession?: boolean;
+}
+
+export interface DesignProblem {
+  kind: 'design';
+  id: string; // /^sd-w\d{1,2}-[a-z0-9-]+$/
+  week: number;
+  dayIndex: number; // 0..83
+  slotType: SlotType;
+  title: string;
+  difficulty: Difficulty;
+  topic: string;
+  pattern: string;
+  exerciseType: DesignExerciseType;
+  timeboxMinutes: number; // 20..60
+  referenceUrl: string; // https only
+  referenceSource: string;
+  prompt: string;
+  functionalRequirements: string[]; // >=3
+  nonFunctionalRequirements: string[]; // >=3
+  estimation: string; // back-of-envelope with numbers
+  coreEntities: string[]; // >=2
+  apiSketch: string; // code text (REST/gRPC/schema), >20 chars
+  highLevelDesign: string[]; // >=3 ordered steps
+  deepDives: DesignDeepDive[]; // >=2
+  buildingBlocks: string[]; // >=1, ids from SD_TOOLKIT_ITEMS
+  hint: string; // >10 chars
+  edgeCases: string[]; // >=3 failure modes / trade-off checks
+  isMockSession?: boolean;
+}
+
+export type StudyItem = Problem | DesignProblem;
+
+export interface QuickRefRow {
+  constraint: string;
+  maxComplexity: string;
+  typicalPattern: string;
+}
+
+export interface ProblemTranslation {
+  hint: string;
+  edgeCases: string[];
+}
+
+export interface DesignProblemTranslation extends ProblemTranslation {
+  prompt: string;
+  functionalRequirements: string[];
+  nonFunctionalRequirements: string[];
+  estimation: string;
+  highLevelDesign: string[];
+  deepDives: DesignDeepDive[];
+}
+
+export interface WeekTranslation {
+  title: string;
+  subtitle: string;
+  coreCsTitle: string;
+  coreCsKeyPoints: string[];
+  coreCsPrompt: string;
+}
+
+export interface ToolkitTranslation {
+  summary: string;
+  notes: Record<string, string>;
 }
 
 export interface CoreCsCapsule {
@@ -186,7 +261,7 @@ export interface ScheduledDay {
   dateISO: string; // YYYY-MM-DD
   weekdayName: string; // Mon..Sun
   slotType: SlotType;
-  problems: Problem[];
+  problems: StudyItem[];
   hasSaturdayReview: boolean;
   hasSundayCoreCs: boolean;
   coreCs?: CoreCsCapsule;
@@ -226,6 +301,7 @@ export interface CourseSettings {
 
 export interface CourseStoreState {
   version: 1;
+  track?: TrackId;
   settings: CourseSettings;
   progress: Record<string, ProblemProgress>;
   bookmarkedResourceIds: string[];
@@ -234,7 +310,7 @@ export interface CourseStoreState {
 }
 
 export interface ReviewBucketItem {
-  problem: Problem;
+  problem: StudyItem;
   progress: ProblemProgress;
   dueDate: string | null;
   daysUntilDue: number | null;

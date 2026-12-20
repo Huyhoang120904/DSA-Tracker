@@ -32,6 +32,14 @@ Tailwind mapping: `tailwind.config.ts` binds exclusively to `hsl(var(--token) / 
 - Elevation declared once via crisp 1px borders (`border-border` / `border-border-strong`), reserving soft drop shadow for modal dialogs.
 - Mastery states (**Mastered**, **Review +3d**, **Redo +3d/+7d**) always pair a Lucide icon + explicit text label alongside semantic hue for accessibility.
 
+## Track Switcher & System Design Track
+- **Track Switcher (`TrackSwitcher.tsx`):** Accessible segmented control (`role="radiogroup"` / `role="radio"`, roving tabindex, Arrow/Home/End keyboard navigation, icon + text, 2px focus ring) at the top of both the desktop rail and mobile drawer. Brand displays `Cadence` + active track label.
+- **System Design Workbench (`DesignWorkbench.tsx`):** Mirrors `ProblemWorkbench` visual calm and token discipline with header badges (difficulty, `drill`/`design`/`mock`, timebox, external reference link, Building Block chips) and 4 tabs: *Prompt & Requirements*, *Design Walkthrough* (progressive Core Entities → API/Schema code block with copy → HLD steps), *Deep Dives* (per-item disclosure), and *Checklist & Notes* (failure modes + Pattern Trigger + G/Y/R rating bar).
+- **Timer & Delivery Pacing:** `StudyTimer` adapts presets per track (`20 / 35` min DSA, `30 / 45` min SD); SD 45-min mock mode adds subtle Hello Interview checkpoints (`Req 5 · Entities 2 · API 5 · HLD 15 · Deep dives 15`).
+- **Architecture Diagrams (`SystemDesignDiagram.tsx`):** 12 responsive bilingual SVG schematics (`viewBox="0 0 640 220"`, `role="img"`, `<title>`/`<desc>`, replay button honoring `prefers-reduced-motion`) styled solely via `hsl(var(--...))` tokens with zero raw hex values, lazy-loaded alongside the System Design chunk.
+- **Per-Track Localization & Data Isolation:** `getTrackCopy(trackId, lang)` adapts theory labels (*Trade-off*, *Architecture skeleton*, *Request walkthrough*), toolkit/quick-table headers, and export filenames (`cadence-dsa-*` vs `cadence-sysdesign-*`). Progress lives in separate keys (`cadence_dsa_v1` / `cadence_sysdesign_v1`); `theme` and `lang` are shared via `cadence_prefs_v1`.
+- **Community References:** Hello Interview Delivery Framework, Alex Xu (*System Design Interview* Vol 1–2), `donnemartin/system-design-primer`, ByteByteGo `system-design-101`, and Martin Kleppmann (*Designing Data-Intensive Applications*).
+
 ## Responsive & Motion Discipline
 - Desktop (`>= 1024px`): 240px sticky left navigation rail + sticky 56px utility header + 2-column Today workbench.
 - Mobile (`< 1024px`): Slide-over navigation drawer, compact top utility bar, internally scrollable Timetable Strip, and single-column stacked workbench with zero horizontal page overflow.

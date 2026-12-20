@@ -15,9 +15,9 @@ import {
   LayoutDashboard,
   Lock,
 } from 'lucide-react';
-import { Language, RouteKey, ThemeMode } from '@/data/types';
+import { Language, RouteKey, ThemeMode, TrackId } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { BrandIcon } from '@/components/ui/BrandIcon';
@@ -26,6 +26,7 @@ import { ProgressBar } from '@/components/ui/Controls';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/Drawer';
 import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { TrackSwitcher } from './TrackSwitcher';
 
 interface NavItem {
   key: RouteKey;
@@ -38,6 +39,8 @@ interface NavItem {
 interface AppShellProps {
   activeRoute: RouteKey;
   onNavigate: (route: RouteKey) => void;
+  activeTrackId: TrackId;
+  onSwitchTrack: (id: TrackId) => void;
   startDate: string;
   endDate: string;
   activeWeek: number;
@@ -65,6 +68,8 @@ interface AppShellProps {
 export function AppShell({
   activeRoute,
   onNavigate,
+  activeTrackId,
+  onSwitchTrack,
   startDate,
   endDate,
   activeWeek,
@@ -82,6 +87,7 @@ export function AppShell({
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(activeTrackId, lang);
 
   React.useEffect(() => {
     if (isDesktop && mobileMenuOpen) {
@@ -144,9 +150,23 @@ export function AppShell({
       <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-rail lg:shrink-0 lg:flex-col border-r border-rail-border bg-rail text-rail-foreground">
         <div className="flex h-header items-center gap-2.5 border-b border-rail-border px-5">
           <BrandIcon className="h-7 w-7 shrink-0" aria-hidden={true} />
-          <span className="text-base font-semibold tracking-tight text-rail-foreground">
-            Cadence DSA
-          </span>
+          <div className="flex min-w-0 flex-col leading-tight">
+            <span className="text-base font-semibold tracking-tight text-rail-foreground">
+              Cadence
+            </span>
+            <span className="truncate text-[11px] font-medium text-rail-muted">
+              {trackCopy.trackLabel}
+            </span>
+          </div>
+        </div>
+
+        <div className="border-b border-rail-border px-3 py-2.5">
+          <TrackSwitcher
+            activeTrackId={activeTrackId}
+            onSwitchTrack={onSwitchTrack}
+            lang={lang}
+            layoutIdPrefix="desktop-rail"
+          />
         </div>
 
         <nav
@@ -225,9 +245,14 @@ export function AppShell({
       <Drawer open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} direction="left">
         <DrawerContent direction="left" className="lg:hidden" overlayClassName="lg:hidden">
           <div className="flex h-header items-center justify-between border-b border-rail-border px-4">
-            <DrawerTitle className="flex items-center gap-2 text-base font-semibold text-rail-foreground">
+            <DrawerTitle className="flex min-w-0 items-center gap-2 text-base font-semibold text-rail-foreground">
               <BrandIcon className="h-6 w-6 shrink-0" aria-hidden={true} />
-              Cadence DSA
+              <span className="flex min-w-0 items-baseline gap-1.5">
+                <span>Cadence</span>
+                <span className="truncate text-xs font-medium text-rail-muted">
+                  {trackCopy.shortLabel}
+                </span>
+              </span>
             </DrawerTitle>
             <DrawerDescription className="sr-only">
               {lang === 'vi' ? 'Menu điều hướng chính và tiến độ học tập' : 'Primary navigation menu and study progress'}
@@ -236,10 +261,21 @@ export function AppShell({
               type="button"
               aria-label={copy.nav.closeMenu}
               onClick={() => setMobileMenuOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-rail-muted hover:bg-rail-hover hover:text-rail-foreground focus-ring"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-rail-muted hover:bg-rail-hover hover:text-rail-foreground focus-ring"
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+          <div className="border-b border-rail-border px-3 py-2.5">
+            <TrackSwitcher
+              activeTrackId={activeTrackId}
+              onSwitchTrack={(id) => {
+                setMobileMenuOpen(false);
+                onSwitchTrack(id);
+              }}
+              lang={lang}
+              layoutIdPrefix="mobile-drawer"
+            />
           </div>
           <nav
             aria-label={lang === 'vi' ? 'Menu di động' : 'Mobile navigation'}
@@ -332,7 +368,8 @@ export function AppShell({
             </button>
 
             <span className="truncate text-sm font-semibold text-foreground lg:hidden">
-              Cadence DSA
+              Cadence{' '}
+              <span className="font-medium text-muted-foreground">{trackCopy.shortLabel}</span>
             </span>
 
             <div className="hidden items-center gap-2 sm:flex">

@@ -11,17 +11,17 @@ import {
   Circle,
   RotateCcw,
 } from 'lucide-react';
-import { getProblemsForWeek, getWeekMeta } from '@/data/curriculum';
-import { CURRICULUM_PHASES, getWeekTheory } from '@/data/theoryCurriculum';
 import { Language, ProblemProgress, ScheduleResult, ScheduledDay } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
-import { localizeWeek } from '@/lib/localize';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/Controls';
 import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
+import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
+import { Md } from '@/components/ui/InlineMarkdown';
+import { useTrack } from '@/tracks/TrackContext';
 
 interface TimetableStripProps {
   schedule: ScheduleResult;
@@ -52,14 +52,16 @@ export function TimetableStrip({
   lang,
   onSelectDay,
 }: TimetableStripProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const [expanded, setExpanded] = React.useState(false);
 
   const selectedDay = schedule.days[selectedDayIndex] ?? schedule.days[0];
   const activeWeek = selectedDay?.week ?? 1;
-  const activeWeekMeta = localizeWeek(getWeekMeta(activeWeek), lang);
+  const activeWeekMeta = track.localizeWeek(track.getWeekMeta(activeWeek), lang);
   const weekDays = schedule.days.filter((d) => d.week === activeWeek);
-  const weekProblems = getProblemsForWeek(activeWeek);
+  const weekProblems = track.getItemsForWeek(activeWeek);
   const weekGreen = weekProblems.filter((p) => progress[p.id]?.rating === 'green').length;
   const theoryDoneSet = new Set(completedTheoryWeeks);
   const activeTheoryDone = theoryDoneSet.has(activeWeek);
@@ -112,7 +114,7 @@ export function TimetableStrip({
           </div>
 
           <span className="truncate text-sm font-semibold text-foreground">
-            {activeWeekMeta.title}
+            <Md text={activeWeekMeta.title} />
           </span>
           <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
             {formatHumanDate(weekStartISO, false, lang)} – {formatHumanDate(weekEndISO, false, lang)}
@@ -142,7 +144,7 @@ export function TimetableStrip({
           </span>
 
           <span className="font-mono text-xs tabular-nums text-foreground">
-            {copy.timetable.weekProgress(weekGreen, weekProblems.length)}
+            {trackCopy.weekProgress(weekGreen, weekProblems.length)}
           </span>
 
           <Button
@@ -178,7 +180,9 @@ export function TimetableStrip({
                 ? copy.timetable.weekendTagSun
                 : null;
 
-          const tooltipText = `${day.weekdayName} ${day.dateISO} — ${day.problems.map((p) => p.title).join(', ')}`;
+          const tooltipText = stripInlineMarkdown(
+            `${day.weekdayName} ${day.dateISO} — ${day.problems.map((p) => p.title).join(', ')}`,
+          );
 
           return (
             <button
@@ -248,15 +252,15 @@ export function TimetableStrip({
       {/* Expandable Progressive-Disclosure 12-Week Overview (4 Phases) */}
       <CollapsibleMotion open={expanded}>
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
-          {CURRICULUM_PHASES.map((phase) => (
+          {track.phases.map((phase) => (
             <div key={phase.id} className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">
                 {phase.title[lang]}
               </span>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {phase.weeks.map((weekNum) => {
-                  const theory = getWeekTheory(weekNum);
-                  const probs = getProblemsForWeek(weekNum);
+                  const theory = track.getWeekTheory(weekNum);
+                  const probs = track.getItemsForWeek(weekNum);
                   const green = probs.filter((p) => progress[p.id]?.rating === 'green').length;
                   const tDone = theoryDoneSet.has(weekNum);
                   const isCurr = weekNum === activeWeek;
@@ -298,7 +302,7 @@ export function TimetableStrip({
                           max={probs.length}
                           className="h-1 flex-1"
                           indicatorClassName="bg-status-green"
-                          label={theory.shortLabel[lang]}
+                          label={stripInlineMarkdown(theory.shortLabel[lang])}
                         />
                         <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
                           {green}/{probs.length}

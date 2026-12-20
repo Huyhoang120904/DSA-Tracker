@@ -26,10 +26,12 @@ import {
   WeeklyCumulativePoint,
 } from '@/lib/dashboardMetrics';
 import { formatHumanDate } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
+import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
+import { useTrack } from '@/tracks/TrackContext';
 
 type MasterySliceKey = 'green' | 'yellow' | 'red' | 'none';
 
@@ -459,27 +461,29 @@ interface SkillRadarChartCardProps {
 }
 
 export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const prefersReduced = Boolean(useReducedMotion());
   const [activeIdx, setActiveIdx] = React.useState(0);
 
   const radarData = React.useMemo(
     () =>
-      axes.map((axis, idx) => ({
-        idx,
-        id: axis.id,
-        domain: axis.label[lang],
-        shortDomain:
-          axis.label[lang].length > 13
-            ? `${axis.label[lang].slice(0, 12)}…`
-            : axis.label[lang],
-        readiness: axis.readinessPct,
-        mastery: axis.masteryPct,
-        mastered: axis.mastered,
-        total: axis.total,
-        theoryDone: axis.theoryDone,
-        theoryTotal: axis.theoryTotal,
-      })),
+      axes.map((axis, idx) => {
+        const domain = stripInlineMarkdown(axis.label[lang]);
+        return {
+          idx,
+          id: axis.id,
+          domain,
+          shortDomain: domain.length > 13 ? `${domain.slice(0, 12)}…` : domain,
+          readiness: axis.readinessPct,
+          mastery: axis.masteryPct,
+          mastered: axis.mastered,
+          total: axis.total,
+          theoryDone: axis.theoryDone,
+          theoryTotal: axis.theoryTotal,
+        };
+      }),
     [axes, lang],
   );
 
@@ -489,7 +493,7 @@ export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
     <section className="flex min-w-0 flex-col rounded-lg border border-border bg-surface p-4 sm:p-5">
       <div className="min-w-0">
         <h2 className="text-base font-semibold text-foreground">
-          {copy.dashboard.charts.radarTitle}
+          {trackCopy.dashboardRadarTitle}
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {copy.dashboard.charts.radarSubtitle}
@@ -569,7 +573,7 @@ export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
                   : 'border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground',
               )}
             >
-              {axis.label[lang]}
+              {stripInlineMarkdown(axis.label[lang])}
             </button>
           );
         })}
@@ -579,7 +583,9 @@ export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
       <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
         {activeAxis ? (
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <span className="font-semibold text-foreground">{activeAxis.label[lang]}</span>
+            <span className="font-semibold text-foreground">
+              {stripInlineMarkdown(activeAxis.label[lang])}
+            </span>
             <span className="font-mono tabular-nums text-muted-foreground">
               {copy.dashboard.charts.radarAxisDetail(
                 activeAxis.mastered,
@@ -760,7 +766,9 @@ export function ActivityBarChartSvg({
   todayISO,
   lang,
 }: ActivityBarChartSvgProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const prefersReduced = Boolean(useReducedMotion());
 
   const maxCount = React.useMemo(
@@ -805,7 +813,7 @@ export function ActivityBarChartSvg({
                       {row.shortDate}
                     </div>
                     <div className="font-mono text-[11px] tabular-nums text-primary">
-                      {row.count} {copy.dashboard.charts.activityAxisUnit}
+                      {row.count} {trackCopy.dashboardActivityAxisUnit}
                     </div>
                   </div>
                 );

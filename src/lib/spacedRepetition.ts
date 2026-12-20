@@ -1,4 +1,4 @@
-import { MasteryRating, Problem, ProblemProgress, ReviewBucketItem, ReviewBuckets } from '@/data/types';
+import { MasteryRating, ProblemProgress, ReviewBucketItem, ReviewBuckets, StudyItem } from '@/data/types';
 import { addDays, diffDays, getUTCDayNumber } from './dateUtils';
 
 export function createEmptyProgress(): ProblemProgress {
@@ -89,7 +89,7 @@ export function applyRating(
 }
 
 export function getReviewBuckets(
-  problems: Problem[],
+  problems: StudyItem[],
   progressMap: Record<string, ProblemProgress>,
   todayISO: string,
 ): ReviewBuckets {

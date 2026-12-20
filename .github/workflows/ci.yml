@@ -49,8 +49,9 @@ jobs:
       - name: Build production bundle
         run: bun run build
 
-      - name: Verify dated schedule generation (SCHEDULE.md)
+      - name: Verify dated schedule generation (SCHEDULE.md & SCHEDULE_SYSTEM_DESIGN.md)
         run: |
           bun run generate:schedule
           test -s SCHEDULE.md
-          git diff --exit-code SCHEDULE.md
+          test -s SCHEDULE_SYSTEM_DESIGN.md
+          git diff --exit-code SCHEDULE.md SCHEDULE_SYSTEM_DESIGN.md
