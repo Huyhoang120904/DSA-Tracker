@@ -37,6 +37,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/Dialog';
+import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
 
 interface SettingsExportsViewProps {
   state: CourseStoreState;
@@ -240,19 +241,20 @@ export function SettingsExportsView({
               })}
             </div>
 
-            <form onSubmit={handleAddSkipDate} className="flex items-center gap-2">
+            <form onSubmit={handleAddSkipDate} className="flex flex-wrap items-center gap-2">
               <Input
                 type="date"
                 value={newSkipDate}
                 onChange={(e) => setNewSkipDate(e.target.value)}
                 aria-label={copy.settings.customSkipAria}
-                className="max-w-[200px] font-mono tabular-nums"
+                className="min-w-[160px] flex-1 font-mono tabular-nums sm:max-w-[200px] sm:flex-none"
               />
               <Button
                 type="submit"
                 size="sm"
                 variant="secondary"
                 disabled={!isValidISODate(newSkipDate)}
+                className="min-h-[36px]"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {copy.settings.skipDateBtn}
@@ -377,11 +379,11 @@ export function SettingsExportsView({
             </p>
           ) : null}
 
-          {showMdPreview ? (
+          <CollapsibleMotion open={showMdPreview}>
             <pre className="max-h-72 overflow-auto rounded-md border border-border bg-background p-3 font-mono text-[11px] leading-relaxed text-foreground">
               {mdContent}
             </pre>
-          ) : null}
+          </CollapsibleMotion>
         </section>
       </div>
 

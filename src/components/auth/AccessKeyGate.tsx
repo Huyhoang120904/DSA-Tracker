@@ -1,11 +1,14 @@
 import * as React from 'react';
+import { motion, useAnimate, useReducedMotion } from 'framer-motion';
 import { Eye, EyeOff, Sun, Moon, AlertTriangle, ArrowRight } from 'lucide-react';
 import { Language, ThemeMode } from '@/data/types';
 import { AuthErrorCode } from '@/hooks/useAuthSession';
 import { getCopy } from '@/lib/i18n';
+import { EASE_OUT_EXPO } from '@/lib/motion';
 import { BrandIcon } from '@/components/ui/BrandIcon';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
 
 interface AccessKeyGateProps {
   lang: Language;
@@ -29,8 +32,26 @@ export function AccessKeyGate({
   onClearError,
 }: AccessKeyGateProps) {
   const copy = getCopy(lang);
+  const prefersReduced = Boolean(useReducedMotion());
+  const [scope, animate] = useAnimate();
   const [keyValue, setKeyValue] = React.useState('');
   const [showKey, setShowKey] = React.useState(false);
+
+  const triggerShake = React.useCallback(() => {
+    if (!prefersReduced && scope.current) {
+      void animate(
+        scope.current,
+        { x: [0, -6, 6, -4, 4, 0] },
+        { duration: 0.32, ease: 'easeInOut' },
+      );
+    }
+  }, [prefersReduced, animate, scope]);
+
+  React.useEffect(() => {
+    if (error) {
+      triggerShake();
+    }
+  }, [error, triggerShake]);
 
   const errorMessage =
     error === 'INVALID_KEY'
@@ -48,6 +69,7 @@ export function AccessKeyGate({
     const ok = await onSubmitKey(keyValue);
     if (!ok) {
       setKeyValue('');
+      triggerShake();
     }
   };
 
@@ -78,8 +100,12 @@ export function AccessKeyGate({
       </div>
 
       <main className="flex flex-1 items-center justify-center px-4 pb-16">
-        <section
+        <motion.section
+          ref={scope}
           aria-labelledby="access-gate-title"
+          initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
           className="w-full max-w-sm rounded-lg border border-border bg-surface p-6"
         >
           <div className="mb-5 flex flex-col gap-3">
@@ -130,15 +156,17 @@ export function AccessKeyGate({
               </div>
             </div>
 
-            {errorMessage ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-md border border-status-red/35 bg-status-red-soft px-3 py-2 text-xs text-status-red-text"
-              >
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{errorMessage}</span>
-              </div>
-            ) : null}
+            <CollapsibleMotion open={Boolean(errorMessage)}>
+              {errorMessage ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-status-red/35 bg-status-red-soft px-3 py-2 text-xs text-status-red-text"
+                >
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{errorMessage}</span>
+                </div>
+              ) : null}
+            </CollapsibleMotion>
 
             <Button type="submit" size="lg" disabled={submitting} className="w-full">
               <span>{submitting ? copy.auth.verifying : copy.auth.submit}</span>
@@ -149,7 +177,7 @@ export function AccessKeyGate({
           <p className="mt-4 border-t border-border pt-3 text-center text-xs text-muted-foreground">
             {copy.auth.sessionHint}
           </p>
-        </section>
+        </motion.section>
       </main>
     </div>
   );

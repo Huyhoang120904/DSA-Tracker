@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { motion } from 'framer-motion';
 import {
   BookCheck,
   BookOpen,
@@ -22,6 +23,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { RoadmapMindmap } from '@/components/roadmap/RoadmapMindmap';
 import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
+import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 
 export type CourseHubTab = 'mindmap' | 'theory' | 'python';
 
@@ -92,17 +94,17 @@ export function CourseView({
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as CourseHubTab)}>
-        <div className="overflow-x-auto pb-1">
+        <div className="no-scrollbar overflow-x-auto pb-1">
           <TabsList>
-            <TabsTrigger value="mindmap">
+            <TabsTrigger value="mindmap" className="min-h-[34px]">
               <Network className="h-3.5 w-3.5" aria-hidden="true" />
               {copy.course.tabMindmap}
             </TabsTrigger>
-            <TabsTrigger value="theory">
+            <TabsTrigger value="theory" className="min-h-[34px]">
               <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
               {copy.course.tabTheory}
             </TabsTrigger>
-            <TabsTrigger value="python">
+            <TabsTrigger value="python" className="min-h-[34px]">
               <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
               {copy.course.tabPython}
             </TabsTrigger>
@@ -126,8 +128,8 @@ export function CourseView({
 
         {/* Tab 2: 12-Week Theory Library */}
         <TabsContent value="theory" className="mt-4 flex flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
               {ALL_WEEKS.map((w) => {
                 const isSelected = selectedTheoryWeek === w.week;
                 const isDone = completedTheorySet.has(w.week);
@@ -139,25 +141,35 @@ export function CourseView({
                     aria-pressed={isSelected}
                     title={getWeekTheory(w.week).shortLabel[lang]}
                     className={cn(
-                      'inline-flex min-h-[34px] items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors focus-ring',
+                      'relative inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors focus-ring',
                       isSelected
-                        ? 'border-primary bg-primary-soft text-primary'
+                        ? 'border-transparent text-primary'
                         : isDone
                           ? 'border-status-green/40 bg-status-green-soft/50 text-status-green-text hover:border-status-green'
                           : 'border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground',
                     )}
                   >
-                    <span>
+                    {isSelected ? (
+                      <motion.span
+                        layoutId="theory-week-active"
+                        transition={SPRING_INDICATOR}
+                        className="absolute inset-0 rounded-md border border-primary bg-primary-soft"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                    <span className="relative z-10">
                       {copy.timetable.weekPrefix}
                       {w.week}
                     </span>
-                    {isDone ? <BookCheck className="h-3 w-3" aria-hidden="true" /> : null}
+                    {isDone ? (
+                      <BookCheck className="relative z-10 h-3 w-3" aria-hidden="true" />
+                    ) : null}
                   </button>
                 );
               })}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center justify-end gap-1.5">
               <Button
                 variant="secondary"
                 size="sm"
@@ -181,18 +193,25 @@ export function CourseView({
             </div>
           </div>
 
-          <WeekTheorySection
-            week={selectedTheoryWeek}
-            lang={lang}
-            isCompleted={completedTheorySet.has(selectedTheoryWeek)}
-            mode="library"
-            bookmarkedIds={bookmarkedResourceIds}
-            onToggleBookmark={onToggleBookmark}
-            onOpenResources={onOpenResources}
-            onToggleComplete={onToggleTheoryWeek}
-            onProceedToPractice={() => onOpenWeekPractice(selectedTheoryWeek)}
-            onOpenMindmap={() => setTab('mindmap')}
-          />
+          <motion.div
+            key={selectedTheoryWeek}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+          >
+            <WeekTheorySection
+              week={selectedTheoryWeek}
+              lang={lang}
+              isCompleted={completedTheorySet.has(selectedTheoryWeek)}
+              mode="library"
+              bookmarkedIds={bookmarkedResourceIds}
+              onToggleBookmark={onToggleBookmark}
+              onOpenResources={onOpenResources}
+              onToggleComplete={onToggleTheoryWeek}
+              onProceedToPractice={() => onOpenWeekPractice(selectedTheoryWeek)}
+              onOpenMindmap={() => setTab('mindmap')}
+            />
+          </motion.div>
         </TabsContent>
 
         {/* Tab 3: Python & Big-O Toolkit */}

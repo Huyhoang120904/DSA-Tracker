@@ -22,8 +22,8 @@
 ## Cài đặt & Chạy local
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 Mở trình duyệt tại `http://localhost:5173`.
@@ -32,11 +32,11 @@ Mở trình duyệt tại `http://localhost:5173`.
 
 | Lệnh | Mô tả |
 | :--- | :--- |
-| `npm run dev` | Chạy dev server (Vite) |
-| `npm run test` | Chạy bộ unit test (Vitest — curriculum, scheduler, spaced repetition, exporters, 100% VI coverage) |
-| `npm run typecheck` | Kiểm tra TypeScript (`tsc --noEmit`) |
-| `npm run build` | Build production vào `dist/` |
-| `npm run generate:schedule` | Tạo lại file [`SCHEDULE.md`](./SCHEDULE.md) từ lịch mặc định |
+| `bun run dev` | Chạy dev server (Vite trên Bun) |
+| `bun run test` | Chạy bộ unit test (Vitest trên Bun — curriculum, scheduler, spaced repetition, exporters, 100% VI coverage) |
+| `bun run typecheck` | Kiểm tra TypeScript (`tsc --noEmit` qua Bun) |
+| `bun run build` | Build production vào `dist/` (Vite trên Bun) |
+| `bun run generate:schedule` | Tạo lại file [`SCHEDULE.md`](./SCHEDULE.md) từ lịch mặc định (Bun native TS) |
 
 ## Bảo mật bằng Access Key (Vercel Functions + HttpOnly Cookie)
 
@@ -48,8 +48,8 @@ Mở trình duyệt tại `http://localhost:5173`.
 
 ## CI/CD
 
-- **GitHub Actions (`.github/workflows/ci.yml`):** Tự động chạy `npm ci` → `npm run typecheck` → `npm run test` → `npm run build` → kiểm tra `SCHEDULE.md` trên mọi **Pull Request** và push vào `main`.
-- **Vercel Git Integration:** Tự động tạo **Preview Deployment** cho mọi PR/branch và deploy **Production** khi merge vào `main`.
+- **GitHub Actions (`.github/workflows/ci.yml`):** Tự động chạy trên Bun (`bun install --frozen-lockfile` → `bun run typecheck` → `bun run test` → `bun run build` → `bun run generate:schedule`) trên mọi **Pull Request** và push vào `main`.
+- **Vercel Git Integration:** Tự động tạo **Preview Deployment** cho mọi PR/branch và deploy **Production** khi merge vào `main` (chạy trên **Bun 1.4.x** runtime, install bằng `bun install --frozen-lockfile`).
 
 ## Kiến trúc Design System
 

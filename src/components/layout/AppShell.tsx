@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   CalendarDays,
   BookOpen,
@@ -17,14 +18,19 @@ import {
 import { Language, RouteKey, ThemeMode } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
+import { SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { BrandIcon } from '@/components/ui/BrandIcon';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/Controls';
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/Drawer';
+import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 interface NavItem {
   key: RouteKey;
   label: string;
+  shortLabel: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: number;
 }
@@ -53,7 +59,6 @@ interface AppShellProps {
     theoryDone: number;
     theoryTotal: number;
   };
-  toastMessage: string | null;
   children: React.ReactNode;
 }
 
@@ -72,21 +77,61 @@ export function AppShell({
   onSkipToday,
   todayIsSkipped,
   stats,
-  toastMessage,
   children,
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
   const copy = getCopy(lang);
 
+  React.useEffect(() => {
+    if (isDesktop && mobileMenuOpen) {
+      setMobileMenuOpen(false);
+    }
+  }, [isDesktop, mobileMenuOpen]);
+
   const navItems: NavItem[] = [
-    { key: 'today', label: copy.nav.today, icon: Compass },
-    { key: 'dashboard', label: copy.nav.dashboard, icon: LayoutDashboard },
-    { key: 'course', label: copy.nav.course, icon: Network },
-    { key: 'schedule', label: copy.nav.schedule, icon: CalendarDays },
-    { key: 'reviews', label: copy.nav.reviews, icon: RotateCcw, badge: stats.dueCount },
-    { key: 'resources', label: copy.nav.resources, icon: BookOpen },
-    { key: 'settings', label: copy.nav.settings, icon: Settings2 },
+    { key: 'today', label: copy.nav.today, shortLabel: copy.nav.today, icon: Compass },
+    {
+      key: 'dashboard',
+      label: copy.nav.dashboard,
+      shortLabel: lang === 'vi' ? 'Tiến độ' : 'Progress',
+      icon: LayoutDashboard,
+    },
+    {
+      key: 'course',
+      label: copy.nav.course,
+      shortLabel: lang === 'vi' ? 'Lý thuyết' : 'Theory',
+      icon: Network,
+    },
+    {
+      key: 'schedule',
+      label: copy.nav.schedule,
+      shortLabel: lang === 'vi' ? 'Lịch học' : 'Schedule',
+      icon: CalendarDays,
+    },
+    {
+      key: 'reviews',
+      label: copy.nav.reviews,
+      shortLabel: lang === 'vi' ? 'Ôn tập' : 'Reviews',
+      icon: RotateCcw,
+      badge: stats.dueCount,
+    },
+    {
+      key: 'resources',
+      label: copy.nav.resources,
+      shortLabel: lang === 'vi' ? 'Tài liệu' : 'Docs',
+      icon: BookOpen,
+    },
+    {
+      key: 'settings',
+      label: copy.nav.settings,
+      shortLabel: lang === 'vi' ? 'Cài đặt' : 'Settings',
+      icon: Settings2,
+    },
   ];
+
+  // Primary 5 destinations in mobile bottom bar (remaining live in the swipeable Vaul drawer)
+  const mobileBottomNav = navItems.slice(0, 5);
 
   const handleNav = (key: RouteKey) => {
     onNavigate(key);
@@ -104,7 +149,10 @@ export function AppShell({
           </span>
         </div>
 
-        <nav aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Primary navigation'} className="flex flex-1 flex-col gap-1 p-3">
+        <nav
+          aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Primary navigation'}
+          className="flex flex-1 flex-col gap-1 p-3"
+        >
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeRoute === item.key;
@@ -113,19 +161,28 @@ export function AppShell({
                 key={item.key}
                 type="button"
                 onClick={() => handleNav(item.key)}
+                aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors duration-fast focus-ring',
+                  'relative flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors duration-fast focus-ring',
                   active
-                    ? 'bg-rail-active text-rail-foreground'
+                    ? 'text-rail-foreground'
                     : 'text-rail-muted hover:bg-rail-hover hover:text-rail-foreground',
                 )}
               >
-                <span className="flex items-center gap-2.5 truncate">
+                {active ? (
+                  <motion.span
+                    layoutId="desktop-nav-active"
+                    transition={SPRING_INDICATOR}
+                    className="absolute inset-0 rounded-md bg-rail-active"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span className="relative z-10 flex items-center gap-2.5 truncate">
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge && item.badge > 0 ? (
-                  <span className="rounded-sm bg-status-yellow-soft px-1.5 py-0.5 font-mono text-xs tabular-nums text-status-yellow-text">
+                  <span className="relative z-10 rounded-sm bg-status-yellow-soft px-1.5 py-0.5 font-mono text-xs tabular-nums text-status-yellow-text">
                     {item.badge}
                   </span>
                 ) : null}
@@ -139,13 +196,13 @@ export function AppShell({
             <div className="flex items-center justify-between text-xs text-rail-muted">
               <span>{copy.nav.theoryShort}</span>
               <span className="font-mono tabular-nums text-rail-foreground">
-                {stats.theoryDone}/{stats.theoryTotal}
+                <AnimatedNumber value={stats.theoryDone} />/{stats.theoryTotal}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs text-rail-muted">
               <span>{copy.nav.practiceShort}</span>
               <span className="font-mono tabular-nums text-rail-foreground">
-                {stats.green}/{stats.total}
+                <AnimatedNumber value={stats.green} />/{stats.total}
               </span>
             </div>
             <ProgressBar
@@ -164,79 +221,102 @@ export function AppShell({
         </div>
       </aside>
 
-      {/* Mobile Drawer Overlay */}
-      {mobileMenuOpen ? (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-background/80 backdrop-blur-sm"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-hidden="true"
-          />
-          <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-rail-border bg-rail text-rail-foreground">
-            <div className="flex h-header items-center justify-between border-b border-rail-border px-4">
-              <span className="flex items-center gap-2 text-base font-semibold">
-                <BrandIcon className="h-6 w-6 shrink-0" aria-hidden={true} />
-                Cadence DSA
-              </span>
+      {/* Mobile Navigation Drawer (Vaul — swipe-to-dismiss + focus trap + Escape) */}
+      <Drawer open={mobileMenuOpen} onOpenChange={setMobileMenuOpen} direction="left">
+        <DrawerContent direction="left" className="lg:hidden" overlayClassName="lg:hidden">
+          <div className="flex h-header items-center justify-between border-b border-rail-border px-4">
+            <DrawerTitle className="flex items-center gap-2 text-base font-semibold text-rail-foreground">
+              <BrandIcon className="h-6 w-6 shrink-0" aria-hidden={true} />
+              Cadence DSA
+            </DrawerTitle>
+            <DrawerDescription className="sr-only">
+              {lang === 'vi' ? 'Menu điều hướng chính và tiến độ học tập' : 'Primary navigation menu and study progress'}
+            </DrawerDescription>
+            <button
+              type="button"
+              aria-label={copy.nav.closeMenu}
+              onClick={() => setMobileMenuOpen(false)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-rail-muted hover:bg-rail-hover hover:text-rail-foreground focus-ring"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <nav
+            aria-label={lang === 'vi' ? 'Menu di động' : 'Mobile navigation'}
+            className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
+          >
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = activeRoute === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleNav(item.key)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-[44px] w-full items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-fast focus-ring',
+                    active
+                      ? 'bg-rail-active text-rail-foreground'
+                      : 'text-rail-muted hover:bg-rail-hover hover:text-rail-foreground',
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {item.label}
+                  </span>
+                  {item.badge && item.badge > 0 ? (
+                    <span className="rounded-sm bg-status-yellow-soft px-1.5 py-0.5 font-mono text-xs tabular-nums text-status-yellow-text">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+
+            <div className="mt-auto flex flex-col gap-3 border-t border-rail-border pt-3">
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between text-xs text-rail-muted">
+                  <span>{copy.nav.theoryShort}</span>
+                  <span className="font-mono tabular-nums text-rail-foreground">
+                    {stats.theoryDone}/{stats.theoryTotal}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs text-rail-muted">
+                  <span>{copy.nav.practiceShort}</span>
+                  <span className="font-mono tabular-nums text-rail-foreground">
+                    {stats.green}/{stats.total}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={stats.green}
+                  max={stats.total}
+                  className="h-1.5 bg-rail-hover"
+                  indicatorClassName="bg-status-green"
+                  label={copy.nav.mastery}
+                />
+              </div>
+
+              <div className="flex items-center justify-between font-mono text-xs tabular-nums text-rail-muted">
+                <span>{formatHumanDate(startDate, false, lang)}</span>
+                <span>→</span>
+                <span>{formatHumanDate(endDate, false, lang)}</span>
+              </div>
               <button
                 type="button"
-                aria-label={copy.nav.closeMenu}
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-md p-1.5 text-rail-muted hover:bg-rail-hover hover:text-rail-foreground focus-ring"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onLock();
+                }}
+                className="flex min-h-[42px] w-full items-center gap-2 rounded-md border border-rail-border px-3 py-2 text-xs font-medium text-rail-muted transition-colors hover:bg-rail-hover hover:text-rail-foreground focus-ring"
               >
-                <X className="h-4 w-4" />
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                {copy.auth.lockButtonTitle}
               </button>
             </div>
-            <nav aria-label={lang === 'vi' ? 'Menu di động' : 'Mobile navigation'} className="flex flex-1 flex-col gap-1 p-3">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeRoute === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleNav(item.key)}
-                    className={cn(
-                      'flex w-full items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-fast focus-ring',
-                      active
-                        ? 'bg-rail-active text-rail-foreground'
-                        : 'text-rail-muted hover:bg-rail-hover hover:text-rail-foreground',
-                    )}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {item.label}
-                    </span>
-                    {item.badge && item.badge > 0 ? (
-                      <span className="rounded-sm bg-status-yellow-soft px-1.5 py-0.5 font-mono text-xs tabular-nums text-status-yellow-text">
-                        {item.badge}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-              <div className="mt-auto flex flex-col gap-2 border-t border-rail-border pt-3">
-                <div className="flex items-center justify-between font-mono text-xs tabular-nums text-rail-muted">
-                  <span>{formatHumanDate(startDate, false, lang)}</span>
-                  <span>→</span>
-                  <span>{formatHumanDate(endDate, false, lang)}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onLock();
-                  }}
-                  className="flex w-full items-center gap-2 rounded-md border border-rail-border px-3 py-2 text-xs font-medium text-rail-muted transition-colors hover:bg-rail-hover hover:text-rail-foreground focus-ring"
-                >
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  {copy.auth.lockButtonTitle}
-                </button>
-              </div>
-            </nav>
-          </aside>
-        </div>
-      ) : null}
+          </nav>
+        </DrawerContent>
+      </Drawer>
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
@@ -246,7 +326,7 @@ export function AppShell({
               type="button"
               aria-label={copy.nav.openMenu}
               onClick={() => setMobileMenuOpen(true)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-surface-elevated hover:text-foreground focus-ring lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-ring lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -279,7 +359,7 @@ export function AppShell({
               size="sm"
               onClick={onSkipToday}
               title={copy.nav.skipTodayTitle(todayISO)}
-              className="gap-1.5 px-2.5 sm:px-3"
+              className="h-9 gap-1.5 px-2.5 sm:px-3"
             >
               <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">
@@ -305,6 +385,7 @@ export function AppShell({
               onClick={onLock}
               aria-label={copy.auth.lockButtonTitle}
               title={copy.auth.lockButtonTitle}
+              className="hidden sm:inline-flex"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -316,28 +397,72 @@ export function AppShell({
               aria-label={theme === 'dark' ? copy.nav.switchToLight : copy.nav.switchToDark}
               title={theme === 'dark' ? copy.nav.switchToLight : copy.nav.switchToDark}
             >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={theme}
+                  initial={{ opacity: 0, rotate: -35, scale: 0.8 }}
+                  animate={{ opacity: 1, rotate: 0, scale: 1 }}
+                  exit={{ opacity: 0, rotate: 35, scale: 0.8 }}
+                  transition={{ duration: 0.16 }}
+                  className="inline-flex items-center justify-center"
+                >
+                  {theme === 'dark' ? (
+                    <Sun className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Moon className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
             </Button>
           </div>
         </header>
 
-        {toastMessage ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="border-b border-primary/30 bg-primary-soft px-4 py-2 text-center text-xs font-medium text-foreground"
-          >
-            {toastMessage}
-          </div>
-        ) : null}
-
-        <main className="w-full flex-1 px-4 py-5 lg:px-6 lg:py-6 xl:px-8">
+        <main className="w-full flex-1 px-3.5 py-4 pb-24 sm:px-4 sm:py-5 lg:px-6 lg:py-6 lg:pb-6 xl:px-8">
           {children}
         </main>
+
+        {/* Mobile Bottom Navigation Bar (< lg) */}
+        <nav
+          aria-label={lang === 'vi' ? 'Điều hướng nhanh' : 'Quick navigation'}
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
+        >
+          <div className="grid grid-cols-5">
+            {mobileBottomNav.map((item) => {
+              const Icon = item.icon;
+              const active = activeRoute === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleNav(item.key)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'relative flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors focus-ring',
+                    active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {active ? (
+                    <motion.span
+                      layoutId="mobile-nav-active"
+                      transition={SPRING_INDICATOR}
+                      className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <span className="relative inline-flex items-center justify-center">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                    {item.badge && item.badge > 0 ? (
+                      <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-status-yellow px-1 font-mono text-[10px] font-semibold leading-none tabular-nums text-primary-foreground">
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="max-w-full truncate leading-none">{item.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   );
