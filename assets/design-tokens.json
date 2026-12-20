@@ -1,0 +1,121 @@
+{
+  "$schema": "https://tr.designtokens.org/format/",
+  "meta": {
+    "name": "Cadence DSA Design Tokens",
+    "version": "1.0.0",
+    "architecture": "three-layer (primitive -> semantic -> component)",
+    "colorFormat": "hsl-channels"
+  },
+  "primitive": {
+    "color": {
+      "obsidian": {
+        "950": { "$value": "220 24% 7%", "$type": "color" },
+        "925": { "$value": "222 28% 10%", "$type": "color" },
+        "900": { "$value": "220 20% 11%", "$type": "color" },
+        "850": { "$value": "220 18% 14%", "$type": "color" },
+        "800": { "$value": "220 16% 18%", "$type": "color" },
+        "700": { "$value": "219 15% 25%", "$type": "color" },
+        "600": { "$value": "218 13% 38%", "$type": "color" },
+        "500": { "$value": "216 14% 52%", "$type": "color" },
+        "400": { "$value": "215 16% 64%", "$type": "color" },
+        "300": { "$value": "214 20% 78%", "$type": "color" },
+        "200": { "$value": "214 24% 88%", "$type": "color" },
+        "100": { "$value": "216 28% 94%", "$type": "color" },
+        "50":  { "$value": "210 33% 98%", "$type": "color" }
+      },
+      "alabaster": {
+        "50":  { "$value": "40 24% 97%", "$type": "color" },
+        "100": { "$value": "38 20% 93%", "$type": "color" },
+        "200": { "$value": "34 15% 87%", "$type": "color" }
+      },
+      "cobalt": {
+        "400": { "$value": "196 86% 48%", "$type": "color" },
+        "500": { "$value": "198 88% 42%", "$type": "color" },
+        "600": { "$value": "202 88% 36%", "$type": "color" },
+        "700": { "$value": "205 90% 30%", "$type": "color" }
+      },
+      "emerald": {
+        "400": { "$value": "152 68% 46%", "$type": "color" },
+        "500": { "$value": "152 68% 40%", "$type": "color" },
+        "600": { "$value": "154 72% 30%", "$type": "color" }
+      },
+      "amber": {
+        "400": { "$value": "38 92% 54%", "$type": "color" },
+        "500": { "$value": "36 90% 46%", "$type": "color" },
+        "600": { "$value": "32 92% 34%", "$type": "color" }
+      },
+      "crimson": {
+        "400": { "$value": "0 78% 60%", "$type": "color" },
+        "500": { "$value": "0 74% 52%", "$type": "color" },
+        "600": { "$value": "0 72% 40%", "$type": "color" }
+      }
+    },
+    "space": {
+      "1": { "$value": "0.25rem", "$type": "dimension" },
+      "2": { "$value": "0.5rem", "$type": "dimension" },
+      "3": { "$value": "0.75rem", "$type": "dimension" },
+      "4": { "$value": "1rem", "$type": "dimension" },
+      "5": { "$value": "1.25rem", "$type": "dimension" },
+      "6": { "$value": "1.5rem", "$type": "dimension" },
+      "8": { "$value": "2rem", "$type": "dimension" },
+      "10": { "$value": "2.5rem", "$type": "dimension" },
+      "12": { "$value": "3rem", "$type": "dimension" },
+      "16": { "$value": "4rem", "$type": "dimension" }
+    },
+    "fontSize": {
+      "xs": { "$value": "0.75rem", "$type": "dimension" },
+      "sm": { "$value": "0.8125rem", "$type": "dimension" },
+      "base": { "$value": "0.875rem", "$type": "dimension" },
+      "md": { "$value": "1rem", "$type": "dimension" },
+      "lg": { "$value": "1.25rem", "$type": "dimension" },
+      "xl": { "$value": "1.5rem", "$type": "dimension" }
+    },
+    "radius": {
+      "sm": { "$value": "0.25rem", "$type": "dimension" },
+      "md": { "$value": "0.5rem", "$type": "dimension" },
+      "lg": { "$value": "0.75rem", "$type": "dimension" },
+      "full": { "$value": "9999px", "$type": "dimension" }
+    },
+    "duration": {
+      "fast": { "$value": "150ms", "$type": "duration" },
+      "normal": { "$value": "200ms", "$type": "duration" },
+      "slow": { "$value": "250ms", "$type": "duration" }
+    }
+  },
+  "semantic": {
+    "darkDefault": {
+      "background": "{primitive.color.obsidian.950}",
+      "foreground": "{primitive.color.obsidian.50}",
+      "rail": "{primitive.color.obsidian.925}",
+      "surface": "{primitive.color.obsidian.900}",
+      "surfaceElevated": "{primitive.color.obsidian.850}",
+      "border": "{primitive.color.obsidian.800}",
+      "primary": "{primitive.color.cobalt.400}",
+      "statusGreen": "{primitive.color.emerald.400}",
+      "statusYellow": "{primitive.color.amber.400}",
+      "statusRed": "{primitive.color.crimson.400}"
+    },
+    "light": {
+      "background": "{primitive.color.alabaster.50}",
+      "foreground": "222 36% 12%",
+      "rail": "222 36% 15%",
+      "surface": "0 0% 100%",
+      "surfaceElevated": "{primitive.color.alabaster.100}",
+      "border": "220 14% 86%",
+      "primary": "{primitive.color.cobalt.600}",
+      "statusGreen": "{primitive.color.emerald.600}",
+      "statusYellow": "{primitive.color.amber.600}",
+      "statusRed": "{primitive.color.crimson.600}"
+    }
+  },
+  "component": {
+    "railWidth": { "$value": "15rem", "$type": "dimension" },
+    "headerHeight": { "$value": "3.5rem", "$type": "dimension" },
+    "rowHeight": { "$value": "3rem", "$type": "dimension" },
+    "buttonHeightSm": { "$value": "2rem", "$type": "dimension" },
+    "buttonHeightMd": { "$value": "2.25rem", "$type": "dimension" },
+    "buttonHeightLg": { "$value": "2.5rem", "$type": "dimension" },
+    "timerRingSize": { "$value": "7.5rem", "$type": "dimension" },
+    "focusRingWidth": { "$value": "2px", "$type": "dimension" }
+  }
+}

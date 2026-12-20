@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "mode": "operate",
+  "defaultTheme": "dark",
+  "supportsLightTheme": true,
+  "tokensSource": "assets/design-tokens.json",
+  "layers": {
+    "primitive": "src/styles/tokens/primitives.css",
+    "semantic": "src/styles/tokens/semantic.css",
+    "component": "src/styles/tokens/components.css"
+  },
+  "fonts": {
+    "sans": "Be Vietnam Pro",
+    "mono": "JetBrains Mono"
+  },
+  "defaultLanguage": "vi",
+  "supportedLanguages": ["vi", "en"],
+  "palette": {
+    "dark": {
+      "background": "hsl(220 24% 7%)",
+      "rail": "hsl(222 28% 10%)",
+      "surface": "hsl(220 20% 11%)",
+      "border": "hsl(220 16% 18%)",
+      "primary": "hsl(196 86% 48%)",
+      "statusGreen": "hsl(152 68% 46%)",
+      "statusYellow": "hsl(38 92% 54%)",
+      "statusRed": "hsl(0 78% 60%)"
+    },
+    "light": {
+      "background": "hsl(40 24% 97%)",
+      "rail": "hsl(222 36% 15%)",
+      "surface": "hsl(0 0% 100%)",
+      "border": "hsl(220 14% 86%)",
+      "primary": "hsl(202 88% 36%)",
+      "statusGreen": "hsl(154 72% 28%)",
+      "statusYellow": "hsl(36 90% 46%)",
+      "statusRed": "hsl(0 74% 52%)"
+    }
+  }
+}

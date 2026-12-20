@@ -1,0 +1,615 @@
+import * as React from 'react';
+import {
+  List,
+  Calendar,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  CalendarOff,
+  RotateCcw,
+} from 'lucide-react';
+import { ALL_WEEKS } from '@/data/curriculum';
+import {
+  CourseSettings,
+  Language,
+  MasteryRating,
+  ProblemProgress,
+  ScheduleResult,
+  ScheduledDay,
+} from '@/data/types';
+import {
+  formatHumanDate,
+  formatMonthYear,
+  getCalendarWeekdayHeaders,
+  getMonthGrid,
+  parseISODate,
+  shiftMonth,
+} from '@/lib/dateUtils';
+import { getCopy } from '@/lib/i18n';
+import { localizeWeek } from '@/lib/localize';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/Button';
+import { Input, SelectField } from '@/components/ui/Input';
+import { DifficultyBadge, EmptyState, MasteryBadge } from '@/components/ui/Status';
+
+interface ScheduleViewProps {
+  schedule: ScheduleResult;
+  settings: CourseSettings;
+  progress: Record<string, ProblemProgress>;
+  todayISO: string;
+  lang: Language;
+  onOpenDayProblem: (dayIndex: number, problemId: string) => void;
+  onToggleSkipDate: (dateISO: string) => void;
+}
+
+export function ScheduleView({
+  schedule,
+  settings,
+  progress,
+  todayISO,
+  lang,
+  onOpenDayProblem,
+  onToggleSkipDate,
+}: ScheduleViewProps) {
+  const copy = getCopy(lang);
+  const [viewMode, setViewMode] = React.useState<'timeline' | 'calendar'>('timeline');
+  const [search, setSearch] = React.useState('');
+  const [weekFilter, setWeekFilter] = React.useState('all');
+  const [diffFilter, setDiffFilter] = React.useState('all');
+  const [ratingFilter, setRatingFilter] = React.useState('all');
+  const [collapsedWeeks, setCollapsedWeeks] = React.useState<Set<number>>(new Set());
+
+  const initialStart = parseISODate(schedule.startDate);
+  const [calMonth, setCalMonth] = React.useState({
+    year: initialStart.getUTCFullYear(),
+    monthIndex: initialStart.getUTCMonth(),
+  });
+  const [inspectedDateISO, setInspectedDateISO] = React.useState<string>(schedule.startDate);
+
+  const dateMap = React.useMemo(() => {
+    const map = new Map<string, ScheduledDay>();
+    for (const d of schedule.days) {
+      map.set(d.dateISO, d);
+    }
+    return map;
+  }, [schedule.days]);
+
+  const reviewDueMap = React.useMemo(() => {
+    const map = new Map<string, number>();
+    for (const prog of Object.values(progress)) {
+      if (prog.nextReviewDate && (prog.rating === 'yellow' || prog.rating === 'red')) {
+        map.set(prog.nextReviewDate, (map.get(prog.nextReviewDate) ?? 0) + 1);
+      }
+    }
+    return map;
+  }, [progress]);
+
+  const toggleWeekCollapse = (w: number) => {
+    setCollapsedWeeks((prev) => {
+      const next = new Set(prev);
+      if (next.has(w)) next.delete(w);
+      else next.add(w);
+      return next;
+    });
+  };
+
+  const query = search.trim().toLowerCase();
+
+  const matchesFilter = (day: ScheduledDay, p: ScheduledDay['problems'][number]) => {
+    if (weekFilter !== 'all' && String(day.week) !== weekFilter) return false;
+    if (diffFilter !== 'all' && p.difficulty !== diffFilter) return false;
+    const rating: MasteryRating = progress[p.id]?.rating ?? 'none';
+    if (ratingFilter !== 'all' && rating !== ratingFilter) return false;
+    if (query) {
+      const trigger = (progress[p.id]?.patternTrigger ?? '').toLowerCase();
+      return (
+        p.title.toLowerCase().includes(query) ||
+        p.pattern.toLowerCase().includes(query) ||
+        p.topic.toLowerCase().includes(query) ||
+        day.dateISO.includes(query) ||
+        trigger.includes(query) ||
+        String(p.leetcodeNum).includes(query)
+      );
+    }
+    return true;
+  };
+
+  const localizedWeeks = React.useMemo(
+    () => ALL_WEEKS.map((w) => localizeWeek(w, lang)),
+    [lang],
+  );
+
+  const filteredWeeks = localizedWeeks
+    .map((w) => {
+      const weekDays = schedule.days.filter((d) => d.week === w.week);
+      const rows: { day: ScheduledDay; problem: ScheduledDay['problems'][number] }[] = [];
+      for (const d of weekDays) {
+        for (const p of d.problems) {
+          if (matchesFilter(d, p)) rows.push({ day: d, problem: p });
+        }
+      }
+      return {
+        meta: w,
+        rows,
+        startDate: weekDays[0]?.dateISO ?? '',
+        endDate: weekDays[weekDays.length - 1]?.dateISO ?? '',
+      };
+    })
+    .filter((group) => group.rows.length > 0);
+
+  const monthCells = getMonthGrid(calMonth.year, calMonth.monthIndex);
+  const inspectedDay = dateMap.get(inspectedDateISO);
+  const inspectedSkipped = schedule.skippedDateSet.has(inspectedDateISO);
+  const weekdayHeaders = getCalendarWeekdayHeaders(lang);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            {copy.schedule.title}
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            <span className="font-mono tabular-nums text-foreground">
+              {formatHumanDate(schedule.startDate, true, lang)}
+            </span>{' '}
+            →{' '}
+            <span className="font-mono tabular-nums text-foreground">
+              {formatHumanDate(schedule.endDate, true, lang)}
+            </span>
+            {settings.skippedDates.length > 0
+              ? copy.schedule.shiftedSuffix(settings.skippedDates.length)
+              : ''}
+          </p>
+        </div>
+
+        <div className="inline-flex items-center gap-1 rounded-md border border-border bg-surface p-1">
+          <button
+            type="button"
+            onClick={() => setViewMode('timeline')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors focus-ring',
+              viewMode === 'timeline'
+                ? 'bg-surface-elevated text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <List className="h-3.5 w-3.5" aria-hidden="true" />
+            {copy.schedule.timelineBtn}
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('calendar')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-colors focus-ring',
+              viewMode === 'calendar'
+                ? 'bg-surface-elevated text-foreground'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            {copy.schedule.calendarBtn}
+          </button>
+        </div>
+      </div>
+
+      {viewMode === 'timeline' ? (
+        <>
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-3">
+            <div className="relative min-w-[200px] flex-1">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={copy.schedule.searchPlaceholder}
+                className="pl-8"
+                aria-label={copy.schedule.searchAria}
+              />
+            </div>
+
+            <SelectField
+              aria-label={copy.schedule.allWeeks}
+              value={weekFilter}
+              onChange={(e) => setWeekFilter(e.target.value)}
+            >
+              <option value="all">{copy.schedule.allWeeks}</option>
+              {localizedWeeks.map((w) => (
+                <option key={w.week} value={String(w.week)}>
+                  {copy.schedule.weekOption(w.week, w.title)}
+                </option>
+              ))}
+            </SelectField>
+
+            <SelectField
+              aria-label={copy.schedule.allDiff}
+              value={diffFilter}
+              onChange={(e) => setDiffFilter(e.target.value)}
+            >
+              <option value="all">{copy.schedule.allDiff}</option>
+              <option value="Easy">{copy.badges.difficulty.Easy}</option>
+              <option value="Medium">{copy.badges.difficulty.Medium}</option>
+              <option value="Hard">{copy.badges.difficulty.Hard}</option>
+            </SelectField>
+
+            <SelectField
+              aria-label={copy.schedule.allRatings}
+              value={ratingFilter}
+              onChange={(e) => setRatingFilter(e.target.value)}
+            >
+              <option value="all">{copy.schedule.allRatings}</option>
+              <option value="none">{copy.schedule.ratingNone}</option>
+              <option value="green">{copy.schedule.ratingGreen}</option>
+              <option value="yellow">{copy.schedule.ratingYellow}</option>
+              <option value="red">{copy.schedule.ratingRed}</option>
+            </SelectField>
+          </div>
+
+          {filteredWeeks.length === 0 ? (
+            <EmptyState
+              icon={<Search className="h-5 w-5" />}
+              title={copy.schedule.emptyTitle}
+              description={copy.schedule.emptyDesc}
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    setWeekFilter('all');
+                    setDiffFilter('all');
+                    setRatingFilter('all');
+                  }}
+                >
+                  {copy.schedule.clearFilters}
+                </Button>
+              }
+            />
+          ) : (
+            <div className="flex flex-col gap-3">
+              {filteredWeeks.map(({ meta, rows, startDate, endDate }) => {
+                const isCollapsed = collapsedWeeks.has(meta.week);
+                const weekMastered = rows.filter(
+                  (r) => progress[r.problem.id]?.rating === 'green',
+                ).length;
+                return (
+                  <section
+                    key={meta.week}
+                    className="overflow-hidden rounded-lg border border-border bg-surface"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleWeekCollapse(meta.week)}
+                      className="flex w-full flex-wrap items-center justify-between gap-2 bg-surface px-4 py-3 text-left transition-colors hover:bg-surface-elevated focus-ring"
+                    >
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-primary">
+                          {copy.timetable.weekPrefix}
+                          {meta.week}
+                        </span>
+                        <span className="text-sm font-semibold text-foreground">{meta.title}</span>
+                        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                          {startDate} → {endDate}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                          {copy.schedule.masteredCount(weekMastered, rows.length)}
+                        </span>
+                        {isCollapsed ? (
+                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                          <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </div>
+                    </button>
+
+                    {!isCollapsed ? (
+                      <div className="overflow-x-auto border-t border-border">
+                        <table className="w-full min-w-[780px] border-collapse text-left text-sm">
+                          <thead>
+                            <tr className="border-b border-border bg-background text-xs font-medium text-muted-foreground">
+                              <th className="px-4 py-2.5">{copy.schedule.colDate}</th>
+                              <th className="px-3 py-2.5">{copy.schedule.colSlot}</th>
+                              <th className="px-3 py-2.5">{copy.schedule.colProblem}</th>
+                              <th className="px-3 py-2.5">{copy.schedule.colDiff}</th>
+                              <th className="px-3 py-2.5">{copy.schedule.colPattern}</th>
+                              <th className="px-3 py-2.5">{copy.schedule.colStatus}</th>
+                              <th className="px-4 py-2.5 text-right">{copy.schedule.colAction}</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border">
+                            {rows.map(({ day, problem }) => {
+                              const prog = progress[problem.id];
+                              const isToday = day.dateISO === todayISO;
+                              return (
+                                <tr
+                                  key={problem.id}
+                                  className={cn(
+                                    'transition-colors hover:bg-surface-elevated/60',
+                                    isToday && 'bg-primary-soft/40',
+                                  )}
+                                >
+                                  <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs tabular-nums text-foreground">
+                                    {day.dateISO}{' '}
+                                    <span className="text-muted-foreground">{day.weekdayName}</span>
+                                  </td>
+                                  <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">
+                                    {day.slotType === 'weekday'
+                                      ? settings.weekdayTime
+                                      : day.slotType === 'saturday'
+                                        ? copy.schedule.slotSat
+                                        : copy.schedule.slotSun}
+                                  </td>
+                                  <td className="px-3 py-2.5">
+                                    <div className="flex flex-col gap-0.5">
+                                      <button
+                                        type="button"
+                                        onClick={() => onOpenDayProblem(day.dayIndex, problem.id)}
+                                        className="w-fit text-left font-medium text-foreground hover:text-primary hover:underline focus-ring"
+                                      >
+                                        {problem.title}{' '}
+                                        <span className="font-mono text-xs font-normal text-muted-foreground">
+                                          #{problem.leetcodeNum}
+                                        </span>
+                                      </button>
+                                      {prog?.patternTrigger ? (
+                                        <span className="max-w-[340px] truncate text-xs text-muted-foreground">
+                                          {copy.schedule.triggerPrefix} {prog.patternTrigger}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  </td>
+                                  <td className="whitespace-nowrap px-3 py-2.5">
+                                    <DifficultyBadge difficulty={problem.difficulty} lang={lang} />
+                                  </td>
+                                  <td className="px-3 py-2.5 text-xs text-muted-foreground">
+                                    {problem.pattern}
+                                  </td>
+                                  <td className="whitespace-nowrap px-3 py-2.5">
+                                    <MasteryBadge rating={prog?.rating ?? 'none'} lang={lang} />
+                                  </td>
+                                  <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                                    <div className="inline-flex items-center gap-1">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-7 px-2 text-xs"
+                                        onClick={() => onOpenDayProblem(day.dayIndex, problem.id)}
+                                      >
+                                        {copy.schedule.openBtn}
+                                      </Button>
+                                      <a
+                                        href={problem.leetcodeUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${problem.title} — LeetCode`}
+                                        className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-elevated hover:text-foreground focus-ring"
+                                      >
+                                        <ExternalLink className="h-3.5 w-3.5" />
+                                      </a>
+                                    </div>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    ) : null}
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+          <section className="overflow-hidden rounded-lg border border-border bg-surface">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <h2 className="text-base font-semibold text-foreground">
+                {formatMonthYear(calMonth.year, calMonth.monthIndex, lang)}
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8"
+                  aria-label={copy.schedule.prevMonthAria}
+                  onClick={() => setCalMonth((m) => shiftMonth(m.year, m.monthIndex, -1))}
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 text-xs"
+                  onClick={() => {
+                    const dt = parseISODate(schedule.startDate);
+                    setCalMonth({ year: dt.getUTCFullYear(), monthIndex: dt.getUTCMonth() });
+                  }}
+                >
+                  {copy.schedule.startMonthBtn}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8"
+                  aria-label={copy.schedule.nextMonthAria}
+                  onClick={() => setCalMonth((m) => shiftMonth(m.year, m.monthIndex, 1))}
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <div className="min-w-[640px]">
+                <div className="grid grid-cols-7 border-b border-border bg-background text-center text-xs font-medium text-muted-foreground">
+                  {weekdayHeaders.map((d) => (
+                    <div key={d} className="py-2">
+                      {d}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-7">
+                  {monthCells.map((cell) => {
+                    const schedDay = dateMap.get(cell.dateISO);
+                    const isSkipped = schedule.skippedDateSet.has(cell.dateISO);
+                    const isToday = cell.dateISO === todayISO;
+                    const isInspected = cell.dateISO === inspectedDateISO;
+                    const dueReviews = reviewDueMap.get(cell.dateISO) ?? 0;
+
+                    return (
+                      <button
+                        key={cell.dateISO}
+                        type="button"
+                        onClick={() => setInspectedDateISO(cell.dateISO)}
+                        className={cn(
+                          'flex min-h-[92px] flex-col gap-1 border-b border-r border-border p-2 text-left transition-colors focus-ring',
+                          !cell.inCurrentMonth && 'bg-background/50 text-muted-foreground/60',
+                          cell.inCurrentMonth && 'bg-surface hover:bg-surface-elevated/60',
+                          isSkipped && 'skipped-hatch',
+                          isInspected && 'ring-2 ring-inset ring-primary',
+                        )}
+                      >
+                        <div className="flex w-full items-center justify-between">
+                          <span
+                            className={cn(
+                              'font-mono text-xs tabular-nums',
+                              isToday
+                                ? 'rounded-sm bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground'
+                                : cell.inCurrentMonth
+                                  ? 'text-foreground'
+                                  : 'text-muted-foreground/60',
+                            )}
+                          >
+                            {cell.dayOfMonth}
+                          </span>
+                          {schedDay ? (
+                            <span className="font-mono text-[10px] text-muted-foreground">
+                              {copy.timetable.weekPrefix}
+                              {schedDay.week}
+                            </span>
+                          ) : null}
+                        </div>
+
+                        {isSkipped ? (
+                          <span className="inline-flex w-fit items-center gap-1 rounded-sm border border-border-strong bg-surface-elevated px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                            <CalendarOff className="h-2.5 w-2.5" aria-hidden="true" />
+                            {copy.schedule.dayOff}
+                          </span>
+                        ) : null}
+
+                        {schedDay?.problems.map((p) => {
+                          const r = progress[p.id]?.rating ?? 'none';
+                          return (
+                            <span
+                              key={p.id}
+                              className={cn(
+                                'truncate rounded-sm px-1.5 py-0.5 text-[10px] font-medium',
+                                r === 'green' && 'bg-status-green-soft text-status-green-text',
+                                r === 'yellow' && 'bg-status-yellow-soft text-status-yellow-text',
+                                r === 'red' && 'bg-status-red-soft text-status-red-text',
+                                r === 'none' && 'bg-surface-elevated text-foreground',
+                              )}
+                            >
+                              {p.title}
+                            </span>
+                          );
+                        })}
+
+                        {dueReviews > 0 ? (
+                          <span className="inline-flex w-fit items-center gap-1 rounded-sm bg-status-yellow-soft px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-status-yellow-text">
+                            <RotateCcw className="h-2.5 w-2.5" aria-hidden="true" />
+                            {copy.schedule.dueSuffix(dueReviews)}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside className="flex h-fit flex-col gap-3 rounded-lg border border-border bg-surface p-4">
+            <div className="flex items-start justify-between gap-2 border-b border-border pb-3">
+              <div>
+                <h3 className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                  {inspectedDateISO}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {inspectedSkipped
+                    ? copy.schedule.markedOffDesc
+                    : inspectedDay
+                      ? copy.schedule.weekSlotDesc(
+                          inspectedDay.week,
+                          inspectedDay.slotType === 'weekday'
+                            ? settings.weekdayTime
+                            : inspectedDay.slotType === 'saturday'
+                              ? copy.schedule.slotSat
+                              : copy.schedule.slotSun,
+                        )
+                      : copy.schedule.outsideDesc}
+                </p>
+              </div>
+              <Button
+                variant={inspectedSkipped ? 'default' : 'secondary'}
+                size="sm"
+                onClick={() => onToggleSkipDate(inspectedDateISO)}
+              >
+                {inspectedSkipped ? copy.schedule.unskipDay : copy.schedule.markDayOff}
+              </Button>
+            </div>
+
+            {inspectedDay ? (
+              <div className="flex flex-col gap-2">
+                {inspectedDay.problems.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex flex-col gap-2 rounded-md border border-border bg-background p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-sm font-medium text-foreground">{p.title}</span>
+                      <DifficultyBadge difficulty={p.difficulty} lang={lang} />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <MasteryBadge rating={progress[p.id]?.rating ?? 'none'} lang={lang} />
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 px-2 text-xs"
+                        onClick={() => onOpenDayProblem(inspectedDay.dayIndex, p.id)}
+                      >
+                        {copy.schedule.studyNow}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {inspectedDay.coreCs ? (
+                  <div className="rounded-md border border-border bg-surface-elevated p-3 text-xs">
+                    <span className="font-semibold text-foreground">
+                      Core CS ({inspectedDay.coreCs.category}):
+                    </span>{' '}
+                    <span className="text-muted-foreground">{inspectedDay.coreCs.title}</span>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                {inspectedSkipped ? copy.schedule.shiftedHelp : copy.schedule.outsideHelp}
+              </p>
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

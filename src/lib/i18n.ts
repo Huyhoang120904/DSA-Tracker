@@ -1,0 +1,830 @@
+import { Difficulty, Language, ResourceCategory } from '@/data/types';
+
+export interface UICopy {
+  nav: {
+    today: string;
+    schedule: string;
+    reviews: string;
+    course: string;
+    resources: string;
+    settings: string;
+    mastery: string;
+    openMenu: string;
+    closeMenu: string;
+    weekLabel: (w: number) => string;
+    startLabel: string;
+    changeStartTitle: string;
+    skipToday: string;
+    todaySkipped: string;
+    skipTodayTitle: (iso: string) => string;
+    attemptedTitle: string;
+    switchToLight: string;
+    switchToDark: string;
+    switchLangAria: string;
+  };
+  badges: {
+    difficulty: Record<Difficulty, string>;
+    mastered: string;
+    review3d: string;
+    redo37d: string;
+    unrated: string;
+    mock: string;
+  };
+  timetable: {
+    ariaLabel: string;
+    title: string;
+    shifted: (n: number) => string;
+    legendMastered: string;
+    legendPlus3: string;
+    legendRedo: string;
+    legendWeekend: string;
+    weekPrefix: string;
+  };
+  timer: {
+    ariaLabel: string;
+    title: (m: number) => string;
+    focusing: string;
+    paused: string;
+    timeUp: string;
+    ready: string;
+    desc20: string;
+    desc35: string;
+    start: string;
+    pause: string;
+    resume: string;
+    resetAria: string;
+    logged: (m: number) => string;
+    reachedBanner: (m: number) => string;
+    openHint: string;
+  };
+  workbench: {
+    openLeetCode: string;
+    pythonTools: string;
+    tabHint: string;
+    tabEdges: (checked: number, total: number) => string;
+    tabTemplate: string;
+    tabDocs: (n: number) => string;
+    hintPrompt: string;
+    revealHint: string;
+    hideHint: string;
+    edgesPrompt: string;
+    copy: string;
+    copied: string;
+    rateHeading: string;
+    nextReview: (d: string) => string;
+    clearedQueue: string;
+    greenTitle: string;
+    greenSub: string;
+    yellowTitle: string;
+    yellowSub: string;
+    redTitle: string;
+    redSub: string;
+    triggerLabel: string;
+    triggerPlaceholder: string;
+    savedLocally: string;
+    notesLabel: string;
+    notesPlaceholder: string;
+    timePrefix: string;
+    spacePrefix: string;
+  };
+  today: {
+    todayBadge: string;
+    dayOf: (d: number) => string;
+    weekPrefix: (w: number) => string;
+    jumpToToday: string;
+    prevDayAria: string;
+    nextDayAria: string;
+    dueBanner: (n: number) => string;
+    openReviewQueue: string;
+    satQueueBtn: (n: number) => string;
+    coreCsHeading: (cat: string) => string;
+    done: string;
+    markDone: string;
+    practicePrompt: string;
+    talkAloudTitle: string;
+    talkAloudSteps: string[];
+  };
+  schedule: {
+    title: string;
+    shiftedSuffix: (n: number) => string;
+    timelineBtn: string;
+    calendarBtn: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    allWeeks: string;
+    weekOption: (w: number, title: string) => string;
+    allDiff: string;
+    allRatings: string;
+    ratingNone: string;
+    ratingGreen: string;
+    ratingYellow: string;
+    ratingRed: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    clearFilters: string;
+    masteredCount: (done: number, total: number) => string;
+    colDate: string;
+    colSlot: string;
+    colProblem: string;
+    colDiff: string;
+    colPattern: string;
+    colStatus: string;
+    colAction: string;
+    slotSat: string;
+    slotSun: string;
+    triggerPrefix: string;
+    openBtn: string;
+    prevMonthAria: string;
+    nextMonthAria: string;
+    startMonthBtn: string;
+    dayOff: string;
+    dueSuffix: (n: number) => string;
+    markedOffDesc: string;
+    weekSlotDesc: (w: number, slot: string) => string;
+    outsideDesc: string;
+    unskipDay: string;
+    markDayOff: string;
+    studyNow: string;
+    shiftedHelp: string;
+    outsideHelp: string;
+  };
+  reviews: {
+    title: string;
+    subtitle: string;
+    statDue: string;
+    statSat: string;
+    statUpcoming: string;
+    statMastered: string;
+    tabDue: (n: number) => string;
+    tabSat: (n: number) => string;
+    tabUpcoming: (n: number) => string;
+    tabMastered: (n: number) => string;
+    dueLabel: (d: string, days: number | null) => string;
+    reviewCount: (n: number) => string;
+    peekTrigger: string;
+    hideTriggerAria: string;
+    btnGreen: string;
+    btnPlus3: string;
+    btnRedo: string;
+    btnPractice: string;
+    emptyDueTitle: string;
+    emptyDueDesc: string;
+    emptySatTitle: string;
+    emptySatDesc: string;
+    emptyUpTitle: string;
+    emptyUpDesc: string;
+    emptyMastTitle: string;
+    emptyMastDesc: string;
+  };
+  course: {
+    title: string;
+    subtitle: string;
+    tabWeeks: string;
+    tabPython: string;
+    tried: (n: number) => string;
+    openBtn: string;
+    bigOTitle: string;
+    colConstraint: string;
+    colComplexity: string;
+    colPatterns: string;
+  };
+  resources: {
+    title: string;
+    subtitle: (n: number) => string;
+    searchPlaceholder: string;
+    searchAria: string;
+    allTopics: string;
+    topicAria: string;
+    savedBtn: (n: number) => string;
+    categoryLabels: Record<'All' | ResourceCategory, string>;
+    emptyTitle: string;
+    emptyDesc: string;
+    resetFilters: string;
+    openLink: string;
+    saveAria: (t: string) => string;
+    unsaveAria: (t: string) => string;
+  };
+  settings: {
+    title: string;
+    subtitle: string;
+    dateSectionTitle: string;
+    startDateLabel: string;
+    projectedEnd: string;
+    courseDaysNote: string;
+    weekdayTimeLabel: string;
+    weekendTimeLabel: string;
+    skippedHeading: string;
+    customSkipAria: string;
+    skipDateBtn: string;
+    noSkipped: string;
+    removeSkipAria: (d: string) => string;
+    exportSectionTitle: string;
+    exportDesc: (start: string) => string;
+    expMdTitle: string;
+    expMdSub: string;
+    expIcsTitle: string;
+    expIcsSub: string;
+    expCsvTitle: string;
+    expCsvSub: string;
+    expJsonTitle: string;
+    expJsonSub: string;
+    restoreBtn: string;
+    previewMd: string;
+    hideMd: string;
+    dangerTitle: string;
+    dangerDesc: string;
+    resetBtn: string;
+    dialogTitle: string;
+    dialogDesc: string;
+    cancel: string;
+    confirmReset: string;
+  };
+  toasts: {
+    skippedToday: (iso: string) => string;
+    alreadySkipped: (iso: string) => string;
+    ratedGreen: string;
+    ratedYellow: string;
+    ratedRed: string;
+    reviewUpdated: (label: string) => string;
+    restoredDate: (iso: string) => string;
+    markedOffDate: (iso: string) => string;
+    startChanged: (iso: string) => string;
+    presetApplied: (label: string) => string;
+    presetRemoved: (label: string) => string;
+    customSkipped: (iso: string) => string;
+    expMd: string;
+    expIcs: string;
+    expCsv: string;
+    expJson: string;
+    restoredBackup: string;
+    restoredBackupFile: (name: string) => string;
+    resetDone: string;
+  };
+}
+
+export const UI_COPY: Record<Language, UICopy> = {
+  vi: {
+    nav: {
+      today: 'Hôm nay',
+      schedule: 'Lịch & Ngày học',
+      reviews: 'Ôn tập',
+      course: 'Lộ trình & Python',
+      resources: 'Tài liệu & Blog',
+      settings: 'Xuất file & Cài đặt',
+      mastery: 'Thành thạo',
+      openMenu: 'Mở menu điều hướng',
+      closeMenu: 'Đóng menu điều hướng',
+      weekLabel: (w) => `Tuần ${w} / 12`,
+      startLabel: 'Bắt đầu:',
+      changeStartTitle: 'Đổi ngày bắt đầu trong Cài đặt',
+      skipToday: 'Nghỉ hôm nay (+1d)',
+      todaySkipped: 'Đã nghỉ hôm nay',
+      skipTodayTitle: (iso) => `Đánh dấu nghỉ ngày ${iso} và dời các buổi sau +1 ngày`,
+      attemptedTitle: 'Số bài đã làm / Tổng số bài',
+      switchToLight: 'Chuyển sang giao diện sáng',
+      switchToDark: 'Chuyển sang giao diện tối',
+      switchLangAria: 'Switch language to English',
+    },
+    badges: {
+      difficulty: { Easy: 'Dễ', Medium: 'Trung bình', Hard: 'Khó' },
+      mastered: 'Thành thạo',
+      review3d: 'Ôn +3 ngày',
+      redo37d: 'Làm lại +3/+7d',
+      unrated: 'Chưa chấm',
+      mock: 'Thi thử',
+    },
+    timetable: {
+      ariaLabel: 'Thanh nhịp lộ trình 12 tuần',
+      title: 'Nhịp học 12 Tuần',
+      shifted: (n) => `dời ${n} ngày`,
+      legendMastered: 'Thành thạo',
+      legendPlus3: '+3 ngày',
+      legendRedo: 'Làm lại',
+      legendWeekend: 'T7/CN',
+      weekPrefix: 'T',
+    },
+    timer: {
+      ariaLabel: 'Đồng hồ quy tắc 20 phút',
+      title: (m) => `Đồng hồ quy tắc ${m} phút`,
+      focusing: 'đang tập trung',
+      paused: 'tạm dừng',
+      timeUp: 'hết giờ',
+      ready: 'sẵn sàng',
+      desc20: 'Tự nghĩ trong 20 phút. Nếu kẹt, mở gợi ý để hiểu pattern thay vì ngồi nhìn màn hình.',
+      desc35: 'Mô phỏng phỏng vấn: hỏi rõ điều kiện, brute force, tối ưu, code và chạy tay edge cases.',
+      start: 'Bắt đầu',
+      pause: 'Tạm dừng',
+      resume: 'Tiếp tục',
+      resetAria: 'Đặt lại đồng hồ',
+      logged: (m) => `Đã ghi nhận: ${m} phút`,
+      reachedBanner: (m) => `Đã đủ ${m} phút — mở Gợi ý #1 & ghi lại dấu hiệu pattern.`,
+      openHint: 'Mở gợi ý',
+    },
+    workbench: {
+      openLeetCode: 'Mở LeetCode',
+      pythonTools: 'Công cụ Python:',
+      tabHint: 'Gợi ý & Hướng đi',
+      tabEdges: (c, t) => `Edge Cases (${c}/${t})`,
+      tabTemplate: 'Mẫu code Python',
+      tabDocs: (n) => `Tài liệu (${n})`,
+      hintPrompt: 'Hãy thử nghĩ hướng brute force và nhận diện pattern trước (quy tắc 20 phút).',
+      revealHint: 'Xem Gợi ý #1',
+      hideHint: 'Ẩn gợi ý',
+      edgesPrompt: 'Nói to và kiểm tra từng trường hợp biên trước khi kết luận xong bài:',
+      copy: 'Sao chép',
+      copied: 'Đã chép',
+      rateHeading: 'Chấm mức độ nhớ (tự động lên lịch ôn)',
+      nextReview: (d) => `Ôn tiếp theo: ${d}`,
+      clearedQueue: 'Đã xóa khỏi hàng đợi ôn tập',
+      greenTitle: 'Xanh · Thành thạo',
+      greenSub: 'Tự giải trôi chảy',
+      yellowTitle: 'Vàng · Ôn lại',
+      yellowSub: 'Làm lại sau +3 ngày',
+      redTitle: 'Đỏ · Làm lại',
+      redSub: 'Làm lại +3d & +7d',
+      triggerLabel: '1 dòng dấu hiệu Pattern (để tự kiểm tra trí nhớ)',
+      triggerPlaceholder: 'vd: "Mảng con có điều kiện -> Sliding Window với l và r"',
+      savedLocally: 'Đã lưu trên máy',
+      notesLabel: 'Ghi chú cá nhân / lỗi hay mắc',
+      notesPlaceholder: 'Ghi lại chỗ bị vướng, độ phức tạp thời gian, hoặc câu hỏi mở rộng...',
+      timePrefix: 'Time',
+      spacePrefix: 'Space',
+    },
+    today: {
+      todayBadge: 'Hôm nay',
+      dayOf: (d) => `Ngày ${d} / 84`,
+      weekPrefix: (w) => `Tuần ${w}`,
+      jumpToToday: 'Về hôm nay',
+      prevDayAria: 'Ngày học trước',
+      nextDayAria: 'Ngày học tiếp theo',
+      dueBanner: (n) => `Có ${n} bài ôn tập đến hạn cần gợi nhớ lại.`,
+      openReviewQueue: 'Mở hàng đợi ôn tập',
+      satQueueBtn: (n) => `Hàng đợi ôn T7 (${n})`,
+      coreCsHeading: (cat) => `Kiến thức CS CN (${cat})`,
+      done: 'Đã xong',
+      markDone: 'Đánh dấu xong',
+      practicePrompt: 'Câu hỏi luyện nói: ',
+      talkAloudTitle: 'Quy trình 5 bước nói khi phỏng vấn',
+      talkAloudSteps: [
+        'Hỏi rõ ràng buộc, kiểu dữ liệu, trùng lặp và input rỗng.',
+        'Trình bày hướng brute force và Big-O trước.',
+        'Nêu dấu hiệu tối ưu (HashMap, Window, BS, Heap).',
+        'Code Python sạch, đặt tên biến dễ hiểu.',
+        'Chạy tay các edge cases trước khi nói xong.',
+      ],
+    },
+    schedule: {
+      title: 'Lịch học & Danh sách ngày',
+      shiftedSuffix: (n) => ` · đã dời ${n} ngày`,
+      timelineBtn: 'Danh sách theo tuần',
+      calendarBtn: 'Lịch tháng',
+      searchPlaceholder: 'Tìm tên bài, ngày, pattern hoặc dấu hiệu...',
+      searchAria: 'Tìm kiếm lịch học',
+      allWeeks: 'Tất cả 12 tuần',
+      weekOption: (w, t) => `Tuần ${w}: ${t}`,
+      allDiff: 'Mọi độ khó',
+      allRatings: 'Mọi trạng thái',
+      ratingNone: 'Chưa chấm',
+      ratingGreen: 'Thành thạo (Xanh)',
+      ratingYellow: 'Ôn +3 ngày (Vàng)',
+      ratingRed: 'Làm lại (Đỏ)',
+      emptyTitle: 'Không tìm thấy bài phù hợp',
+      emptyDesc: 'Thử xóa từ khóa tìm kiếm hoặc nới lỏng bộ lọc tuần, độ khó, trạng thái.',
+      clearFilters: 'Xóa bộ lọc',
+      masteredCount: (d, t) => `${d}/${t} thành thạo`,
+      colDate: 'Ngày',
+      colSlot: 'Khung giờ',
+      colProblem: 'Bài toán',
+      colDiff: 'Độ khó',
+      colPattern: 'Pattern',
+      colStatus: 'Trạng thái',
+      colAction: 'Thao tác',
+      slotSat: 'T7 Ôn + Mới',
+      slotSun: 'CN Mới + CS',
+      triggerPrefix: 'Dấu hiệu:',
+      openBtn: 'Học',
+      prevMonthAria: 'Tháng trước',
+      nextMonthAria: 'Tháng sau',
+      startMonthBtn: 'Tháng bắt đầu',
+      dayOff: 'Nghỉ',
+      dueSuffix: (n) => `${n} cần ôn`,
+      markedOffDesc: 'Đã đánh dấu nghỉ (lịch đã tự dời)',
+      weekSlotDesc: (w, slot) => `Tuần ${w} · ${slot}`,
+      outsideDesc: 'Ngoài phạm vi lịch học',
+      unskipDay: 'Hủy nghỉ',
+      markDayOff: 'Đánh dấu nghỉ',
+      studyNow: 'Vào học',
+      shiftedHelp: 'Tất cả bài của ngày này đã tự động dời sang ngày học tiếp theo.',
+      outsideHelp: 'Chọn bất kỳ ngày nào trên lịch để xem bài học hoặc đánh dấu nghỉ khi bận việc.',
+    },
+    reviews: {
+      title: 'Ôn tập lặp lại ngắt quãng',
+      subtitle: 'Dọn dẹp hàng đợi Vàng (+3 ngày) và Đỏ (+3 & +7 ngày) mỗi sáng Thứ 7 để nhớ pattern bền lâu.',
+      statDue: 'Đến hạn ngay',
+      statSat: 'Hàng đợi T7',
+      statUpcoming: 'Sắp tới',
+      statMastered: 'Thành thạo',
+      tabDue: (n) => `Đến hạn (${n})`,
+      tabSat: (n) => `Hàng đợi T7 (${n})`,
+      tabUpcoming: (n) => `Sắp tới (${n})`,
+      tabMastered: (n) => `Thành thạo (${n})`,
+      dueLabel: (d, days) => {
+        if (days === null) return `Hạn ${d}`;
+        if (days < 0) return `Hạn ${d} (quá hạn ${Math.abs(days)}d)`;
+        if (days === 0) return `Hạn ${d} (hôm nay)`;
+        return `Hạn ${d} (còn ${days}d)`;
+      },
+      reviewCount: (n) => `Đã ôn: ${n}`,
+      peekTrigger: 'Xem lại dấu hiệu Pattern đã lưu',
+      hideTriggerAria: 'Ẩn dấu hiệu pattern',
+      btnGreen: 'Xanh',
+      btnPlus3: '+3d',
+      btnRedo: 'Đỏ',
+      btnPractice: 'Luyện',
+      emptyDueTitle: 'Không có bài quá hạn ôn tập',
+      emptyDueDesc: 'Mọi bài bạn chấm Vàng (+3 ngày) hoặc Đỏ (+3 & +7 ngày) sẽ tự hiện ở đây khi đến hạn.',
+      emptySatTitle: 'Hàng đợi Thứ 7 đang trống',
+      emptySatDesc: 'Các bài đến hạn từ hôm nay đến Thứ 7 tới sẽ được gom vào đây cho khung 60 phút cuối tuần.',
+      emptyUpTitle: 'Chưa có lịch ôn tập sắp tới',
+      emptyUpDesc: 'Sau khi bạn đánh giá bài Vàng hoặc Đỏ, các mốc +3 ngày / +7 ngày sẽ xếp theo thứ tự thời gian.',
+      emptyMastTitle: 'Chưa có bài Thành thạo',
+      emptyMastDesc: 'Chấm Xanh sau khi tự giải trôi chảy không nhìn lời giải để lưu vào kho này.',
+    },
+    course: {
+      title: 'Lộ trình & Bộ công cụ Python',
+      subtitle: 'Theo dõi tiến độ cả 12 tuần và ôn nhanh các cấu trúc có sẵn trong Python cho phỏng vấn.',
+      tabWeeks: 'Chương trình 12 Tuần',
+      tabPython: 'Bộ công cụ Python Ngày 0',
+      tried: (n) => `${n} đã thử`,
+      openBtn: 'Mở',
+      bigOTitle: 'Kích thước input (n) → Độ phức tạp mong đợi',
+      colConstraint: 'Giới hạn n',
+      colComplexity: 'Độ phức tạp mục tiêu',
+      colPatterns: 'Pattern phỏng vấn thường gặp',
+    },
+    resources: {
+      title: 'Tài liệu, Blog & Nguồn học chọn lọc',
+      subtitle: (n) => `${n} tài liệu Python chính thức, blog phân tích pattern, trình trực quan và nguồn Core CS.`,
+      searchPlaceholder: 'Tìm docs Python, blog, đồ thị, SQL...',
+      searchAria: 'Tìm kiếm tài liệu',
+      allTopics: 'Mọi chủ đề',
+      topicAria: 'Lọc theo chủ đề',
+      savedBtn: (n) => `Đã lưu (${n})`,
+      categoryLabels: {
+        All: 'Tất cả',
+        'Official Docs': 'Docs chính thức',
+        'Pattern Blog': 'Blog Pattern',
+        'Roadmap & Sheet': 'Lộ trình & Sheet',
+        Visualizer: 'Trực quan hóa',
+        'Core CS': 'Core CS',
+        'Interview Craft': 'Kỹ năng phỏng vấn',
+      },
+      emptyTitle: 'Không có tài liệu nào khớp bộ lọc',
+      emptyDesc: 'Thử nới lỏng từ khóa, đổi danh mục hoặc tắt bộ lọc Đã lưu.',
+      resetFilters: 'Đặt lại bộ lọc',
+      openLink: 'Mở liên kết',
+      saveAria: (t) => `Lưu ${t}`,
+      unsaveAria: (t) => `Bỏ lưu ${t}`,
+    },
+    settings: {
+      title: 'Xuất file & Cài đặt lịch học',
+      subtitle: 'Chọn ngày bắt đầu, chỉnh khung giờ 9–6, đánh dấu ngày nghỉ lễ và xuất toàn bộ lịch theo ngày.',
+      dateSectionTitle: 'Ngày bắt đầu & Khung giờ 9–6',
+      startDateLabel: 'Ngày bắt đầu khóa học (Ngày 1)',
+      projectedEnd: 'Ngày hoàn thành dự kiến:',
+      courseDaysNote: '(84 ngày học)',
+      weekdayTimeLabel: 'Giờ học Thứ 2 – Thứ 6',
+      weekendTimeLabel: 'Giờ học Thứ 7 – Chủ nhật',
+      skippedHeading: 'Ngày nghỉ / Nghỉ lễ (tự động dời lịch về sau)',
+      customSkipAria: 'Chọn thêm ngày muốn nghỉ',
+      skipDateBtn: 'Thêm ngày nghỉ',
+      noSkipped: 'Chưa đánh dấu ngày nghỉ nào — đang chạy liên tục 12 tuần.',
+      removeSkipAria: (d) => `Bỏ ngày nghỉ ${d}`,
+      exportSectionTitle: 'Xuất danh sách ngày học & Sao lưu',
+      exportDesc: (s) => `Mọi file xuất đều cập nhật theo ngày bắt đầu (${s}), ngày nghỉ và khung giờ của bạn.`,
+      expMdTitle: 'Markdown (.md)',
+      expMdSub: 'Checklist 12 tuần',
+      expIcsTitle: 'Lịch (.ics)',
+      expIcsSub: 'Google / Apple Calendar',
+      expCsvTitle: 'Bảng tính (.csv)',
+      expCsvSub: 'Excel / Google Sheets',
+      expJsonTitle: 'Sao lưu (.json)',
+      expJsonSub: 'Ghi chú, đánh giá & cài đặt',
+      restoreBtn: 'Khôi phục từ JSON',
+      previewMd: 'Xem trước file .md',
+      hideMd: 'Ẩn xem trước .md',
+      dangerTitle: 'Đặt lại tiến độ trên máy',
+      dangerDesc: 'Xóa toàn bộ đánh giá, dấu hiệu Pattern, ghi chú, ngày nghỉ và thời gian bấm giờ. Nên tải bản sao lưu JSON trước.',
+      resetBtn: 'Đặt lại tiến độ',
+      dialogTitle: 'Đặt lại toàn bộ tiến độ?',
+      dialogDesc: 'Hành động này sẽ xóa vĩnh viễn mọi đánh giá Xanh/Vàng/Đỏ, dấu hiệu Pattern, ghi chú và ngày nghỉ trong trình duyệt này.',
+      cancel: 'Hủy',
+      confirmReset: 'Xác nhận đặt lại',
+    },
+    toasts: {
+      skippedToday: (iso) => `Đã nghỉ ngày ${iso} — toàn bộ buổi còn lại dời +1 ngày.`,
+      alreadySkipped: (iso) => `Ngày ${iso} đã được đánh dấu nghỉ trước đó.`,
+      ratedGreen: 'Đã chấm Xanh — xóa khỏi hàng đợi ôn tập.',
+      ratedYellow: 'Đã chấm Vàng — tự xếp lịch ôn lại sau +3 ngày.',
+      ratedRed: 'Đã chấm Đỏ — xếp lịch làm lại sau +3 ngày & +7 ngày.',
+      reviewUpdated: (l) => `Đã cập nhật trạng thái ôn tập: ${l}.`,
+      restoredDate: (iso) => `Đã khôi phục ngày ${iso} — lịch học đã tính lại.`,
+      markedOffDate: (iso) => `Đã đánh dấu nghỉ ${iso} — các buổi sau tự dời +1 ngày.`,
+      startChanged: (iso) => `Đã tính lại toàn bộ lịch từ ngày ${iso}.`,
+      presetApplied: (l) => `Đã áp dụng ${l}.`,
+      presetRemoved: (l) => `Đã gỡ ${l}.`,
+      customSkipped: (iso) => `Đã thêm ngày nghỉ ${iso} và dời lịch.`,
+      expMd: 'Đã tải xuống lịch học Markdown (.md).',
+      expIcs: 'Đã tải xuống file lịch iCalendar (.ics) gồm 84 buổi.',
+      expCsv: 'Đã tải xuống bảng tính CSV (.csv).',
+      expJson: 'Đã tải xuống bản sao lưu JSON.',
+      restoredBackup: 'Đã khôi phục dữ liệu sao lưu thành công.',
+      restoredBackupFile: (name) => `Đã khôi phục từ file "${name}".`,
+      resetDone: 'Đã đặt lại tiến độ về mặc định.',
+    },
+  },
+  en: {
+    nav: {
+      today: 'Today',
+      schedule: 'Schedule & Dates',
+      reviews: 'Reviews',
+      course: 'Course & Python',
+      resources: 'Docs & Blogs',
+      settings: 'Exports & Settings',
+      mastery: 'Mastery',
+      openMenu: 'Open navigation menu',
+      closeMenu: 'Close navigation menu',
+      weekLabel: (w) => `Week ${w} / 12`,
+      startLabel: 'Start:',
+      changeStartTitle: 'Change start date in Settings',
+      skipToday: 'Skip today (+1d)',
+      todaySkipped: 'Today skipped',
+      skipTodayTitle: (iso) => `Mark ${iso} off and shift remaining dates +1 day`,
+      attemptedTitle: 'Attempted / Total problems',
+      switchToLight: 'Switch to light theme',
+      switchToDark: 'Switch to dark theme',
+      switchLangAria: 'Chuyển sang tiếng Việt',
+    },
+    badges: {
+      difficulty: { Easy: 'Easy', Medium: 'Medium', Hard: 'Hard' },
+      mastered: 'Mastered',
+      review3d: 'Review +3d',
+      redo37d: 'Redo +3d/+7d',
+      unrated: 'Unrated',
+      mock: 'Mock',
+    },
+    timetable: {
+      ariaLabel: '12-Week Timetable Rhythm Strip',
+      title: '12-Week Cadence',
+      shifted: (n) => `${n} shifted`,
+      legendMastered: 'Mastered',
+      legendPlus3: '+3d',
+      legendRedo: 'Redo',
+      legendWeekend: 'Sat/Sun',
+      weekPrefix: 'W',
+    },
+    timer: {
+      ariaLabel: '20-Minute Rule Study Timer',
+      title: (m) => `${m}-Minute Rule Timer`,
+      focusing: 'focusing',
+      paused: 'paused',
+      timeUp: 'time up',
+      ready: 'ready',
+      desc20: 'Struggle on your own for 20 min. If stuck, open the hint and study the pattern instead of staring.',
+      desc35: 'Blind interview simulation: clarify constraints, brute force, optimize, code, and dry-run aloud.',
+      start: 'Start',
+      pause: 'Pause',
+      resume: 'Resume',
+      resetAria: 'Reset timer',
+      logged: (m) => `Logged on problem: ${m} min`,
+      reachedBanner: (m) => `${m}m reached — reveal Hint #1 & learn the trigger.`,
+      openHint: 'Open Hint',
+    },
+    workbench: {
+      openLeetCode: 'Open LeetCode',
+      pythonTools: 'Python tools:',
+      tabHint: 'Hint & Approach',
+      tabEdges: (c, t) => `Edge Cases (${c}/${t})`,
+      tabTemplate: 'Python Template',
+      tabDocs: (n) => `Topic Docs (${n})`,
+      hintPrompt: 'Try the brute force and pattern intuition first (20-minute rule).',
+      revealHint: 'Reveal Hint #1',
+      hideHint: 'Hide hint',
+      edgesPrompt: 'State and dry-run these aloud before telling the interviewer you are done:',
+      copy: 'Copy',
+      copied: 'Copied',
+      rateHeading: 'Rate mastery (auto-schedules review)',
+      nextReview: (d) => `Next review: ${d}`,
+      clearedQueue: 'Cleared from review queue',
+      greenTitle: 'Green · Mastered',
+      greenSub: 'Solved cleanly',
+      yellowTitle: 'Yellow · Review',
+      yellowSub: 'Re-solve in +3 days',
+      redTitle: 'Red · Redo',
+      redSub: 'Re-solve +3d & +7d',
+      triggerLabel: '1-line Pattern Trigger (for active recall)',
+      triggerPlaceholder: 'e.g. "Subarray with constraint -> Sliding window with l and r"',
+      savedLocally: 'Saved locally',
+      notesLabel: 'Personal notes / mistake log',
+      notesPlaceholder: 'Note what tripped you up, time complexity nuance, or follow-up question...',
+      timePrefix: 'Time',
+      spacePrefix: 'Space',
+    },
+    today: {
+      todayBadge: 'Today',
+      dayOf: (d) => `Day ${d} / 84`,
+      weekPrefix: (w) => `Week ${w}`,
+      jumpToToday: 'Jump to today',
+      prevDayAria: 'Previous course day',
+      nextDayAria: 'Next course day',
+      dueBanner: (n) => `${n} spaced-repetition ${n === 1 ? 'problem is' : 'problems are'} due for recall review.`,
+      openReviewQueue: 'Open Review Queue',
+      satQueueBtn: (n) => `Saturday Review Queue (${n})`,
+      coreCsHeading: (cat) => `Sunday Core CS (${cat})`,
+      done: 'Done',
+      markDone: 'Mark done',
+      practicePrompt: 'Practice prompt: ',
+      talkAloudTitle: 'Interview Talk-Aloud Loop',
+      talkAloudSteps: [
+        'Clarify constraints, types, duplicates, and empty input.',
+        'State the brute force approach & Big-O first.',
+        'Name the optimization trigger (HashMap, Window, BS, Heap).',
+        'Write clean Python with clear variable names.',
+        'Dry-run edge cases aloud before claiming done.',
+      ],
+    },
+    schedule: {
+      title: 'Course Schedule & Dates',
+      shiftedSuffix: (n) => ` · ${n} day(s) shifted`,
+      timelineBtn: 'Timeline List',
+      calendarBtn: 'Monthly Calendar',
+      searchPlaceholder: 'Search problem, date, pattern, or trigger...',
+      searchAria: 'Search schedule',
+      allWeeks: 'All weeks (1–12)',
+      weekOption: (w, t) => `Week ${w}: ${t}`,
+      allDiff: 'All difficulties',
+      allRatings: 'All ratings',
+      ratingNone: 'Unrated',
+      ratingGreen: 'Mastered (Green)',
+      ratingYellow: 'Review +3d (Yellow)',
+      ratingRed: 'Redo (Red)',
+      emptyTitle: 'No matching problems',
+      emptyDesc: 'Try clearing your search or widening the week, difficulty, or rating filters.',
+      clearFilters: 'Clear filters',
+      masteredCount: (d, t) => `${d}/${t} mastered`,
+      colDate: 'Date',
+      colSlot: 'Slot',
+      colProblem: 'Problem',
+      colDiff: 'Diff',
+      colPattern: 'Pattern',
+      colStatus: 'Status',
+      colAction: 'Action',
+      slotSat: 'Sat Review+New',
+      slotSun: 'Sun New+CS',
+      triggerPrefix: 'Trigger:',
+      openBtn: 'Open',
+      prevMonthAria: 'Previous month',
+      nextMonthAria: 'Next month',
+      startMonthBtn: 'Start month',
+      dayOff: 'Day off',
+      dueSuffix: (n) => `${n} due`,
+      markedOffDesc: 'Marked as day off (schedule shifted)',
+      weekSlotDesc: (w, slot) => `Week ${w} · ${slot}`,
+      outsideDesc: 'Outside scheduled course days',
+      unskipDay: 'Unskip day',
+      markDayOff: 'Mark day off',
+      studyNow: 'Study now',
+      shiftedHelp: 'All problems originally scheduled on this day moved forward to the next open day.',
+      outsideHelp: 'Select any scheduled date in the calendar to inspect problems or mark a busy workday off.',
+    },
+    reviews: {
+      title: 'Spaced Repetition Reviews',
+      subtitle: 'Clear Yellow (+3d) and Red (+3d & +7d) problems every Saturday without memorizing solutions.',
+      statDue: 'Due now',
+      statSat: 'Saturday queue',
+      statUpcoming: 'Upcoming',
+      statMastered: 'Mastered',
+      tabDue: (n) => `Due Now (${n})`,
+      tabSat: (n) => `Saturday Queue (${n})`,
+      tabUpcoming: (n) => `Upcoming (${n})`,
+      tabMastered: (n) => `Mastered (${n})`,
+      dueLabel: (d, days) => {
+        if (days === null) return `Due ${d}`;
+        if (days < 0) return `Due ${d} (${Math.abs(days)}d overdue)`;
+        if (days === 0) return `Due ${d} (today)`;
+        return `Due ${d} (in ${days}d)`;
+      },
+      reviewCount: (n) => `Reviews: ${n}`,
+      peekTrigger: 'Peek saved Pattern Trigger',
+      hideTriggerAria: 'Hide pattern trigger',
+      btnGreen: 'Green',
+      btnPlus3: '+3d',
+      btnRedo: 'Redo',
+      btnPractice: 'Practice',
+      emptyDueTitle: 'All caught up on due reviews',
+      emptyDueDesc: 'Any problem you rate Yellow (+3d) or Red (+3d & +7d) in the Today workbench will automatically appear here on its due date.',
+      emptySatTitle: 'Saturday queue is clear',
+      emptySatDesc: 'Problems scheduled for review between now and this coming Saturday are grouped here for your first 60-minute weekend block.',
+      emptyUpTitle: 'No upcoming reviews scheduled',
+      emptyUpDesc: 'Once you tag problems Yellow or Red, future +3d and +7d checkpoints will appear in chronological order.',
+      emptyMastTitle: 'No mastered problems yet',
+      emptyMastDesc: 'Rate a problem Green after solving it cleanly without peeking at the solution to archive it here.',
+    },
+    course: {
+      title: 'Course Map & Python Toolkit',
+      subtitle: 'Track mastery across all 12 weeks and refresh the exact Python built-ins needed for interviews.',
+      tabWeeks: '12-Week Curriculum',
+      tabPython: 'Day 0 Python Toolkit',
+      tried: (n) => `${n} tried`,
+      openBtn: 'Open',
+      bigOTitle: 'Input Size (n) → Expected Time Complexity',
+      colConstraint: 'Constraint',
+      colComplexity: 'Target Complexity',
+      colPatterns: 'Typical Interview Patterns',
+    },
+    resources: {
+      title: 'Docs, Blogs & Technical Sources',
+      subtitle: (n) => `${n} curated official Python docs, pattern deep dives, interactive visualizers, and Core CS guides.`,
+      searchPlaceholder: 'Search Python docs, blogs, graphs, SQL...',
+      searchAria: 'Search resources',
+      allTopics: 'All topics',
+      topicAria: 'Filter resources by topic',
+      savedBtn: (n) => `Saved (${n})`,
+      categoryLabels: {
+        All: 'All',
+        'Official Docs': 'Official Docs',
+        'Pattern Blog': 'Pattern Blog',
+        'Roadmap & Sheet': 'Roadmap & Sheet',
+        Visualizer: 'Visualizer',
+        'Core CS': 'Core CS',
+        'Interview Craft': 'Interview Craft',
+      },
+      emptyTitle: 'No resources match your filters',
+      emptyDesc: 'Try broadening your search, switching categories, or turning off the Saved filter.',
+      resetFilters: 'Reset filters',
+      openLink: 'Open link',
+      saveAria: (t) => `Save ${t}`,
+      unsaveAria: (t) => `Remove ${t} from saved`,
+    },
+    settings: {
+      title: 'Exports & Schedule Settings',
+      subtitle: 'Pick your start date, customize your 9–6 study windows, skip holidays, and export your full dated course listing.',
+      dateSectionTitle: 'Start Date & 9–6 Study Slots',
+      startDateLabel: 'Course Start Date (Day 1)',
+      projectedEnd: 'Projected finish date:',
+      courseDaysNote: '(84 course days)',
+      weekdayTimeLabel: 'Mon–Fri Start Time',
+      weekendTimeLabel: 'Sat–Sun Start Time',
+      skippedHeading: 'Skipped / Holiday Dates (auto-shifts schedule forward)',
+      customSkipAria: 'Add a custom date to skip',
+      skipDateBtn: 'Skip date',
+      noSkipped: 'No dates skipped yet — running 12 straight weeks.',
+      removeSkipAria: (d) => `Remove skipped date ${d}`,
+      exportSectionTitle: 'Export Date Listing & Backup',
+      exportDesc: (s) => `Every export uses your current Start Date (${s}), skipped holidays, and study times.`,
+      expMdTitle: 'Markdown (.md)',
+      expMdSub: '12-week checklist',
+      expIcsTitle: 'Calendar (.ics)',
+      expIcsSub: 'Google / Apple Calendar',
+      expCsvTitle: 'Spreadsheet (.csv)',
+      expCsvSub: 'Excel / Google Sheets',
+      expJsonTitle: 'Backup (.json)',
+      expJsonSub: 'Notes, ratings & settings',
+      restoreBtn: 'Restore from JSON',
+      previewMd: 'Preview .md listing',
+      hideMd: 'Hide .md preview',
+      dangerTitle: 'Reset local progress',
+      dangerDesc: 'Clears ratings, Pattern Triggers, notes, skipped dates, and timer logs from this browser. Export a JSON backup first.',
+      resetBtn: 'Reset progress',
+      dialogTitle: 'Reset all local progress?',
+      dialogDesc: 'This permanently clears all Green/Yellow/Red ratings, Pattern Triggers, notes, and skipped dates stored in this browser. This cannot be undone unless you downloaded a JSON backup.',
+      cancel: 'Cancel',
+      confirmReset: 'Yes, reset everything',
+    },
+    toasts: {
+      skippedToday: (iso) => `Skipped ${iso} — all remaining sessions shifted +1 day.`,
+      alreadySkipped: (iso) => `${iso} is already marked as skipped.`,
+      ratedGreen: 'Marked Green — cleared from review queue.',
+      ratedYellow: 'Marked Yellow — queued for review in +3 days.',
+      ratedRed: 'Marked Red — queued for redo in +3 days & +7 days.',
+      reviewUpdated: (l) => `Updated review status to ${l.toUpperCase()}.`,
+      restoredDate: (iso) => `Restored ${iso} — schedule recalculated.`,
+      markedOffDate: (iso) => `Marked ${iso} off — remaining sessions shifted forward.`,
+      startChanged: (iso) => `Schedule recalculated starting ${iso}.`,
+      presetApplied: (l) => `Applied ${l}.`,
+      presetRemoved: (l) => `Removed ${l}.`,
+      customSkipped: (iso) => `Skipped ${iso} and shifted schedule forward.`,
+      expMd: 'Downloaded dated Markdown schedule (.md).',
+      expIcs: 'Downloaded iCalendar (.ics) with 84 study sessions.',
+      expCsv: 'Downloaded spreadsheet export (.csv).',
+      expJson: 'Downloaded full JSON progress backup.',
+      restoredBackup: 'Progress backup restored cleanly.',
+      restoredBackupFile: (name) => `Restored backup from "${name}".`,
+      resetDone: 'Local progress reset to defaults.',
+    },
+  },
+};
+
+export function getCopy(lang: Language): UICopy {
+  return UI_COPY[lang] ?? UI_COPY.vi;
+}

@@ -1,0 +1,21 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+
+# Local environment & logs
+*.local
+.env
+.env.*
+*.log
+npm-debug.log*
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Impeccable runtime scratch dirs (keep PRODUCT.md, DESIGN.md, design.json, surfaces/)
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/config.local.json

@@ -1,0 +1,119 @@
+/* Layer 2: Semantic Tokens (Purpose-Based Aliases for Light & Dark Modes) */
+
+/* Light Theme (Warm Alabaster + Deep Ink-Navy Rail) */
+:root {
+  --background: var(--p-alabaster-50);
+  --foreground: var(--p-ink-950);
+
+  --rail: var(--p-ink-900);
+  --rail-foreground: var(--p-obsidian-50);
+  --rail-muted: var(--p-obsidian-300);
+  --rail-hover: var(--p-ink-850);
+  --rail-active: var(--p-ink-750);
+  --rail-border: var(--p-ink-750);
+
+  --surface: var(--p-pure-white);
+  --surface-elevated: var(--p-alabaster-100);
+  --surface-foreground: var(--p-ink-950);
+
+  --primary: var(--p-cobalt-600);
+  --primary-hover: var(--p-cobalt-700);
+  --primary-soft: var(--p-cobalt-soft-light);
+  --primary-foreground: var(--p-pure-white);
+
+  --secondary: var(--p-alabaster-100);
+  --secondary-hover: var(--p-alabaster-200);
+  --secondary-foreground: var(--p-ink-950);
+
+  --muted: var(--p-alabaster-100);
+  --muted-foreground: var(--p-light-muted-fg);
+
+  --accent: var(--p-alabaster-100);
+  --accent-foreground: var(--p-ink-950);
+
+  --destructive: var(--p-crimson-600);
+  --destructive-soft: var(--p-crimson-soft-light);
+  --destructive-foreground: var(--p-pure-white);
+
+  --status-green: var(--p-emerald-600);
+  --status-green-soft: var(--p-emerald-soft-light);
+  --status-green-text: var(--p-emerald-600);
+
+  --status-yellow: var(--p-amber-500);
+  --status-yellow-soft: var(--p-amber-soft-light);
+  --status-yellow-text: var(--p-amber-600);
+
+  --status-red: var(--p-crimson-500);
+  --status-red-soft: var(--p-crimson-soft-light);
+  --status-red-text: var(--p-crimson-600);
+
+  --status-skipped: var(--p-obsidian-400);
+
+  --border: var(--p-light-border);
+  --border-strong: var(--p-light-border-strong);
+  --input: var(--p-light-border-strong);
+  --ring: var(--p-cobalt-600);
+
+  --shadow-sm: 0 1px 2px hsl(222 36% 12% / 0.05);
+  --shadow-md: 0 4px 12px hsl(222 36% 12% / 0.08);
+  --shadow-lg: 0 12px 28px hsl(222 36% 12% / 0.14);
+}
+
+/* Dark Theme (Default — Obsidian-Slate Shell for Dim Evening Study) */
+.dark {
+  --background: var(--p-obsidian-950);
+  --foreground: var(--p-obsidian-50);
+
+  --rail: var(--p-obsidian-925);
+  --rail-foreground: var(--p-obsidian-50);
+  --rail-muted: var(--p-obsidian-400);
+  --rail-hover: var(--p-obsidian-850);
+  --rail-active: var(--p-obsidian-800);
+  --rail-border: var(--p-obsidian-800);
+
+  --surface: var(--p-obsidian-900);
+  --surface-elevated: var(--p-obsidian-850);
+  --surface-foreground: var(--p-obsidian-50);
+
+  --primary: var(--p-cobalt-400);
+  --primary-hover: var(--p-cobalt-300);
+  --primary-soft: var(--p-cobalt-soft-dark);
+  --primary-foreground: var(--p-obsidian-950);
+
+  --secondary: var(--p-obsidian-850);
+  --secondary-hover: var(--p-obsidian-800);
+  --secondary-foreground: var(--p-obsidian-50);
+
+  --muted: var(--p-obsidian-850);
+  --muted-foreground: var(--p-obsidian-400);
+
+  --accent: var(--p-obsidian-850);
+  --accent-foreground: var(--p-obsidian-50);
+
+  --destructive: var(--p-crimson-500);
+  --destructive-soft: var(--p-crimson-soft-dark);
+  --destructive-foreground: var(--p-obsidian-50);
+
+  --status-green: var(--p-emerald-400);
+  --status-green-soft: var(--p-emerald-soft-dark);
+  --status-green-text: var(--p-emerald-text-dark);
+
+  --status-yellow: var(--p-amber-400);
+  --status-yellow-soft: var(--p-amber-soft-dark);
+  --status-yellow-text: var(--p-amber-text-dark);
+
+  --status-red: var(--p-crimson-400);
+  --status-red-soft: var(--p-crimson-soft-dark);
+  --status-red-text: var(--p-crimson-text-dark);
+
+  --status-skipped: var(--p-obsidian-600);
+
+  --border: var(--p-obsidian-800);
+  --border-strong: var(--p-obsidian-700);
+  --input: var(--p-obsidian-700);
+  --ring: var(--p-cobalt-400);
+
+  --shadow-sm: 0 1px 2px hsl(220 40% 2% / 0.35);
+  --shadow-md: 0 6px 16px hsl(220 40% 2% / 0.45);
+  --shadow-lg: 0 14px 32px hsl(220 40% 2% / 0.6);
+}

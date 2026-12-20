@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import {
+  exportToCSV,
+  exportToICS,
+  exportToJSON,
+  exportToMarkdown,
+  parseImportedJSON,
+} from '@/lib/exporters';
+import { generateSchedule } from '@/lib/scheduler';
+import { createDefaultState } from '@/hooks/useCourseStore';
+
+describe('exporters', () => {
+  const settings = {
+    startDate: '2026-12-21',
+    theme: 'dark' as const,
+    lang: 'en' as const,
+    weekdayTime: '20:00',
+    weekdayDurationMin: 60,
+    weekendTime: '09:00',
+    weekendDurationMin: 150,
+    skippedDates: [] as string[],
+  };
+  const schedule = generateSchedule(settings.startDate, settings.skippedDates);
+
+  it('generates Markdown covering all 12 weeks and exact start/end dates (EN + VI)', () => {
+    const mdEn = exportToMarkdown(schedule, {}, settings);
+    expect(mdEn).toContain('# Cadence DSA');
+    expect(mdEn).toContain('2026-12-21');
+    expect(mdEn).toContain('2027-03-14');
+    for (let w = 1; w <= 12; w++) {
+      expect(mdEn).toContain(`## Week ${w}:`);
+    }
+
+    const viSchedule = generateSchedule(settings.startDate, settings.skippedDates, 84, 'vi');
+    const mdVi = exportToMarkdown(viSchedule, {}, { ...settings, lang: 'vi' });
+    expect(mdVi).toContain('Lộ trình 12 Tuần');
+    expect(mdVi).toContain('## Tuần 1:');
+    expect(mdVi).toContain('| T2 |');
+  });
+
+  it('generates valid RFC 5545 .ics calendar events with configured times', () => {
+    const ics = exportToICS(schedule, settings);
+    expect(ics.startsWith('BEGIN:VCALENDAR')).toBe(true);
+    expect(ics).toContain('END:VCALENDAR');
+    expect(ics).toContain('DTSTART:20261221T200000');
+    expect(ics).toContain('DTEND:20261221T210000');
+    expect(ics).toContain('DTSTART:20261226T090000');
+    expect(ics).toContain('DTEND:20261226T113000');
+    const eventCount = (ics.match(/BEGIN:VEVENT/g) ?? []).length;
+    expect(eventCount).toBe(84);
+  });
+
+  it('generates properly escaped CSV with header + 96 rows', () => {
+    const csv = exportToCSV(schedule, {
+      'w1-two-sum': {
+        rating: 'yellow',
+        completedDate: '2026-12-23',
+        lastReviewedDate: '2026-12-23',
+        nextReviewDate: '2026-12-26',
+        reviewStep: 1,
+        remainingIntervals: [3],
+        reviewCount: 1,
+        patternTrigger: 'Need pair sum, use "hash map"',
+        notes: '',
+        checkedEdgeCases: [],
+        secondsLogged: 900,
+      },
+    });
+    const lines = csv.split('\n');
+    expect(lines.length).toBe(97); // header + 96 problems
+    expect(csv).toContain('"Need pair sum, use ""hash map"""');
+  });
+
+  it('round-trips JSON backup and rejects malformed JSON cleanly', () => {
+    const state = createDefaultState();
+    state.settings.startDate = '2027-01-04';
+    const raw = exportToJSON(state);
+    const ok = parseImportedJSON(raw);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.state.settings.startDate).toBe('2027-01-04');
+    }
+
+    const bad = parseImportedJSON('{broken json');
+    expect(bad.ok).toBe(false);
+    const missing = parseImportedJSON(JSON.stringify({ hello: 'world' }));
+    expect(missing.ok).toBe(false);
+  });
+});
