@@ -1,4 +1,4 @@
-import { Difficulty, Language, ResourceCategory } from '@/data/types';
+import { DesignExerciseType, Difficulty, Language, ResourceCategory, TrackId } from '@/data/types';
 
 export interface UICopy {
   nav: {
@@ -804,6 +804,7 @@ export const UI_COPY: Record<Language, UICopy> = {
         All: 'Tất cả',
         'Official Docs': 'Docs chính thức',
         'Pattern Blog': 'Blog Pattern',
+        'Engineering Blog': 'Blog Kỹ thuật',
         'Roadmap & Sheet': 'Lộ trình & Sheet',
         Visualizer: 'Trực quan hóa',
         'Core CS': 'Core CS',
@@ -1259,6 +1260,7 @@ export const UI_COPY: Record<Language, UICopy> = {
         All: 'All',
         'Official Docs': 'Official Docs',
         'Pattern Blog': 'Pattern Blog',
+        'Engineering Blog': 'Engineering Blog',
         'Roadmap & Sheet': 'Roadmap & Sheet',
         Visualizer: 'Visualizer',
         'Core CS': 'Core CS',
@@ -1352,4 +1354,352 @@ export const UI_COPY: Record<Language, UICopy> = {
 
 export function getCopy(lang: Language): UICopy {
   return UI_COPY[lang] ?? UI_COPY.vi;
+}
+
+export interface TrackCopy {
+  brand: string;
+  trackLabel: string;
+  shortLabel: string;
+  switcherAriaLabel: string;
+  capsuleLabel: string;
+  practiceLabel: string;
+  toolkitTabTitle: string;
+  toolkitDocAriaSuffix: string;
+  quickTableTitle: string;
+  quickTableColConstraint: string;
+  quickTableColComplexity: string;
+  quickTableColPatterns: string;
+  theoryNavPatterns: string;
+  theorySignalsTitle: string;
+  theoryColSignal: string;
+  theoryColPattern: string;
+  theoryColComplexity: string;
+  theoryTemplateTitle: string;
+  theoryDryRunTitle: string;
+  theoryDryRunInput: string;
+  theoryDryRunOutput: string;
+  theoryColOperation: string;
+  theoryColAverage: string;
+  theoryColWorst: string;
+  theoryColNote: string;
+  theoryQuizTitle: string;
+  theoryQuizSubtitle: string;
+  theoryProceedCta: (n: number) => string;
+  theoryProceedCtaWeek: (w: number) => string;
+  theoryResourcesSubtitle: string;
+  timerDescPractice: string;
+  timerDescMock: string;
+  timerReachedBanner: (m: number) => string;
+  dashboardNextTheoryDesc: string;
+  dashboardNextPracticeDesc: string;
+  dashboardNextDoneDesc: (total: number) => string;
+  dashboardRadarTitle: string;
+  dashboardActivityAxisUnit: string;
+  weekProgress: (done: number, total: number) => string;
+  diagramAria: string;
+  courseSubtitle: string;
+  resourcesSubtitle: (n: number) => string;
+  resourcesSearchPlaceholder: string;
+  scheduleSearchPlaceholder: string;
+  scheduleColProblem: string;
+  scheduleColPattern: string;
+  scheduleSlotSun: string;
+  reviewsSubtitle: string;
+  reviewsEmptyDueDesc: string;
+  reviewsEmptySatDesc: string;
+  reviewsEmptyUpDesc: string;
+  reviewsEmptyMastDesc: string;
+  settingsSubtitle: string;
+  settingsExpMdSub: string;
+  settingsExpIcsSub: string;
+  settingsExportDesc: (start: string) => string;
+  toastsTheoryMarkedDone: (w: number) => string;
+  toastsExpIcs: string;
+  exportPrefix: string;
+  switchedToToast: string;
+  loadingTrack: string;
+  importMismatchError: string;
+  exerciseTypeLabels: Record<DesignExerciseType, string>;
+  openReferenceLabel: string;
+  authTitle: string;
+}
+
+const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
+  dsa: {
+    vi: {
+      brand: 'Cadence DSA',
+      trackLabel: 'DSA',
+      shortLabel: 'DSA',
+      switcherAriaLabel: 'Chuyển đổi lộ trình học',
+      capsuleLabel: 'Core CS',
+      practiceLabel: 'LeetCode',
+      toolkitTabTitle: 'Python & Big-O',
+      toolkitDocAriaSuffix: 'Docs Python',
+      quickTableTitle: 'Kích thước input (n) → Độ phức tạp mong đợi',
+      quickTableColConstraint: 'Giới hạn n',
+      quickTableColComplexity: 'Độ phức tạp mục tiêu',
+      quickTableColPatterns: 'Pattern phỏng vấn thường gặp',
+      theoryNavPatterns: 'Pattern & Code',
+      theorySignalsTitle: 'Nhận diện tín hiệu đề bài → Chọn Pattern',
+      theoryColSignal: 'Tín hiệu trong đề',
+      theoryColPattern: 'Pattern & Công cụ',
+      theoryColComplexity: 'Time / Space',
+      theoryTemplateTitle: 'Khung code Python chuẩn',
+      theoryDryRunTitle: 'Chạy tay từng bước (Dry-Run)',
+      theoryDryRunInput: 'Đầu vào:',
+      theoryDryRunOutput: 'Kết quả:',
+      theoryColOperation: 'Thao tác',
+      theoryColAverage: 'Trung bình',
+      theoryColWorst: 'Xấu nhất',
+      theoryColNote: 'Lưu ý',
+      theoryQuizTitle: 'Tự kiểm tra nhanh trước khi vào LeetCode',
+      theoryQuizSubtitle: 'Tự trả lời trong đầu rồi mới mở đáp án — nắm chắc phần này là bạn đã sẵn sàng code!',
+      theoryProceedCta: (n) => `Đã hiểu lý thuyết → Vào Thực hành LeetCode (${n} bài)`,
+      theoryProceedCtaWeek: (w) => `Vào Thực hành LeetCode Tuần ${w}`,
+      theoryResourcesSubtitle: 'Đọc thêm hoặc mở công cụ mô phỏng trực quan nếu bạn muốn đào sâu trước khi thực hành.',
+      timerDescPractice: 'Tự nghĩ trong 20 phút. Nếu kẹt, mở gợi ý để hiểu pattern thay vì ngồi nhìn màn hình.',
+      timerDescMock: 'Mô phỏng phỏng vấn: hỏi rõ điều kiện, brute force, tối ưu, code và chạy tay edge cases.',
+      timerReachedBanner: (m) => `Đã đủ ${m} phút — mở Gợi ý #1 & ghi lại dấu hiệu pattern.`,
+      dashboardNextTheoryDesc: 'Xem sơ đồ trực quan, trích dẫn blog và tự kiểm tra nhanh trước khi vào LeetCode.',
+      dashboardNextPracticeDesc: 'Bật đồng hồ quy tắc 20 phút, nói to từng bước và ghi 1 dòng dấu hiệu pattern.',
+      dashboardNextDoneDesc: (total) => `Bạn đã phủ xanh toàn bộ ${total} bài. Duy trì ôn tập bài Đỏ/Vàng và luyện nói mock 35 phút.`,
+      dashboardRadarTitle: 'Biểu đồ Năng lực 8 Nhóm DSA',
+      dashboardActivityAxisUnit: 'bài',
+      weekProgress: (done, total) => `${done}/${total} bài`,
+      diagramAria: 'Mindmap phụ thuộc 12 tuần Cadence DSA',
+      courseSubtitle: 'Nhìn toàn cảnh phụ thuộc 12 tuần, nắm chắc trực giác từng chủ đề trước khi luyện LeetCode.',
+      resourcesSubtitle: (n) => `${n} tài liệu Python chính thức, blog phân tích pattern, trình trực quan và nguồn Core CS.`,
+      resourcesSearchPlaceholder: 'Tìm docs Python, blog, đồ thị, SQL...',
+      scheduleSearchPlaceholder: 'Tìm tên bài, ngày, pattern hoặc dấu hiệu...',
+      scheduleColProblem: 'Bài toán',
+      scheduleColPattern: 'Pattern',
+      scheduleSlotSun: 'CN Mới + CS',
+      reviewsSubtitle: 'Dọn dẹp hàng đợi Vàng (+3 ngày) và Đỏ (+3 & +7 ngày) mỗi sáng Thứ 7 để nhớ pattern bền lâu.',
+      reviewsEmptyDueDesc: 'Mọi bài bạn chấm Vàng (+3 ngày) hoặc Đỏ (+3 & +7 ngày) sẽ tự hiện ở đây khi đến hạn.',
+      reviewsEmptySatDesc: 'Các bài đến hạn từ hôm nay đến Thứ 7 tới sẽ được gom vào đây cho khung 60 phút cuối tuần.',
+      reviewsEmptyUpDesc: 'Sau khi bạn đánh giá bài Vàng hoặc Đỏ, các mốc +3 ngày / +7 ngày sẽ xếp theo thứ tự thời gian.',
+      reviewsEmptyMastDesc: 'Chấm Xanh sau khi tự giải trôi chảy không nhìn lời giải để lưu vào kho này.',
+      settingsSubtitle: 'Chọn ngày bắt đầu, chỉnh khung giờ 9–6, đánh dấu ngày nghỉ lễ và xuất toàn bộ lịch theo ngày.',
+      settingsExpMdSub: 'Checklist 12 tuần',
+      settingsExpIcsSub: 'Google / Apple Calendar',
+      settingsExportDesc: (s) => `Mọi file xuất đều cập nhật theo ngày bắt đầu (${s}), ngày nghỉ và khung giờ của bạn.`,
+      toastsTheoryMarkedDone: (w) => `Đã hoàn thành Lý thuyết Tuần ${w} — chuyển sang Thực hành LeetCode.`,
+      toastsExpIcs: 'Đã tải xuống file lịch iCalendar (.ics) gồm 84 buổi.',
+      exportPrefix: 'cadence-dsa',
+      switchedToToast: 'Đã chuyển sang lộ trình DSA.',
+      loadingTrack: 'Đang tải lộ trình DSA...',
+      importMismatchError: 'File sao lưu này không thuộc lộ trình DSA. Vui lòng chuyển sang đúng lộ trình trước khi khôi phục.',
+      exerciseTypeLabels: { drill: 'Drill', design: 'Thiết kế', mock: 'Mock' },
+      openReferenceLabel: 'Mở LeetCode',
+      authTitle: 'Mở khóa Cadence DSA',
+    },
+    en: {
+      brand: 'Cadence DSA',
+      trackLabel: 'DSA',
+      shortLabel: 'DSA',
+      switcherAriaLabel: 'Switch study track',
+      capsuleLabel: 'Core CS',
+      practiceLabel: 'LeetCode',
+      toolkitTabTitle: 'Python & Big-O',
+      toolkitDocAriaSuffix: 'Python docs',
+      quickTableTitle: 'Input Size (n) → Expected Time Complexity',
+      quickTableColConstraint: 'Constraint',
+      quickTableColComplexity: 'Target Complexity',
+      quickTableColPatterns: 'Typical Interview Patterns',
+      theoryNavPatterns: 'Patterns & Code',
+      theorySignalsTitle: 'Problem Signals → Pattern Decision Table',
+      theoryColSignal: 'Prompt Signal',
+      theoryColPattern: 'Pattern & Tool',
+      theoryColComplexity: 'Time / Space',
+      theoryTemplateTitle: 'Canonical Python Template',
+      theoryDryRunTitle: 'Step-by-Step Dry-Run',
+      theoryDryRunInput: 'Input:',
+      theoryDryRunOutput: 'Output:',
+      theoryColOperation: 'Operation',
+      theoryColAverage: 'Average',
+      theoryColWorst: 'Worst',
+      theoryColNote: 'Notes',
+      theoryQuizTitle: 'Quick Comprehension Check Before LeetCode',
+      theoryQuizSubtitle: 'Answer mentally before revealing — once these click, you are ready to code!',
+      theoryProceedCta: (n) => `Got the theory → Start LeetCode Practice (${n} ${n === 1 ? 'problem' : 'problems'})`,
+      theoryProceedCtaWeek: (w) => `Start Week ${w} LeetCode Practice`,
+      theoryResourcesSubtitle: 'Curated reads and interactive visualizers to cement intuition before LeetCode.',
+      timerDescPractice: 'Struggle on your own for 20 min. If stuck, open the hint and study the pattern instead of staring.',
+      timerDescMock: 'Blind interview simulation: clarify constraints, brute force, optimize, code, and dry-run aloud.',
+      timerReachedBanner: (m) => `${m}m reached — reveal Hint #1 & learn the trigger.`,
+      dashboardNextTheoryDesc: 'Study the visual schematic, blog quotes, and self-check before LeetCode.',
+      dashboardNextPracticeDesc: 'Run the 20-minute timer, talk aloud, and log a 1-line Pattern Trigger.',
+      dashboardNextDoneDesc: (total) => `You cleared all ${total} problems. Stay sharp with timed 35-minute mocks.`,
+      dashboardRadarTitle: '8-Domain DSA Skill Radar',
+      dashboardActivityAxisUnit: 'probs',
+      weekProgress: (done, total) => `${done}/${total} solved`,
+      diagramAria: 'Cadence DSA 12-week dependency mindmap',
+      courseSubtitle: 'See the full 12-week dependency graph and build visual intuition before jumping into LeetCode.',
+      resourcesSubtitle: (n) => `${n} curated official Python docs, pattern deep dives, interactive visualizers, and Core CS guides.`,
+      resourcesSearchPlaceholder: 'Search Python docs, blogs, graphs, SQL...',
+      scheduleSearchPlaceholder: 'Search problem, date, pattern, or trigger...',
+      scheduleColProblem: 'Problem',
+      scheduleColPattern: 'Pattern',
+      scheduleSlotSun: 'Sun New+CS',
+      reviewsSubtitle: 'Clear Yellow (+3d) and Red (+3d & +7d) problems every Saturday without memorizing solutions.',
+      reviewsEmptyDueDesc: 'Any problem you rate Yellow (+3d) or Red (+3d & +7d) in the Today workbench will automatically appear here on its due date.',
+      reviewsEmptySatDesc: 'Problems scheduled for review between now and this coming Saturday are grouped here for your first 60-minute weekend block.',
+      reviewsEmptyUpDesc: 'Once you tag problems Yellow or Red, future +3d and +7d checkpoints will appear in chronological order.',
+      reviewsEmptyMastDesc: 'Rate a problem Green after solving it cleanly without peeking at the solution to archive it here.',
+      settingsSubtitle: 'Pick your start date, customize your 9–6 study windows, skip holidays, and export your full dated course listing.',
+      settingsExpMdSub: '12-week checklist',
+      settingsExpIcsSub: 'Google / Apple Calendar',
+      settingsExportDesc: (s) => `Every export uses your current Start Date (${s}), skipped holidays, and study times.`,
+      toastsTheoryMarkedDone: (w) => `Week ${w} theory marked complete — switching to LeetCode practice.`,
+      toastsExpIcs: 'Downloaded iCalendar (.ics) with 84 study sessions.',
+      exportPrefix: 'cadence-dsa',
+      switchedToToast: 'Switched to DSA track.',
+      loadingTrack: 'Loading DSA track...',
+      importMismatchError: 'This backup belongs to a different track. Switch tracks before restoring.',
+      exerciseTypeLabels: { drill: 'Drill', design: 'Design', mock: 'Mock' },
+      openReferenceLabel: 'Open LeetCode',
+      authTitle: 'Unlock Cadence DSA',
+    },
+  },
+  sysdesign: {
+    vi: {
+      brand: 'Cadence System Design',
+      trackLabel: 'System Design',
+      shortLabel: 'SysDesign',
+      switcherAriaLabel: 'Chuyển đổi lộ trình học',
+      capsuleLabel: 'Tình huống thực tế',
+      practiceLabel: 'Thiết kế Hệ thống',
+      toolkitTabTitle: 'Khối xây dựng & Số liệu',
+      toolkitDocAriaSuffix: 'Tài liệu gốc',
+      quickTableTitle: 'Số liệu độ trễ & Ước lượng tải (Back-of-the-Envelope)',
+      quickTableColConstraint: 'Chỉ số / Quy mô',
+      quickTableColComplexity: 'Giá trị tham khảo',
+      quickTableColPatterns: 'Quy tắc tính nhanh / Hàm ý',
+      theoryNavPatterns: 'Thiết kế & Khung',
+      theorySignalsTitle: 'Tín hiệu yêu cầu → Bảng quyết định thiết kế',
+      theoryColSignal: 'Tín hiệu yêu cầu',
+      theoryColPattern: 'Lựa chọn thiết kế',
+      theoryColComplexity: 'Đánh đổi / Chi phí',
+      theoryTemplateTitle: 'Khung kiến trúc chuẩn',
+      theoryDryRunTitle: 'Luồng xử lý request',
+      theoryDryRunInput: 'Yêu cầu:',
+      theoryDryRunOutput: 'Kết quả:',
+      theoryColOperation: 'Phương án',
+      theoryColAverage: 'Ưu điểm',
+      theoryColWorst: 'Hạn chế',
+      theoryColNote: 'Dùng khi',
+      theoryQuizTitle: 'Tự kiểm tra nhanh trước khi thiết kế',
+      theoryQuizSubtitle: 'Tự phân tích trade-off trước khi mở đáp án — nắm chắc phần này để tự tin vẽ kiến trúc!',
+      theoryProceedCta: (n) => `Đã hiểu lý thuyết → Vào Thực hành Thiết kế (${n} bài)`,
+      theoryProceedCtaWeek: (w) => `Vào Thực hành Thiết kế Tuần ${w}`,
+      theoryResourcesSubtitle: 'Đọc thêm tài liệu gốc & bài viết kỹ thuật từ các hệ thống quy mô lớn.',
+      timerDescPractice: 'Tự thiết kế trong 30 phút: làm rõ yêu cầu, ước lượng tải, API, sơ đồ HLD rồi mới mở gợi ý.',
+      timerDescMock: 'Mock phỏng vấn 45 phút: Req 5 · Entities 2 · API 5 · HLD 15 · Deep Dives 15.',
+      timerReachedBanner: (m) => `Đã đủ ${m} phút — mở Gợi ý #1 & ghi lại trade-off chính.`,
+      dashboardNextTheoryDesc: 'Xem sơ đồ kiến trúc, trích dẫn blog kỹ thuật và tự kiểm tra trước khi thực hành thiết kế.',
+      dashboardNextPracticeDesc: 'Bật đồng hồ 30 phút, vẽ luồng đọc/ghi và ghi lại 1 dòng pattern thiết kế chính.',
+      dashboardNextDoneDesc: (total) => `Bạn đã phủ xanh toàn bộ ${total} bài thiết kế. Duy trì phản xạ bằng mock 45 phút bấm giờ.`,
+      dashboardRadarTitle: 'Biểu đồ Năng lực 8 Nhóm System Design',
+      dashboardActivityAxisUnit: 'bài',
+      weekProgress: (done, total) => `${done}/${total} thiết kế`,
+      diagramAria: 'Mindmap phụ thuộc 12 tuần Cadence System Design',
+      courseSubtitle: 'Nhìn toàn cảnh phụ thuộc 12 tuần và xây dựng trực giác kiến trúc trước khi vào bài tập thiết kế.',
+      resourcesSubtitle: (n) => `${n} tài liệu chính thức, bài viết engineering blog, paper kinh điển và case study hệ thống lớn.`,
+      resourcesSearchPlaceholder: 'Tìm Kafka, Redis, Dynamo, CDN, sharding...',
+      scheduleSearchPlaceholder: 'Tìm bài thiết kế, ngày, pattern hoặc dấu hiệu...',
+      scheduleColProblem: 'Bài thiết kế',
+      scheduleColPattern: 'Pattern kiến trúc',
+      scheduleSlotSun: 'CN Thiết kế + CS',
+      reviewsSubtitle: 'Ôn lại các bài thiết kế Vàng (+3 ngày) và Đỏ (+3 & +7 ngày) mỗi Thứ 7 để vững phản xạ trade-off.',
+      reviewsEmptyDueDesc: 'Mọi bài thiết kế bạn chấm Vàng (+3 ngày) hoặc Đỏ (+3 & +7 ngày) sẽ tự hiện ở đây khi đến hạn.',
+      reviewsEmptySatDesc: 'Các bài đến hạn từ hôm nay đến Thứ 7 tới sẽ được gom vào đây cho phiên ôn tập cuối tuần.',
+      reviewsEmptyUpDesc: 'Sau khi chấm Vàng hoặc Đỏ, các mốc +3 ngày / +7 ngày sẽ xếp theo thứ tự thời gian.',
+      reviewsEmptyMastDesc: 'Chấm Xanh sau khi tự trình bày mạch lạc cả yêu cầu, HLD và deep dives.',
+      settingsSubtitle: 'Chọn ngày bắt đầu, chỉnh khung giờ 9–6, đánh dấu ngày nghỉ lễ và xuất lịch System Design theo ngày.',
+      settingsExpMdSub: 'Checklist 12 tuần SD',
+      settingsExpIcsSub: 'Google / Apple Calendar (SD)',
+      settingsExportDesc: (s) => `Mọi file xuất System Design đều cập nhật theo ngày bắt đầu (${s}), ngày nghỉ và khung giờ.`,
+      toastsTheoryMarkedDone: (w) => `Đã hoàn thành Lý thuyết Tuần ${w} — chuyển sang Thực hành Thiết kế.`,
+      toastsExpIcs: 'Đã tải xuống file lịch System Design (.ics) gồm 84 buổi.',
+      exportPrefix: 'cadence-sysdesign',
+      switchedToToast: 'Đã chuyển sang lộ trình System Design.',
+      loadingTrack: 'Đang tải lộ trình System Design...',
+      importMismatchError: 'File sao lưu này không thuộc lộ trình System Design. Vui lòng chuyển sang đúng lộ trình trước khi khôi phục.',
+      exerciseTypeLabels: { drill: 'Drill', design: 'Thiết kế', mock: 'Mock' },
+      openReferenceLabel: 'Mở tham khảo',
+      authTitle: 'Mở khóa Cadence System Design',
+    },
+    en: {
+      brand: 'Cadence System Design',
+      trackLabel: 'System Design',
+      shortLabel: 'SysDesign',
+      switcherAriaLabel: 'Switch study track',
+      capsuleLabel: 'Case Study',
+      practiceLabel: 'System Design',
+      toolkitTabTitle: 'Building Blocks & Numbers',
+      toolkitDocAriaSuffix: 'Official docs',
+      quickTableTitle: 'Latency & Back-of-the-Envelope Numbers',
+      quickTableColConstraint: 'Metric / Scale',
+      quickTableColComplexity: 'Typical Value',
+      quickTableColPatterns: 'Rule of Thumb / Implication',
+      theoryNavPatterns: 'Decisions & Skeleton',
+      theorySignalsTitle: 'Requirement Signals → Design Decision Table',
+      theoryColSignal: 'Requirement Signal',
+      theoryColPattern: 'Design Choice',
+      theoryColComplexity: 'Trade-off / Cost',
+      theoryTemplateTitle: 'Architecture Skeleton',
+      theoryDryRunTitle: 'Request Walkthrough',
+      theoryDryRunInput: 'Request:',
+      theoryDryRunOutput: 'Result:',
+      theoryColOperation: 'Option',
+      theoryColAverage: 'Strength',
+      theoryColWorst: 'Trade-off',
+      theoryColNote: 'Best When',
+      theoryQuizTitle: 'Quick Check Before Designing',
+      theoryQuizSubtitle: 'Reason through the trade-offs mentally before revealing — once these click, start sketching!',
+      theoryProceedCta: (n) => `Got the theory → Start Design Practice (${n} ${n === 1 ? 'exercise' : 'exercises'})`,
+      theoryProceedCtaWeek: (w) => `Start Week ${w} Design Practice`,
+      theoryResourcesSubtitle: 'Curated official docs, engineering blogs, and classic papers to deepen architectural intuition.',
+      timerDescPractice: 'Design independently for 30 min: clarify requirements, estimate load, sketch API & HLD before opening hints.',
+      timerDescMock: '45-min timed mock: Req 5 · Entities 2 · API 5 · HLD 15 · Deep Dives 15.',
+      timerReachedBanner: (m) => `${m}m reached — reveal Hint #1 & capture the key trade-off.`,
+      dashboardNextTheoryDesc: 'Study the architecture diagram, engineering quotes, and self-check before designing.',
+      dashboardNextPracticeDesc: 'Run the 30-minute timer, walk through read/write paths, and log a 1-line design pattern.',
+      dashboardNextDoneDesc: (total) => `You cleared all ${total} design exercises. Stay sharp with timed 45-minute mocks.`,
+      dashboardRadarTitle: '8-Domain System Design Skill Radar',
+      dashboardActivityAxisUnit: 'designs',
+      weekProgress: (done, total) => `${done}/${total} done`,
+      diagramAria: 'Cadence System Design 12-week dependency mindmap',
+      courseSubtitle: 'See the full 12-week dependency graph and build architecture intuition before tackling design prompts.',
+      resourcesSubtitle: (n) => `${n} curated official docs, engineering blogs, foundational papers, and real-world case studies.`,
+      resourcesSearchPlaceholder: 'Search Kafka, Redis, Dynamo, CDN, sharding...',
+      scheduleSearchPlaceholder: 'Search design, date, pattern, or trigger...',
+      scheduleColProblem: 'Exercise',
+      scheduleColPattern: 'Design Pattern',
+      scheduleSlotSun: 'Sun Design+CS',
+      reviewsSubtitle: 'Clear Yellow (+3d) and Red (+3d & +7d) design prompts every Saturday to sharpen trade-off recall.',
+      reviewsEmptyDueDesc: 'Any exercise you rate Yellow (+3d) or Red (+3d & +7d) in Today will automatically appear here on its due date.',
+      reviewsEmptySatDesc: 'Exercises due between now and this coming Saturday are grouped here for your weekend review block.',
+      reviewsEmptyUpDesc: 'Once you tag exercises Yellow or Red, future +3d and +7d checkpoints appear chronologically.',
+      reviewsEmptyMastDesc: 'Rate an exercise Green after walking through requirements, HLD, and deep dives cleanly.',
+      settingsSubtitle: 'Pick your start date, customize your 9–6 study windows, skip holidays, and export your dated System Design plan.',
+      settingsExpMdSub: '12-week SD checklist',
+      settingsExpIcsSub: 'Google / Apple Calendar (SD)',
+      settingsExportDesc: (s) => `Every System Design export uses your Start Date (${s}), skipped holidays, and study times.`,
+      toastsTheoryMarkedDone: (w) => `Week ${w} theory marked complete — switching to Design practice.`,
+      toastsExpIcs: 'Downloaded System Design iCalendar (.ics) with 84 study sessions.',
+      exportPrefix: 'cadence-sysdesign',
+      switchedToToast: 'Switched to System Design track.',
+      loadingTrack: 'Loading System Design track...',
+      importMismatchError: 'This backup belongs to a different track. Switch tracks before restoring.',
+      exerciseTypeLabels: { drill: 'Drill', design: 'Design', mock: 'Mock' },
+      openReferenceLabel: 'Open reference',
+      authTitle: 'Unlock Cadence System Design',
+    },
+  },
+};
+
+export function getTrackCopy(trackId: TrackId, lang: Language): TrackCopy {
+  const byTrack = TRACK_COPY[trackId] ?? TRACK_COPY.dsa;
+  return byTrack[lang] ?? byTrack.vi;
 }

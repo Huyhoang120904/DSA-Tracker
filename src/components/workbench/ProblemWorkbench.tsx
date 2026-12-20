@@ -16,10 +16,9 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Language, MasteryRating, Problem, ProblemProgress, TechResource } from '@/data/types';
-import { TECH_RESOURCES } from '@/data/resources';
+import { useTrack } from '@/tracks/TrackContext';
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
-import { localizeProblem } from '@/lib/localize';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -49,8 +48,9 @@ export function ProblemWorkbench({
   onUpdateNotes,
   onToggleEdgeCase,
 }: ProblemWorkbenchProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
-  const problem = React.useMemo(() => localizeProblem(rawProblem, lang), [rawProblem, lang]);
+  const problem = React.useMemo(() => track.localizeItem(rawProblem, lang), [track, rawProblem, lang]);
   const [hintVisible, setHintVisible] = React.useState(false);
   const [copiedTemplate, setCopiedTemplate] = React.useState(false);
   const [savedNotice, setSavedNotice] = React.useState(false);
@@ -61,14 +61,14 @@ export function ProblemWorkbench({
   }, [problem.id]);
 
   const relatedResources: TechResource[] = React.useMemo(() => {
-    return TECH_RESOURCES.filter((r) =>
+    return track.resources.filter((r) =>
       r.topics.some(
         (t) =>
           t.toLowerCase() === problem.topic.toLowerCase() ||
           t.toLowerCase().includes(problem.topic.split(' ')[0].toLowerCase()),
       ),
     ).slice(0, 6);
-  }, [problem.topic]);
+  }, [track.resources, problem.topic]);
 
   const copyTemplate = async () => {
     try {

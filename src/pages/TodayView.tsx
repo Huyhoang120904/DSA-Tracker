@@ -22,12 +22,11 @@ import {
   ScheduleResult,
   StudyStep,
 } from '@/data/types';
-import { getWeekMeta } from '@/data/curriculum';
-import { getWeekTheory } from '@/data/theoryCurriculum';
-import { TECH_RESOURCES } from '@/data/resources';
+import { useTrack } from '@/tracks/TrackContext';
+import { isDesignProblem } from '@/lib/studyItem';
 import { formatFullDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
-import { localizeWeek } from '@/lib/localize';
+import { getDesignCopy } from '@/lib/i18nDesign';
 import { formatSlotTimeRange } from '@/lib/scheduler';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -38,6 +37,7 @@ import { StudyPhaseStepper } from '@/components/workbench/StudyPhaseStepper';
 import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
 import { StudyTimer } from '@/components/workbench/StudyTimer';
 import { ProblemWorkbench } from '@/components/workbench/ProblemWorkbench';
+import { DesignWorkbench } from '@/components/workbench/DesignWorkbench';
 import { EASE_OUT_EXPO } from '@/lib/motion';
 
 interface TodayViewProps {
@@ -68,6 +68,7 @@ interface TodayViewProps {
   onToggleEdgeCase: (problemId: string, index: number) => void;
   onLogSeconds: (problemId: string, seconds: number) => void;
   onToggleCoreCsWeek: (week: number) => void;
+  onOpenToolkit?: (buildingBlockId: string) => void;
 }
 
 export function TodayView({
@@ -98,18 +99,27 @@ export function TodayView({
   onToggleEdgeCase,
   onLogSeconds,
   onToggleCoreCsWeek,
+  onOpenToolkit,
 }: TodayViewProps) {
+  const track = useTrack();
+  const isDesign = track.id === 'sysdesign';
   const copy = getCopy(lang);
+  const dcopy = getDesignCopy(lang);
   const [workbenchTab, setWorkbenchTab] = React.useState('hint');
+  const [designTab, setDesignTab] = React.useState('prompt');
   const day = schedule.days[selectedDayIndex] ?? schedule.days[0];
-  const weekMeta = React.useMemo(() => localizeWeek(getWeekMeta(day.week), lang), [day.week, lang]);
-  const weekTheory = React.useMemo(() => getWeekTheory(day.week), [day.week]);
+  const weekMeta = React.useMemo(
+    () => track.localizeWeek(track.getWeekMeta(day.week), lang),
+    [track, day.week, lang],
+  );
+  const weekTheory = React.useMemo(() => track.getWeekTheory(day.week), [track, day.week]);
   const theoryCompleted = completedTheoryWeeks.includes(day.week);
   const dayMasteredCount = day.problems.filter((p) => progress[p.id]?.rating === 'green').length;
   const dueNowCount = reviewBuckets.overdue.length + reviewBuckets.dueToday.length;
 
   const activeProblem =
     day.problems.find((p) => p.id === selectedProblemId) ?? day.problems[0];
+  const activeIsDesign = activeProblem ? isDesignProblem(activeProblem) : false;
 
   const isSelectedToday = day.dateISO === todayISO;
   const slotTime =
@@ -119,7 +129,7 @@ export function TodayView({
 
   const csDone = completedCsWeeks.includes(day.week);
   const csResources = day.coreCs
-    ? TECH_RESOURCES.filter((r) => day.coreCs?.resourceIds.includes(r.id))
+    ? track.resources.filter((r) => day.coreCs?.resourceIds.includes(r.id))
     : [];
 
   return (
@@ -241,7 +251,9 @@ export function TodayView({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-2">
                 <BookOpen className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                {copy.stepper.reviewTheoryPrompt(day.week)}
+                {isDesign
+                  ? dcopy.stepper.reviewTheoryPrompt(day.week)
+                  : copy.stepper.reviewTheoryPrompt(day.week)}
               </span>
               <Button
                 variant="ghost"
@@ -309,40 +321,67 @@ export function TodayView({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
                   >
-                    <ProblemWorkbench
-                      problem={activeProblem}
-                      progress={progress[activeProblem.id]}
-                      activeTab={workbenchTab}
-                      lang={lang}
-                      onTabChange={setWorkbenchTab}
-                      onRate={onRateProblem}
-                      onUpdateNotes={onUpdateNotes}
-                      onToggleEdgeCase={onToggleEdgeCase}
-                    />
+                    {isDesignProblem(activeProblem) ? (
+                      <DesignWorkbench
+                        problem={activeProblem}
+                        progress={progress[activeProblem.id]}
+                        activeTab={designTab}
+                        lang={lang}
+                        onTabChange={setDesignTab}
+                        onRate={onRateProblem}
+                        onUpdateNotes={onUpdateNotes}
+                        onToggleEdgeCase={onToggleEdgeCase}
+                        onOpenToolkit={onOpenToolkit}
+                      />
+                    ) : (
+                      <ProblemWorkbench
+                        problem={activeProblem}
+                        progress={progress[activeProblem.id]}
+                        activeTab={workbenchTab}
+                        lang={lang}
+                        onTabChange={setWorkbenchTab}
+                        onRate={onRateProblem}
+                        onUpdateNotes={onUpdateNotes}
+                        onToggleEdgeCase={onToggleEdgeCase}
+                      />
+                    )}
                   </motion.div>
                 ) : null}
               </div>
 
-              {/* Right: Timer + Talk-Aloud Loop + Core CS Capsule */}
+              {/* Right: Timer + Talk-Aloud Loop + Core CS / Case Study Capsule */}
               <aside className="flex flex-col gap-4">
                 {activeProblem ? (
                   <StudyTimer
-                    defaultMinutes={activeProblem.isMockSession ? 35 : 20}
+                    defaultMinutes={
+                      isDesignProblem(activeProblem)
+                        ? activeProblem.isMockSession
+                          ? track.timerPresets.mock
+                          : activeProblem.timeboxMinutes
+                        : activeProblem.isMockSession
+                          ? track.timerPresets.mock
+                          : track.timerPresets.practice
+                    }
+                    presets={track.timerPresets}
                     problemId={activeProblem.id}
                     lang={lang}
                     loggedSeconds={progress[activeProblem.id]?.secondsLogged ?? 0}
                     onLogSeconds={onLogSeconds}
-                    onSuggestHint={() => setWorkbenchTab('hint')}
+                    onSuggestHint={() =>
+                      activeIsDesign ? setDesignTab('prompt') : setWorkbenchTab('hint')
+                    }
                   />
                 ) : null}
 
-                {/* Sunday Core CS Capsule */}
+                {/* Sunday Core CS / Case Study Capsule */}
                 {day.coreCs ? (
                   <section className="rounded-lg border border-border bg-surface p-4">
                     <div className="mb-2 flex items-start justify-between gap-2">
                       <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                         <Cpu className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                        {copy.today.coreCsHeading(day.coreCs.category)}
+                        {isDesign
+                          ? dcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category)
+                          : copy.today.coreCsHeading(day.coreCs.category)}
                       </h2>
                       <Button
                         size="sm"
@@ -385,21 +424,23 @@ export function TodayView({
                   </section>
                 ) : null}
 
-                {/* Talk-Aloud 5-Step Protocol */}
+                {/* Talk-Aloud 5-Step Protocol / Hello Interview Framework */}
                 <section className="rounded-lg border border-border bg-surface p-4">
                   <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
                     <MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />
-                    {copy.today.talkAloudTitle}
+                    {isDesign ? dcopy.today.deliveryTitle : copy.today.talkAloudTitle}
                   </h2>
                   <ol className="flex flex-col gap-2 text-xs leading-relaxed text-muted-foreground">
-                    {copy.today.talkAloudSteps.map((step, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5">
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-surface-elevated font-mono text-[11px] font-medium tabular-nums text-foreground">
-                          {idx + 1}
-                        </span>
-                        <span>{step}</span>
-                      </li>
-                    ))}
+                    {(isDesign ? dcopy.today.deliverySteps : copy.today.talkAloudSteps).map(
+                      (step, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-surface-elevated font-mono text-[11px] font-medium tabular-nums text-foreground">
+                            {idx + 1}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ),
+                    )}
                   </ol>
                 </section>
               </aside>

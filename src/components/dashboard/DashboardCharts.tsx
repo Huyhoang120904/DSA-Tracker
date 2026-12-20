@@ -26,10 +26,11 @@ import {
   WeeklyCumulativePoint,
 } from '@/lib/dashboardMetrics';
 import { formatHumanDate } from '@/lib/dateUtils';
-import { getCopy } from '@/lib/i18n';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
+import { useTrack } from '@/tracks/TrackContext';
 
 type MasterySliceKey = 'green' | 'yellow' | 'red' | 'none';
 
@@ -459,7 +460,9 @@ interface SkillRadarChartCardProps {
 }
 
 export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const prefersReduced = Boolean(useReducedMotion());
   const [activeIdx, setActiveIdx] = React.useState(0);
 
@@ -489,7 +492,7 @@ export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
     <section className="flex min-w-0 flex-col rounded-lg border border-border bg-surface p-4 sm:p-5">
       <div className="min-w-0">
         <h2 className="text-base font-semibold text-foreground">
-          {copy.dashboard.charts.radarTitle}
+          {trackCopy.dashboardRadarTitle}
         </h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {copy.dashboard.charts.radarSubtitle}
@@ -760,7 +763,9 @@ export function ActivityBarChartSvg({
   todayISO,
   lang,
 }: ActivityBarChartSvgProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const prefersReduced = Boolean(useReducedMotion());
 
   const maxCount = React.useMemo(
@@ -805,7 +810,7 @@ export function ActivityBarChartSvg({
                       {row.shortDate}
                     </div>
                     <div className="font-mono text-[11px] tabular-nums text-primary">
-                      {row.count} {copy.dashboard.charts.activityAxisUnit}
+                      {row.count} {trackCopy.dashboardActivityAxisUnit}
                     </div>
                   </div>
                 );

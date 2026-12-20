@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, BookOpen, CheckCircle2, Code2 } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Code2, Workflow } from 'lucide-react';
 import { Language, StudyStep } from '@/data/types';
+import { useTrack } from '@/tracks/TrackContext';
 import { getCopy } from '@/lib/i18n';
+import { getDesignCopy } from '@/lib/i18nDesign';
 import { SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
@@ -26,11 +28,14 @@ export function StudyPhaseStepper({
   lang,
   onSelectStep,
 }: StudyPhaseStepperProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const dcopy = getDesignCopy(lang);
+  const isDesign = track.id === 'sysdesign';
 
   return (
     <nav
-      aria-label={copy.stepper.ariaLabel}
+      aria-label={isDesign ? dcopy.stepper.ariaLabel : copy.stepper.ariaLabel}
       className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center"
     >
       <button
@@ -77,7 +82,9 @@ export function StudyPhaseStepper({
           <span className="truncate text-xs text-muted-foreground">
             {theoryCompleted
               ? copy.stepper.step1DoneMeta
-              : copy.stepper.step1Meta(theoryReadMinutes)}
+              : isDesign
+                ? dcopy.stepper.step1Meta(theoryReadMinutes)
+                : copy.stepper.step1Meta(theoryReadMinutes)}
           </span>
         </span>
       </button>
@@ -114,14 +121,20 @@ export function StudyPhaseStepper({
               : 'bg-surface-elevated text-foreground',
           )}
         >
-          <Code2 className="h-4 w-4" aria-hidden="true" />
+          {isDesign ? (
+            <Workflow className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Code2 className="h-4 w-4" aria-hidden="true" />
+          )}
         </span>
         <span className="relative z-10 flex min-w-0 flex-col leading-tight">
           <span className="truncate text-sm font-semibold text-foreground">
-            {copy.stepper.step2Title}
+            {isDesign ? dcopy.stepper.step2Title : copy.stepper.step2Title}
           </span>
           <span className="truncate text-xs text-muted-foreground">
-            {copy.stepper.step2Meta(dayMasteredCount, dayProblemCount)}
+            {isDesign
+              ? dcopy.stepper.step2Meta(dayMasteredCount, dayProblemCount)
+              : copy.stepper.step2Meta(dayMasteredCount, dayProblemCount)}
           </span>
         </span>
       </button>

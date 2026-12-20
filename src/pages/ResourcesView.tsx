@@ -1,16 +1,15 @@
 import * as React from 'react';
 import { motion } from 'framer-motion';
 import { Search, Bookmark, ExternalLink } from 'lucide-react';
-import { TECH_RESOURCES } from '@/data/resources';
 import { Language, ResourceCategory } from '@/data/types';
-import { getCopy } from '@/lib/i18n';
-import { localizeResource } from '@/lib/localize';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input, SelectField } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/Status';
 import { SPRING_INDICATOR, SPRING_LAYOUT } from '@/lib/motion';
+import { useTrack } from '@/tracks/TrackContext';
 
 interface ResourcesViewProps {
   bookmarkedIds: string[];
@@ -18,10 +17,11 @@ interface ResourcesViewProps {
   onToggleBookmark: (id: string) => void;
 }
 
-const CATEGORIES: ('All' | ResourceCategory)[] = [
+const ALL_CATEGORIES: ('All' | ResourceCategory)[] = [
   'All',
   'Official Docs',
   'Pattern Blog',
+  'Engineering Blog',
   'Roadmap & Sheet',
   'Visualizer',
   'Core CS',
@@ -33,23 +33,30 @@ export function ResourcesView({
   lang,
   onToggleBookmark,
 }: ResourcesViewProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
   const [search, setSearch] = React.useState('');
   const [category, setCategory] = React.useState<'All' | ResourceCategory>('All');
   const [topicFilter, setTopicFilter] = React.useState('All');
   const [onlyBookmarked, setOnlyBookmarked] = React.useState(false);
 
+  const visibleCategories = React.useMemo(() => {
+    const present = new Set(track.resources.map((r) => r.category));
+    return ALL_CATEGORIES.filter((cat) => cat === 'All' || present.has(cat));
+  }, [track.resources]);
+
   const allTopics = React.useMemo(() => {
     const set = new Set<string>();
-    for (const r of TECH_RESOURCES) {
+    for (const r of track.resources) {
       for (const t of r.topics) set.add(t);
     }
     return ['All', ...Array.from(set).sort()];
-  }, []);
+  }, [track.resources]);
 
   const localizedResources = React.useMemo(
-    () => TECH_RESOURCES.map((r) => localizeResource(r, lang)),
-    [lang],
+    () => track.resources.map((r) => track.localizeResource(r, lang)),
+    [track, lang],
   );
 
   const bookmarkedSet = React.useMemo(() => new Set(bookmarkedIds), [bookmarkedIds]);
@@ -77,7 +84,7 @@ export function ResourcesView({
           {copy.resources.title}
         </h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          {copy.resources.subtitle(TECH_RESOURCES.length)}
+          {trackCopy.resourcesSubtitle(track.resources.length)}
         </p>
       </div>
 
@@ -91,7 +98,7 @@ export function ResourcesView({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={copy.resources.searchPlaceholder}
+              placeholder={trackCopy.resourcesSearchPlaceholder}
               className="pl-8"
               aria-label={copy.resources.searchAria}
             />
@@ -121,7 +128,7 @@ export function ResourcesView({
         </div>
 
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
-          {CATEGORIES.map((cat) => {
+          {visibleCategories.map((cat) => {
             const active = category === cat;
             return (
               <button

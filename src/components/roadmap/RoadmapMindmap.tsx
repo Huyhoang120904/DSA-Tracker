@@ -10,21 +10,8 @@ import {
   Play,
   SlidersHorizontal,
 } from 'lucide-react';
-import { getProblemsForWeek, getWeekMeta } from '@/data/curriculum';
-import {
-  CURRICULUM_PHASES,
-  MINDMAP_EDGES,
-  MINDMAP_NODES,
-  MINDMAP_NODE_SIZE,
-  MINDMAP_VIEWBOX,
-  getDirectUnlockedWeeks,
-  getPhaseForWeek,
-  getPrerequisiteChain,
-  getWeekTheory,
-} from '@/data/theoryCurriculum';
-import { Language, ProblemProgress } from '@/data/types';
-import { getCopy } from '@/lib/i18n';
-import { localizeWeek } from '@/lib/localize';
+import { Language, MindmapNodeLayout, ProblemProgress } from '@/data/types';
+import { getCopy, getTrackCopy } from '@/lib/i18n';
 import {
   EASE_OUT_EXPO,
   SPRING_INDICATOR,
@@ -42,6 +29,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/Drawer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { useTrack } from '@/tracks/TrackContext';
 
 interface RoadmapMindmapProps {
   progress: Record<string, ProblemProgress>;
@@ -52,14 +40,20 @@ interface RoadmapMindmapProps {
   onStartPractice: (week: number) => void;
 }
 
-function getEdgePath(fromWeek: number, toWeek: number): string {
-  const from = MINDMAP_NODES.find((n) => n.week === fromWeek)!;
-  const to = MINDMAP_NODES.find((n) => n.week === toWeek)!;
-  const halfW = MINDMAP_NODE_SIZE.width / 2;
-  const h = MINDMAP_NODE_SIZE.height;
+function getEdgePath(
+  fromWeek: number,
+  toWeek: number,
+  nodes: MindmapNodeLayout[],
+  nodeSize: { width: number; height: number },
+  isDsaTrack: boolean,
+): string {
+  const from = nodes.find((n) => n.week === fromWeek)!;
+  const to = nodes.find((n) => n.week === toWeek)!;
+  const halfW = nodeSize.width / 2;
+  const h = nodeSize.height;
 
-  // Dedicated left-gutter curve for W6 -> W12 so it never crosses W8 or W11
-  if (fromWeek === 6 && toWeek === 12) {
+  // Dedicated left-gutter curve for DSA W6 -> W12 so it never crosses W8 or W11
+  if (isDsaTrack && fromWeek === 6 && toWeek === 12) {
     const startX = from.cx - halfW + 22;
     const startY = from.y + h;
     const endX = to.cx - halfW;
@@ -67,8 +61,8 @@ function getEdgePath(fromWeek: number, toWeek: number): string {
     return `M ${startX} ${startY} C ${startX} ${startY + 210}, 110 ${endY}, ${endX} ${endY}`;
   }
 
-  // Slight horizontal offset for W7 -> W10 so it flows gracefully down the right lane
-  if (fromWeek === 7 && toWeek === 10) {
+  // Slight horizontal offset for DSA W7 -> W10 so it flows gracefully down the right lane
+  if (isDsaTrack && fromWeek === 7 && toWeek === 10) {
     const startX = from.cx - 12;
     const startY = from.y + h;
     const endX = to.cx + halfW - 22;
@@ -92,7 +86,10 @@ export function RoadmapMindmap({
   onReadTheory,
   onStartPractice,
 }: RoadmapMindmapProps) {
+  const track = useTrack();
   const copy = getCopy(lang);
+  const trackCopy = getTrackCopy(track.id, lang);
+  const { viewBox: mindmapViewBox, nodeSize: mindmapNodeSize, nodes: mindmapNodes, edges: mindmapEdges } = track.mindmap;
   const prefersReduced = Boolean(useReducedMotion());
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [viewMode, setViewMode] = React.useState<'diagram' | 'list'>('diagram');
@@ -129,8 +126,8 @@ export function RoadmapMindmap({
 
   const weekStats = React.useMemo(() => {
     const map = new Map<number, { green: number; attempted: number; total: number }>();
-    for (let w = 1; w <= 12; w++) {
-      const probs = getProblemsForWeek(w);
+    for (let w = 1; w <= track.totalWeeks; w++) {
+      const probs = track.getItemsForWeek(w);
       const green = probs.filter((p) => progress[p.id]?.rating === 'green').length;
       const attempted = probs.filter(
         (p) => progress[p.id]?.rating && progress[p.id].rating !== 'none',
@@ -138,14 +135,17 @@ export function RoadmapMindmap({
       map.set(w, { green, attempted, total: probs.length });
     }
     return map;
-  }, [progress]);
+  }, [progress, track]);
 
   const completedTheorySet = React.useMemo(
     () => new Set(completedTheoryWeeks),
     [completedTheoryWeeks],
   );
 
-  const prereqChain = React.useMemo(() => getPrerequisiteChain(focusedWeek), [focusedWeek]);
+  const prereqChain = React.useMemo(
+    () => track.getPrerequisiteChain(focusedWeek),
+    [focusedWeek, track],
+  );
   const highlightedNodes = React.useMemo(() => {
     const set = new Set(prereqChain);
     set.add(focusedWeek);
@@ -154,20 +154,20 @@ export function RoadmapMindmap({
 
   const activeEdgeSet = React.useMemo(() => {
     const set = new Set<string>();
-    for (const edge of MINDMAP_EDGES) {
+    for (const edge of mindmapEdges) {
       if (highlightedNodes.has(edge.from) && highlightedNodes.has(edge.to)) {
         set.add(`${edge.from}-${edge.to}`);
       }
     }
     return set;
-  }, [highlightedNodes]);
+  }, [highlightedNodes, mindmapEdges]);
 
-  const inspectedTheory = getWeekTheory(selectedWeek);
-  const inspectedPhase = getPhaseForWeek(selectedWeek);
-  const inspectedMeta = localizeWeek(getWeekMeta(selectedWeek), lang);
+  const inspectedTheory = track.getWeekTheory(selectedWeek);
+  const inspectedPhase = track.getPhaseForWeek(selectedWeek);
+  const inspectedMeta = track.localizeWeek(track.getWeekMeta(selectedWeek), lang);
   const inspectedStats = weekStats.get(selectedWeek) ?? { green: 0, attempted: 0, total: 0 };
   const inspectedTheoryDone = completedTheorySet.has(selectedWeek);
-  const unlockedWeeks = getDirectUnlockedWeeks(selectedWeek);
+  const unlockedWeeks = track.getDirectUnlockedWeeks(selectedWeek);
 
   const handleSelectDiagramNode = (weekNum: number) => {
     setSelectedWeek(weekNum);
@@ -176,12 +176,17 @@ export function RoadmapMindmap({
     }
   };
 
-  const phaseBands = [
-    { id: 1, y: 12, h: 178 },
-    { id: 2, y: 204, h: 180 },
-    { id: 3, y: 396, h: 184 },
-    { id: 4, y: 590, h: 138 },
-  ];
+  const phaseBands = React.useMemo(() => {
+    return track.phases.map((phase, idx) => {
+      const pNodes = mindmapNodes.filter((n) => phase.weeks.includes(n.week));
+      if (pNodes.length === 0) {
+        return { id: phase.id, y: 12 + idx * 180, h: 170 };
+      }
+      const minY = Math.min(...pNodes.map((n) => n.y));
+      const maxY = Math.max(...pNodes.map((n) => n.y + mindmapNodeSize.height));
+      return { id: phase.id, y: Math.max(8, minY - 30), h: maxY - minY + 46 };
+    });
+  }, [track.phases, mindmapNodes, mindmapNodeSize.height]);
 
   const inspectorBody = (
     <div className="flex flex-col gap-4">
@@ -249,7 +254,7 @@ export function RoadmapMindmap({
                   className="inline-flex min-h-[32px] items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-1 font-mono text-[11px] text-foreground transition-colors hover:border-primary hover:text-primary focus-ring"
                 >
                   {copy.timetable.weekPrefix}
-                  {pw} · {getWeekTheory(pw).shortLabel[lang]}
+                  {pw} · {track.getWeekTheory(pw).shortLabel[lang]}
                 </button>
               ))}
             </div>
@@ -271,7 +276,7 @@ export function RoadmapMindmap({
                 >
                   <ArrowRight className="h-3 w-3 text-primary" aria-hidden="true" />
                   {copy.timetable.weekPrefix}
-                  {uw} · {getWeekTheory(uw).shortLabel[lang]}
+                  {uw} · {track.getWeekTheory(uw).shortLabel[lang]}
                 </button>
               ))}
             </div>
@@ -391,10 +396,10 @@ export function RoadmapMindmap({
 
               <div ref={diagramScrollRef} className="overflow-x-auto pb-1">
                 <svg
-                  viewBox={`0 0 ${MINDMAP_VIEWBOX.width} ${MINDMAP_VIEWBOX.height}`}
+                  viewBox={`0 0 ${mindmapViewBox.width} ${mindmapViewBox.height}`}
                   className="mx-auto h-auto w-full min-w-[600px]"
                   role="group"
-                  aria-label={copy.mindmap.diagramAria}
+                  aria-label={trackCopy.diagramAria}
                   onMouseLeave={() => setHoveredWeek(null)}
                 >
                   <defs>
@@ -422,13 +427,13 @@ export function RoadmapMindmap({
 
                   {/* Phase subtle horizontal bands */}
                   {phaseBands.map((band) => {
-                    const phase = CURRICULUM_PHASES.find((p) => p.id === band.id)!;
+                    const phase = track.phases.find((p) => p.id === band.id)!;
                     return (
                       <g key={band.id}>
                         <rect
                           x="10"
                           y={band.y}
-                          width={MINDMAP_VIEWBOX.width - 20}
+                          width={mindmapViewBox.width - 20}
                           height={band.h}
                           rx="10"
                           fill="hsl(var(--background) / 0.55)"
@@ -450,10 +455,10 @@ export function RoadmapMindmap({
                   })}
 
                   {/* Edges with smooth prerequisite draw & active flow */}
-                  {MINDMAP_EDGES.map((edge, idx) => {
+                  {mindmapEdges.map((edge, idx) => {
                     const key = `${edge.from}-${edge.to}`;
                     const isActive = activeEdgeSet.has(key);
-                    const pathD = getEdgePath(edge.from, edge.to);
+                    const pathD = getEdgePath(edge.from, edge.to, mindmapNodes, mindmapNodeSize, track.id === 'dsa');
                     return (
                       <g key={key}>
                         <motion.path
@@ -496,8 +501,8 @@ export function RoadmapMindmap({
                   })}
 
                   {/* Nodes */}
-                  {MINDMAP_NODES.map((node, nodeIdx) => {
-                    const theory = getWeekTheory(node.week);
+                  {mindmapNodes.map((node, nodeIdx) => {
+                    const theory = track.getWeekTheory(node.week);
                     const stats = weekStats.get(node.week) ?? { green: 0, attempted: 0, total: 1 };
                     const theoryDone = completedTheorySet.has(node.week);
                     const isSelected = selectedWeek === node.week;
@@ -505,10 +510,10 @@ export function RoadmapMindmap({
                     const isKeyboardFocused = keyboardFocusedWeek === node.week;
                     const allMastered = stats.total > 0 && stats.green === stats.total;
 
-                    const x = node.cx - MINDMAP_NODE_SIZE.width / 2;
+                    const x = node.cx - mindmapNodeSize.width / 2;
                     const y = node.y;
-                    const w = MINDMAP_NODE_SIZE.width;
-                    const h = MINDMAP_NODE_SIZE.height;
+                    const w = mindmapNodeSize.width;
+                    const h = mindmapNodeSize.height;
                     const barW = w - 24;
                     const trackW = barW - 32;
                     const fillW =
@@ -751,7 +756,7 @@ export function RoadmapMindmap({
           transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
           className="flex flex-col gap-5"
         >
-            {CURRICULUM_PHASES.map((phase) => (
+            {track.phases.map((phase) => (
               <section
                 key={phase.id}
                 className="overflow-hidden rounded-lg border border-border bg-surface"
@@ -762,7 +767,7 @@ export function RoadmapMindmap({
                 </div>
                 <div className="divide-y divide-border">
                   {phase.weeks.map((weekNum) => {
-                    const theory = getWeekTheory(weekNum);
+                    const theory = track.getWeekTheory(weekNum);
                     const stats = weekStats.get(weekNum) ?? { green: 0, attempted: 0, total: 0 };
                     const theoryDone = completedTheorySet.has(weekNum);
                     return (
@@ -799,7 +804,7 @@ export function RoadmapMindmap({
                           </div>
                           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                             <span className="font-mono tabular-nums text-foreground">
-                              {copy.timetable.weekProgress(stats.green, stats.total)}
+                              {trackCopy.weekProgress(stats.green, stats.total)}
                             </span>
                             {theory.prerequisites.length > 0 ? (
                               <span>
