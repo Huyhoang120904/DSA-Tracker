@@ -49,7 +49,7 @@ Mở trình duyệt tại `http://localhost:5173`.
 ## CI/CD
 
 - **GitHub Actions (`.github/workflows/ci.yml`):** Tự động chạy trên Bun (`bun install --frozen-lockfile` → `bun run typecheck` → `bun run test` → `bun run build` → `bun run generate:schedule`) trên mọi **Pull Request** và push vào `main`.
-- **Vercel Git Integration:** Tự động tạo **Preview Deployment** cho mọi PR/branch và deploy **Production** khi merge vào `main` (chạy trên **Bun 1.x** runtime, install bằng `bun install --frozen-lockfile`).
+- **Vercel Git Integration:** Tự động tạo **Preview Deployment** cho mọi PR/branch và deploy **Production** khi merge vào `main` (chạy trên **Bun 1.4.x** runtime, install bằng `bun install --frozen-lockfile`).
 
 ## Kiến trúc Design System
 

@@ -5,13 +5,13 @@
   "type": "module",
   "packageManager": "bun@1.4.4",
   "engines": {
-    "bun": ">=1.2.0"
+    "bun": ">=1.4.0"
   },
   "scripts": {
     "dev": "bun --bun vite",
     "build": "bun run typecheck && bun --bun vite build",
     "preview": "bun --bun vite preview",
-    "typecheck": "bunx --bun tsc --noEmit",
+    "typecheck": "bun --bun tsc --noEmit",
     "test": "bun --bun vitest run",
     "test:watch": "bun --bun vitest",
     "generate:schedule": "bun scripts/generate-schedule-md.ts"
