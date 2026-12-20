@@ -260,6 +260,25 @@ export interface UICopy {
     restoredBackupFile: (name: string) => string;
     resetDone: string;
   };
+  auth: {
+    title: string;
+    subtitle: string;
+    keyLabel: string;
+    keyPlaceholder: string;
+    submit: string;
+    verifying: string;
+    showKeyAria: string;
+    hideKeyAria: string;
+    invalidError: string;
+    emptyError: string;
+    notConfiguredError: string;
+    networkError: string;
+    checkingSession: string;
+    lockButton: string;
+    lockButtonTitle: string;
+    lockedToast: string;
+    sessionHint: string;
+  };
 }
 
 export const UI_COPY: Record<Language, UICopy> = {
@@ -542,6 +561,25 @@ export const UI_COPY: Record<Language, UICopy> = {
       restoredBackupFile: (name) => `Đã khôi phục từ file "${name}".`,
       resetDone: 'Đã đặt lại tiến độ về mặc định.',
     },
+    auth: {
+      title: 'Mở khóa Cadence DSA',
+      subtitle: 'Nhập mã truy cập cá nhân để vào không gian học tập.',
+      keyLabel: 'Mã truy cập (Access Key)',
+      keyPlaceholder: 'Nhập access key...',
+      submit: 'Mở khóa',
+      verifying: 'Đang xác thực...',
+      showKeyAria: 'Hiện mã truy cập',
+      hideKeyAria: 'Ẩn mã truy cập',
+      invalidError: 'Mã truy cập không đúng. Vui lòng thử lại.',
+      emptyError: 'Vui lòng nhập mã truy cập.',
+      notConfiguredError: 'Chưa cấu hình APP_ACCESS_KEY trên máy chủ.',
+      networkError: 'Không thể kết nối máy chủ xác thực.',
+      checkingSession: 'Đang kiểm tra phiên đăng nhập...',
+      lockButton: 'Khóa',
+      lockButtonTitle: 'Khóa ứng dụng & đăng xuất',
+      lockedToast: 'Đã khóa phiên làm việc.',
+      sessionHint: 'Phiên đăng nhập được giữ 30 ngày bằng cookie bảo mật (HttpOnly).',
+    },
   },
   en: {
     nav: {
@@ -821,6 +859,25 @@ export const UI_COPY: Record<Language, UICopy> = {
       restoredBackup: 'Progress backup restored cleanly.',
       restoredBackupFile: (name) => `Restored backup from "${name}".`,
       resetDone: 'Local progress reset to defaults.',
+    },
+    auth: {
+      title: 'Unlock Cadence DSA',
+      subtitle: 'Enter your personal access key to open your study workbench.',
+      keyLabel: 'Access Key',
+      keyPlaceholder: 'Enter access key...',
+      submit: 'Unlock',
+      verifying: 'Verifying...',
+      showKeyAria: 'Show access key',
+      hideKeyAria: 'Hide access key',
+      invalidError: 'Incorrect access key. Please try again.',
+      emptyError: 'Please enter an access key.',
+      notConfiguredError: 'APP_ACCESS_KEY is not configured on the server.',
+      networkError: 'Unable to reach the authentication server.',
+      checkingSession: 'Checking session...',
+      lockButton: 'Lock',
+      lockButtonTitle: 'Lock app & sign out',
+      lockedToast: 'Session locked.',
+      sessionHint: 'Your session stays unlocked for 30 days via a secure HttpOnly cookie.',
     },
   },
 };
