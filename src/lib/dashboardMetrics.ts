@@ -1,14 +1,15 @@
-import { CURRICULUM_PHASES } from '@/data/theoryCurriculum';
 import {
   BilingualText,
+  CurriculumPhase,
   CurriculumPhaseId,
   Difficulty,
-  Problem,
   ProblemProgress,
   ReviewBucketItem,
   ReviewBuckets,
   ScheduleResult,
+  StudyItem,
 } from '@/data/types';
+import { DSA_TRACK } from '@/tracks/dsa';
 import { addDays, diffDays } from './dateUtils';
 import { findDayIndexForDate } from './scheduler';
 
@@ -120,6 +121,8 @@ export interface ComputeDashboardMetricsInput {
   completedTheoryWeeks: number[];
   completedCsWeeks: number[];
   todayISO: string;
+  phases?: CurriculumPhase[];
+  radarDomains?: Array<{ id: string; label: BilingualText; weeks: number[] }>;
 }
 
 const DIFFICULTY_ORDER: Difficulty[] = ['Easy', 'Medium', 'Hard'];
@@ -143,9 +146,11 @@ export function computeDashboardMetrics({
   completedTheoryWeeks,
   completedCsWeeks,
   todayISO,
+  phases = DSA_TRACK.phases,
+  radarDomains,
 }: ComputeDashboardMetricsInput): DashboardMetrics {
   const seenProblemIds = new Set<string>();
-  const allProblems: Problem[] = [];
+  const allProblems: StudyItem[] = [];
   const weekFirstDay = new Map<number, number>();
 
   for (const day of schedule.days) {
@@ -247,7 +252,7 @@ export function computeDashboardMetrics({
 
   const byDifficulty = DIFFICULTY_ORDER.map((diff) => diffMap.get(diff)!);
 
-  const byPhase: PhaseProgressSummary[] = CURRICULUM_PHASES.map((phase) => {
+  const byPhase: PhaseProgressSummary[] = phases.map((phase) => {
     const weeks = phase.weeks.map((w) => weekMap.get(w)!);
     return {
       id: phase.id,
@@ -289,8 +294,18 @@ export function computeDashboardMetrics({
     });
   }
 
-  // 8-domain DSA skill radar
-  const skillRadar: SkillRadarAxis[] = SKILL_RADAR_DOMAINS.map((domain) => {
+  const activeRadarDomains =
+    radarDomains ??
+    (phases === DSA_TRACK.phases
+      ? SKILL_RADAR_DOMAINS
+      : phases.map((phase) => ({
+          id: `phase-${phase.id}`,
+          label: phase.title,
+          weeks: phase.weeks,
+        })));
+
+  // 8-domain skill radar (defaults to DSA domains for DSA track, or phases for custom tracks)
+  const skillRadar: SkillRadarAxis[] = activeRadarDomains.map((domain) => {
     let domMastered = 0;
     let domAttempted = 0;
     let domTotal = 0;
@@ -335,7 +350,7 @@ export function computeDashboardMetrics({
   for (const item of reviewBuckets.overdue) pushAttention(item);
   for (const item of reviewBuckets.dueToday) pushAttention(item);
 
-  const toReviewItem = (problem: Problem): ReviewBucketItem => {
+  const toReviewItem = (problem: StudyItem): ReviewBucketItem => {
     const prog = progress[problem.id];
     const dueDate = prog?.nextReviewDate ?? null;
     return {
@@ -346,7 +361,7 @@ export function computeDashboardMetrics({
     };
   };
 
-  const sortRemaining = (a: Problem, b: Problem) => {
+  const sortRemaining = (a: StudyItem, b: StudyItem) => {
     const aDue = progress[a.id]?.nextReviewDate ?? '9999-12-31';
     const bDue = progress[b.id]?.nextReviewDate ?? '9999-12-31';
     const cmp = aDue.localeCompare(bDue);

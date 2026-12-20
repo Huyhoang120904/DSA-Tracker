@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ALL_PROBLEMS, TOTAL_COURSE_DAYS } from '@/data/curriculum';
 import { CourseSettings, CourseStoreState, Language, MasteryRating, ThemeMode } from '@/data/types';
 import { getTodayISO, isValidISODate } from '@/lib/dateUtils';
-import { DEFAULT_START_DATE, HOLIDAY_PRESETS, generateSchedule } from '@/lib/scheduler';
+import { HOLIDAY_PRESETS, generateSchedule } from '@/lib/scheduler';
 import { applyRating, createEmptyProgress, getReviewBuckets } from '@/lib/spacedRepetition';
+import { DSA_TRACK } from '@/tracks/dsa';
+import { readSharedPrefs, writeSharedPrefs } from '@/tracks/prefs';
+import { TrackRuntime } from '@/tracks/types';
 
-export const STORAGE_KEY = 'cadence_dsa_v1';
+export const STORAGE_KEY = DSA_TRACK.storageKey;
 
-export function createDefaultState(): CourseStoreState {
+export function createDefaultState(track: TrackRuntime = DSA_TRACK): CourseStoreState {
+  const prefs = readSharedPrefs();
   return {
     version: 1,
     settings: {
-      startDate: DEFAULT_START_DATE,
-      theme: 'dark',
-      lang: 'vi',
+      startDate: track.defaultStartDate,
+      theme: prefs.theme,
+      lang: prefs.lang,
       weekdayTime: '20:00',
       weekdayDurationMin: 60,
       weekendTime: '09:00',
@@ -21,25 +24,27 @@ export function createDefaultState(): CourseStoreState {
       skippedDates: [],
     },
     progress: {},
-    bookmarkedResourceIds: ['neetcode-roadmap', 'py-collections', 'py-time-complexity', 'tih-coding'],
+    bookmarkedResourceIds: [...track.defaultBookmarks],
     completedCsWeeks: [],
     completedTheoryWeeks: [],
   };
 }
 
-function loadInitialState(): CourseStoreState {
-  if (typeof window === 'undefined') return createDefaultState();
+function loadInitialState(track: TrackRuntime): CourseStoreState {
+  const defaults = createDefaultState(track);
+  if (typeof window === 'undefined') return defaults;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createDefaultState();
+    const raw = window.localStorage.getItem(track.storageKey);
+    if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<CourseStoreState>;
-    const defaults = createDefaultState();
+    const prefs = readSharedPrefs();
     return {
       version: 1,
       settings: {
         ...defaults.settings,
         ...(parsed.settings ?? {}),
-        lang: parsed.settings?.lang === 'en' ? 'en' : 'vi',
+        theme: prefs.theme,
+        lang: prefs.lang,
         skippedDates: Array.isArray(parsed.settings?.skippedDates)
           ? parsed.settings.skippedDates.filter(isValidISODate)
           : [],
@@ -50,26 +55,28 @@ function loadInitialState(): CourseStoreState {
         : defaults.bookmarkedResourceIds,
       completedCsWeeks: Array.isArray(parsed.completedCsWeeks) ? parsed.completedCsWeeks : [],
       completedTheoryWeeks: Array.isArray(parsed.completedTheoryWeeks)
-        ? parsed.completedTheoryWeeks.filter((w): w is number => typeof w === 'number' && w >= 1 && w <= 12)
+        ? parsed.completedTheoryWeeks.filter(
+            (w): w is number => typeof w === 'number' && w >= 1 && w <= track.totalWeeks,
+          )
         : [],
     };
   } catch {
-    return createDefaultState();
+    return defaults;
   }
 }
 
-export function useCourseStore() {
-  const [state, setState] = useState<CourseStoreState>(loadInitialState);
+export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
+  const [state, setState] = useState<CourseStoreState>(() => loadInitialState(track));
   const todayISO = useMemo(() => getTodayISO(), []);
   const lang: Language = state.settings.lang ?? 'vi';
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(track.storageKey, JSON.stringify(state));
     } catch {
       // Ignore quota errors gracefully
     }
-  }, [state]);
+  }, [state, track.storageKey]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', state.settings.theme === 'dark');
@@ -86,21 +93,24 @@ export function useCourseStore() {
 
   useEffect(() => {
     document.documentElement.lang = lang;
-    document.title =
-      lang === 'vi'
-        ? 'Cadence DSA — Lộ trình 12 Tuần Phỏng vấn Python'
-        : 'Cadence DSA — 12-Week Python Interview Workbench';
-  }, [lang]);
+    document.title = track.documentTitle[lang];
+  }, [lang, track]);
 
   const schedule = useMemo(
     () =>
-      generateSchedule(state.settings.startDate, state.settings.skippedDates, TOTAL_COURSE_DAYS, lang),
-    [state.settings.startDate, state.settings.skippedDates, lang],
+      generateSchedule(
+        state.settings.startDate,
+        state.settings.skippedDates,
+        track.totalDays,
+        lang,
+        track,
+      ),
+    [state.settings.startDate, state.settings.skippedDates, lang, track],
   );
 
   const reviewBuckets = useMemo(
-    () => getReviewBuckets(ALL_PROBLEMS, state.progress, todayISO),
-    [state.progress, todayISO],
+    () => getReviewBuckets(track.items, state.progress, todayISO),
+    [track.items, state.progress, todayISO],
   );
 
   const stats = useMemo(() => {
@@ -108,7 +118,7 @@ export function useCourseStore() {
     let yellow = 0;
     let red = 0;
     let totalSeconds = 0;
-    for (const p of ALL_PROBLEMS) {
+    for (const p of track.items) {
       const prog = state.progress[p.id];
       if (!prog) continue;
       if (prog.rating === 'green') green++;
@@ -117,7 +127,7 @@ export function useCourseStore() {
       totalSeconds += prog.secondsLogged ?? 0;
     }
     return {
-      total: ALL_PROBLEMS.length,
+      total: track.items.length,
       attempted: green + yellow + red,
       green,
       yellow,
@@ -125,9 +135,9 @@ export function useCourseStore() {
       totalMinutes: Math.round(totalSeconds / 60),
       dueCount: reviewBuckets.overdue.length + reviewBuckets.dueToday.length,
       theoryDone: state.completedTheoryWeeks.length,
-      theoryTotal: 12,
+      theoryTotal: track.totalWeeks,
     };
-  }, [state.progress, state.completedTheoryWeeks.length, reviewBuckets]);
+  }, [track.items, track.totalWeeks, state.progress, state.completedTheoryWeeks.length, reviewBuckets]);
 
   const setStartDate = useCallback((dateISO: string) => {
     if (!isValidISODate(dateISO)) return;
@@ -138,38 +148,63 @@ export function useCourseStore() {
   }, []);
 
   const setTheme = useCallback((theme: ThemeMode) => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, theme },
-    }));
+    setState((prev) => {
+      const nextLang: Language = prev.settings.lang ?? 'vi';
+      writeSharedPrefs({ theme, lang: nextLang });
+      return {
+        ...prev,
+        settings: { ...prev.settings, theme },
+      };
+    });
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, theme: prev.settings.theme === 'dark' ? 'light' : 'dark' },
-    }));
+    setState((prev) => {
+      const nextTheme: ThemeMode = prev.settings.theme === 'dark' ? 'light' : 'dark';
+      const nextLang: Language = prev.settings.lang ?? 'vi';
+      writeSharedPrefs({ theme: nextTheme, lang: nextLang });
+      return {
+        ...prev,
+        settings: { ...prev.settings, theme: nextTheme },
+      };
+    });
   }, []);
 
   const setLang = useCallback((nextLang: Language) => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, lang: nextLang },
-    }));
+    setState((prev) => {
+      writeSharedPrefs({ theme: prev.settings.theme, lang: nextLang });
+      return {
+        ...prev,
+        settings: { ...prev.settings, lang: nextLang },
+      };
+    });
   }, []);
 
   const toggleLang = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, lang: prev.settings.lang === 'en' ? 'vi' : 'en' },
-    }));
+    setState((prev) => {
+      const nextLang: Language = prev.settings.lang === 'en' ? 'vi' : 'en';
+      writeSharedPrefs({ theme: prev.settings.theme, lang: nextLang });
+      return {
+        ...prev,
+        settings: { ...prev.settings, lang: nextLang },
+      };
+    });
   }, []);
 
   const updateStudyTimes = useCallback((patch: Partial<CourseSettings>) => {
-    setState((prev) => ({
-      ...prev,
-      settings: { ...prev.settings, ...patch },
-    }));
+    setState((prev) => {
+      const nextSettings = { ...prev.settings, ...patch };
+      if (patch.theme !== undefined || patch.lang !== undefined) {
+        writeSharedPrefs({
+          theme: nextSettings.theme,
+          lang: nextSettings.lang ?? 'vi',
+        });
+      }
+      return {
+        ...prev,
+        settings: nextSettings,
+      };
+    });
   }, []);
 
   const toggleSkipDate = useCallback((dateISO: string) => {
@@ -301,37 +336,47 @@ export function useCourseStore() {
     });
   }, []);
 
-  const toggleTheoryWeek = useCallback((week: number) => {
-    if (week < 1 || week > 12) return;
-    setState((prev) => {
-      const exists = prev.completedTheoryWeeks.includes(week);
-      return {
-        ...prev,
-        completedTheoryWeeks: exists
-          ? prev.completedTheoryWeeks.filter((w) => w !== week)
-          : [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
-      };
-    });
-  }, []);
+  const toggleTheoryWeek = useCallback(
+    (week: number) => {
+      if (week < 1 || week > track.totalWeeks) return;
+      setState((prev) => {
+        const exists = prev.completedTheoryWeeks.includes(week);
+        return {
+          ...prev,
+          completedTheoryWeeks: exists
+            ? prev.completedTheoryWeeks.filter((w) => w !== week)
+            : [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
+        };
+      });
+    },
+    [track.totalWeeks],
+  );
 
-  const markTheoryWeekDone = useCallback((week: number) => {
-    if (week < 1 || week > 12) return;
-    setState((prev) => {
-      if (prev.completedTheoryWeeks.includes(week)) return prev;
-      return {
-        ...prev,
-        completedTheoryWeeks: [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
-      };
-    });
-  }, []);
+  const markTheoryWeekDone = useCallback(
+    (week: number) => {
+      if (week < 1 || week > track.totalWeeks) return;
+      setState((prev) => {
+        if (prev.completedTheoryWeeks.includes(week)) return prev;
+        return {
+          ...prev,
+          completedTheoryWeeks: [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
+        };
+      });
+    },
+    [track.totalWeeks],
+  );
 
   const importState = useCallback((newState: CourseStoreState) => {
+    writeSharedPrefs({
+      theme: newState.settings.theme,
+      lang: newState.settings.lang ?? 'vi',
+    });
     setState(newState);
   }, []);
 
   const resetAllProgress = useCallback(() => {
-    setState(createDefaultState());
-  }, []);
+    setState(createDefaultState(track));
+  }, [track]);
 
   return {
     state,
