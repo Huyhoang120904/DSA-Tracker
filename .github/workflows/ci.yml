@@ -52,6 +52,9 @@ jobs:
       - name: Build production bundle
         run: bun run build
 
+      - name: Run hygiene & token/chunk gate
+        run: bun run check:hygiene --check-dist
+
       - name: Verify dated schedule generation (SCHEDULE.md & SCHEDULE_SYSTEM_DESIGN.md)
         run: |
           bun run generate:schedule
