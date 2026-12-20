@@ -1,16 +1,21 @@
+import type { UnifiedTrackContent } from '@/content/schema';
 import {
   BilingualText,
   CurriculumPhase,
+  DaySlotMeta,
   DesignProblemTranslation,
+  FoundationTopic,
   Language,
   MindmapNodeLayout,
   ProblemTranslation,
   PythonToolkitItem,
   QuickRefRow,
+  RadarDomainConfig,
   StudyItem,
   TechResource,
   ToolkitTranslation,
   TrackId,
+  TrackScheduleConfig,
   WeekMeta,
   WeekTheoryModule,
   WeekTranslation,
@@ -52,9 +57,18 @@ export interface TrackDefinition {
   translations: TrackTranslations;
   timerPresets: { practice: number; mock: number };
   defaultBookmarks: string[];
+  schedule?: TrackScheduleConfig;
+  daySlots?: DaySlotMeta[];
+  radarDomains?: RadarDomainConfig[];
+  foundations?: FoundationTopic[];
+  content?: UnifiedTrackContent;
 }
 
 export interface TrackRuntime extends TrackDefinition {
+  schedule: TrackScheduleConfig;
+  daySlots: DaySlotMeta[];
+  foundations: FoundationTopic[];
+  getDaySlot(dayIndex: number): DaySlotMeta;
   getWeekMeta(week: number): WeekMeta;
   getItemsForDay(dayIndex: number): StudyItem[];
   getItemsForWeek(week: number): StudyItem[];

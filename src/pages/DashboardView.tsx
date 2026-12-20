@@ -91,6 +91,7 @@ export function DashboardView({
         completedCsWeeks,
         todayISO,
         phases: track.phases,
+        radarDomains: track.radarDomains,
       }),
     [
       schedule,
@@ -100,6 +101,7 @@ export function DashboardView({
       completedCsWeeks,
       todayISO,
       track.phases,
+      track.radarDomains,
     ],
   );
 

@@ -83,11 +83,11 @@ export function exportToMarkdown(
   lines.push(
     isSd
       ? isVi
-        ? '# Cadence System Design — Lộ trình 12 Tuần Phỏng vấn'
-        : '# Cadence System Design — 12-Week System Design Schedule'
+        ? `# Cadence System Design — Lộ trình ${track.totalWeeks} Tuần Phỏng vấn`
+        : `# Cadence System Design — ${track.totalWeeks}-Week System Design Schedule`
       : isVi
-        ? '# Cadence DSA — Lộ trình 12 Tuần Phỏng vấn Python'
-        : '# Cadence DSA — 12-Week Python Interview Schedule',
+        ? `# Cadence DSA — Lộ trình ${track.totalWeeks} Tuần Phỏng vấn Python`
+        : `# Cadence DSA — ${track.totalWeeks}-Week Python Interview Schedule`,
   );
   lines.push('');
   lines.push(
@@ -197,16 +197,18 @@ export function exportToMarkdown(
       }
     }
 
-    lines.push('');
-    lines.push(
-      isSd
-        ? isVi
-          ? `**Chủ nhật ${track.capsuleLabel.vi} (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} phút)`
-          : `**Sunday ${track.capsuleLabel.en} (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} min)`
-        : isVi
-          ? `**Chủ nhật Core CS (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} phút)`
-          : `**Sunday Core CS Capsule (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} min)`,
-    );
+    if (weekDays.some((d) => d.coreCs)) {
+      lines.push('');
+      lines.push(
+        isSd
+          ? isVi
+            ? `**Chủ nhật ${track.capsuleLabel.vi} (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} phút)`
+            : `**Sunday ${track.capsuleLabel.en} (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} min)`
+          : isVi
+            ? `**Chủ nhật Core CS (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} phút)`
+            : `**Sunday Core CS Capsule (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} min)`,
+      );
+    }
     lines.push('');
   }
 
@@ -227,17 +229,17 @@ export function exportToICS(
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     isSd
-      ? 'PRODID:-//Cadence System Design//12-Week System Design Plan//EN'
-      : 'PRODID:-//Cadence DSA//12-Week Python Plan//EN',
+      ? `PRODID:-//Cadence System Design//${track.totalWeeks}-Week System Design Plan//EN`
+      : `PRODID:-//Cadence DSA//${track.totalWeeks}-Week Python Plan//EN`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     isSd
       ? isVi
-        ? 'X-WR-CALNAME:Cadence System Design — Lộ trình 12 Tuần'
-        : 'X-WR-CALNAME:Cadence System Design — 12-Week Plan'
+        ? `X-WR-CALNAME:Cadence System Design — Lộ trình ${track.totalWeeks} Tuần`
+        : `X-WR-CALNAME:Cadence System Design — ${track.totalWeeks}-Week Plan`
       : isVi
-        ? 'X-WR-CALNAME:Cadence DSA — Lộ trình 12 Tuần'
-        : 'X-WR-CALNAME:Cadence DSA — 12-Week Plan',
+        ? `X-WR-CALNAME:Cadence DSA — Lộ trình ${track.totalWeeks} Tuần`
+        : `X-WR-CALNAME:Cadence DSA — ${track.totalWeeks}-Week Plan`,
   ];
 
   const dtstamp = '20261220T000000Z';
@@ -541,10 +543,21 @@ export function parseImportedJSON(
         ? parsed.bookmarkedResourceIds.filter((id): id is string => typeof id === 'string')
         : [],
       completedCsWeeks: Array.isArray(parsed.completedCsWeeks)
-        ? parsed.completedCsWeeks.filter((w): w is number => typeof w === 'number' && w >= 1 && w <= 12)
+        ? parsed.completedCsWeeks.filter(
+            (w): w is number => typeof w === 'number' && Number.isInteger(w) && w >= 1,
+          )
         : [],
       completedTheoryWeeks: Array.isArray(parsed.completedTheoryWeeks)
-        ? parsed.completedTheoryWeeks.filter((w): w is number => typeof w === 'number' && w >= 1 && w <= 12)
+        ? parsed.completedTheoryWeeks.filter(
+            (w): w is number => typeof w === 'number' && Number.isInteger(w) && w >= 1,
+          )
+        : [],
+      completedFoundationIds: Array.isArray(parsed.completedFoundationIds)
+        ? Array.from(
+            new Set(
+              parsed.completedFoundationIds.filter((id): id is string => typeof id === 'string'),
+            ),
+          )
         : [],
     };
 

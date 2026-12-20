@@ -54,22 +54,22 @@ function getEdgePath(
   const halfW = nodeSize.width / 2;
   const h = nodeSize.height;
 
-  // Dedicated left-gutter curve for DSA W6 -> W12 so it never crosses W8 or W11
-  if (isDsaTrack && fromWeek === 6 && toWeek === 12) {
+  // Dedicated left-gutter curve for DSA W7 -> W15 so it never crosses W9/W12/W13
+  if (isDsaTrack && fromWeek === 7 && toWeek === 15) {
     const startX = from.cx - halfW + 22;
     const startY = from.y + h;
     const endX = to.cx - halfW;
     const endY = to.y + h / 2;
-    return `M ${startX} ${startY} C ${startX} ${startY + 210}, 110 ${endY}, ${endX} ${endY}`;
+    return `M ${startX} ${startY} C ${startX} ${startY + 340}, ${startX} ${endY}, ${endX} ${endY}`;
   }
 
-  // Slight horizontal offset for DSA W7 -> W10 so it flows gracefully down the right lane
-  if (isDsaTrack && fromWeek === 7 && toWeek === 10) {
+  // Dedicated right-lane curve for DSA W8 -> W11 so it routes cleanly right of W10
+  if (isDsaTrack && fromWeek === 8 && toWeek === 11) {
     const startX = from.cx - 12;
     const startY = from.y + h;
     const endX = to.cx + halfW - 22;
     const endY = to.y;
-    return `M ${startX} ${startY} C ${startX} ${startY + 72}, ${endX} ${endY - 56}, ${endX} ${endY}`;
+    return `M ${startX} ${startY} C ${startX} ${startY + 95}, ${startX} ${endY - 40}, ${endX} ${endY}`;
   }
 
   const startX = from.cx;
@@ -323,7 +323,7 @@ export function RoadmapMindmap({
           {(
             [
               { id: 'diagram', label: copy.mindmap.viewDiagram, icon: Network },
-              { id: 'list', label: copy.mindmap.viewList, icon: List },
+              { id: 'list', label: copy.mindmap.viewListPhases(track.phases.length), icon: List },
             ] as const
           ).map((mode) => {
             const Icon = mode.icon;
@@ -401,7 +401,7 @@ export function RoadmapMindmap({
                   viewBox={`0 0 ${mindmapViewBox.width} ${mindmapViewBox.height}`}
                   className="mx-auto h-auto w-full min-w-[600px]"
                   role="group"
-                  aria-label={trackCopy.diagramAria}
+                  aria-label={trackCopy.diagramAriaFor(track.brand[lang], track.totalWeeks)}
                   onMouseLeave={() => setHoveredWeek(null)}
                 >
                   <defs>
@@ -753,7 +753,7 @@ export function RoadmapMindmap({
             </Drawer>
         </motion.div>
       ) : (
-        /* Accessible 4-Phase List View */
+        /* Accessible Phase List View */
         <motion.div
           key="list"
           initial={{ opacity: 0, y: 4 }}

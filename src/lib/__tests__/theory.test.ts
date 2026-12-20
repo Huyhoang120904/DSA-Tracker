@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_WEEKS } from '@/data/curriculum';
-import { TECH_RESOURCES } from '@/data/resources';
-import {
-  CURRICULUM_PHASES,
-  MINDMAP_EDGES,
-  MINDMAP_NODES,
-  MINDMAP_NODE_SIZE,
-  MINDMAP_VIEWBOX,
-  WEEK_THEORY_MODULES,
-  getDirectUnlockedWeeks,
-  getPrerequisiteChain,
-} from '@/data/theoryCurriculum';
+import { DSA_TRACK } from '@/tracks/dsa';
+
+const ALL_WEEKS = DSA_TRACK.weeks;
+const TECH_RESOURCES = DSA_TRACK.resources;
+const CURRICULUM_PHASES = DSA_TRACK.phases;
+const WEEK_THEORY_MODULES = DSA_TRACK.theoryModules;
+const {
+  viewBox: MINDMAP_VIEWBOX,
+  nodeSize: MINDMAP_NODE_SIZE,
+  nodes: MINDMAP_NODES,
+  edges: MINDMAP_EDGES,
+} = DSA_TRACK.mindmap;
+const getDirectUnlockedWeeks = DSA_TRACK.getDirectUnlockedWeeks;
+const getPrerequisiteChain = DSA_TRACK.getPrerequisiteChain;
 
 describe('theory curriculum & mindmap DAG integrity', () => {
-  it('covers all 12 weeks with complete VI and EN theory content', () => {
-    expect(WEEK_THEORY_MODULES).toHaveLength(12);
-    expect(WEEK_THEORY_MODULES.map((m) => m.week)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('covers all 15 weeks with complete VI and EN theory content', () => {
+    expect(WEEK_THEORY_MODULES).toHaveLength(15);
+    expect(WEEK_THEORY_MODULES.map((m) => m.week)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
 
     for (const mod of WEEK_THEORY_MODULES) {
       expect(mod.readMinutes).toBeGreaterThanOrEqual(5);
@@ -34,11 +38,11 @@ describe('theory curriculum & mindmap DAG integrity', () => {
     }
 
     const phaseWeeks = CURRICULUM_PHASES.flatMap((p) => p.weeks).sort((a, b) => a - b);
-    expect(phaseWeeks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(phaseWeeks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
   });
 
-  it('places all 12 mindmap nodes inside viewBox with zero overlap', () => {
-    expect(MINDMAP_NODES).toHaveLength(12);
+  it('places all 15 mindmap nodes inside viewBox with zero overlap', () => {
+    expect(MINDMAP_NODES).toHaveLength(15);
     const halfW = MINDMAP_NODE_SIZE.width / 2;
     const h = MINDMAP_NODE_SIZE.height;
 
@@ -63,16 +67,16 @@ describe('theory curriculum & mindmap DAG integrity', () => {
   it('forms a valid acyclic DAG with every week reachable from Week 1', () => {
     const indegree = new Map<number, number>();
     const adj = new Map<number, number[]>();
-    for (let w = 1; w <= 12; w++) {
+    for (let w = 1; w <= 15; w++) {
       indegree.set(w, 0);
       adj.set(w, []);
     }
 
     for (const edge of MINDMAP_EDGES) {
       expect(edge.from).toBeGreaterThanOrEqual(1);
-      expect(edge.from).toBeLessThanOrEqual(12);
+      expect(edge.from).toBeLessThanOrEqual(15);
       expect(edge.to).toBeGreaterThanOrEqual(1);
-      expect(edge.to).toBeLessThanOrEqual(12);
+      expect(edge.to).toBeLessThanOrEqual(15);
       adj.get(edge.from)!.push(edge.to);
       indegree.set(edge.to, (indegree.get(edge.to) ?? 0) + 1);
     }
@@ -91,7 +95,7 @@ describe('theory curriculum & mindmap DAG integrity', () => {
         if (indegree.get(v) === 0) queue.push(v);
       }
     }
-    expect(order).toHaveLength(12);
+    expect(order).toHaveLength(15);
 
     // Reachability BFS from Week 1
     const seen = new Set<number>([1]);
@@ -105,15 +109,15 @@ describe('theory curriculum & mindmap DAG integrity', () => {
         }
       }
     }
-    expect(seen.size).toBe(12);
+    expect(seen.size).toBe(15);
   });
 
   it('computes accurate prerequisite chains and direct unlocks', () => {
-    const chain10 = getPrerequisiteChain(10);
-    expect(Array.from(chain10).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 7, 9]);
+    const chain11 = getPrerequisiteChain(11);
+    expect(Array.from(chain11).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 8, 10]);
     expect(getPrerequisiteChain(1).size).toBe(0);
-    expect(getDirectUnlockedWeeks(5).sort((a, b) => a - b)).toEqual([6, 7, 8, 9]);
-    expect(getDirectUnlockedWeeks(12)).toEqual([]);
+    expect(getDirectUnlockedWeeks(6).sort((a, b) => a - b)).toEqual([7, 8, 9, 10]);
+    expect(getDirectUnlockedWeeks(15)).toEqual([]);
   });
 
   it('includes deep-dive sections, valid blog quotes, mini-quiz, and verified resources for every week', () => {
@@ -160,7 +164,7 @@ describe('theory curriculum & mindmap DAG integrity', () => {
       }
     }
 
-    expect(ALL_WEEKS).toHaveLength(12);
+    expect(ALL_WEEKS).toHaveLength(15);
     for (const w of ALL_WEEKS) {
       expect(w.resourceIds.length, `ALL_WEEKS W${w.week} resourceIds`).toBeGreaterThanOrEqual(4);
       for (const rid of w.resourceIds) {

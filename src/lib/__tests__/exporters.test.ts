@@ -22,18 +22,18 @@ describe('exporters', () => {
   };
   const schedule = generateSchedule(settings.startDate, settings.skippedDates);
 
-  it('generates Markdown covering all 12 weeks and exact start/end dates (EN + VI)', () => {
+  it('generates Markdown covering all 15 weeks and exact start/end dates (EN + VI)', () => {
     const mdEn = exportToMarkdown(schedule, {}, settings);
     expect(mdEn).toContain('# Cadence DSA');
     expect(mdEn).toContain('2026-12-21');
-    expect(mdEn).toContain('2027-03-14');
-    for (let w = 1; w <= 12; w++) {
+    expect(mdEn).toContain('2027-04-04');
+    for (let w = 1; w <= 15; w++) {
       expect(mdEn).toContain(`## Week ${w}:`);
     }
 
-    const viSchedule = generateSchedule(settings.startDate, settings.skippedDates, 84, 'vi');
+    const viSchedule = generateSchedule(settings.startDate, settings.skippedDates, 105, 'vi');
     const mdVi = exportToMarkdown(viSchedule, {}, { ...settings, lang: 'vi' });
-    expect(mdVi).toContain('Lộ trình 12 Tuần');
+    expect(mdVi).toContain('Lộ trình 15 Tuần');
     expect(mdVi).toContain('## Tuần 1:');
     expect(mdVi).toContain('| T2 |');
   });
@@ -47,10 +47,10 @@ describe('exporters', () => {
     expect(ics).toContain('DTSTART:20261226T090000');
     expect(ics).toContain('DTEND:20261226T113000');
     const eventCount = (ics.match(/BEGIN:VEVENT/g) ?? []).length;
-    expect(eventCount).toBe(84);
+    expect(eventCount).toBe(105);
   });
 
-  it('generates properly escaped CSV with header + 96 rows', () => {
+  it('generates properly escaped CSV with header + 120 rows', () => {
     const csv = exportToCSV(schedule, {
       'w1-two-sum': {
         rating: 'yellow',
@@ -67,7 +67,7 @@ describe('exporters', () => {
       },
     });
     const lines = csv.split('\n');
-    expect(lines.length).toBe(97); // header + 96 problems
+    expect(lines.length).toBe(121); // header + 120 problems
     expect(csv).toContain('"Need pair sum, use ""hash map"""');
   });
 

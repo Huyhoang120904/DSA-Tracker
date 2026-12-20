@@ -28,6 +28,7 @@ import { Badge } from '@/components/ui/Badge';
 import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
 import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
+import { SectionTocMobileBar, SectionTocSidebar } from './SectionTocSidebar';
 import { TheoryDiagram } from './TheoryDiagram';
 
 const SystemDesignDiagram = React.lazy(() =>
@@ -122,6 +123,7 @@ export function WeekTheorySection({
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'start' });
+    target.focus({ preventScroll: true });
   };
 
   const bookmarkedSet = React.useMemo(() => new Set(bookmarkedIds), [bookmarkedIds]);
@@ -169,7 +171,16 @@ export function WeekTheorySection({
   ].filter((item) => item.show);
 
   return (
-    <article className="min-w-0 rounded-lg border border-border bg-surface">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_212px] lg:items-start lg:gap-5 xl:grid-cols-[minmax(0,1fr)_232px]">
+      <SectionTocMobileBar
+        items={jumpItems}
+        ariaLabel={theory.shortLabel[lang]}
+        heading={copy.foundations.tocTitle}
+        onJump={handleJumpToSection}
+        className="lg:hidden"
+      />
+
+      <article className="min-w-0 rounded-lg border border-border bg-surface">
       {/* Header */}
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex min-w-0 flex-col gap-2">
@@ -220,35 +231,13 @@ export function WeekTheorySection({
         </div>
       </header>
 
-      {/* Quick In-Page Jump Bar */}
-      <nav
-        aria-label={theory.shortLabel[lang]}
-        className="no-scrollbar w-full min-w-0 overflow-x-auto border-b border-border bg-background/60 px-4 py-2.5 sm:px-6"
-      >
-        <div className="flex w-max items-center gap-1.5">
-          {jumpItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={(e) => handleJumpToSection(e, item.id)}
-                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground focus-ring"
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </a>
-            );
-          })}
-        </div>
-      </nav>
-
       {/* Read-Mode Content Sections */}
       <div className="divide-y divide-border">
         {/* 1. Mental Model & Visual Diagram */}
         <section
           id="theory-intuition"
-          className="grid scroll-mt-4 gap-6 px-5 py-6 sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:items-center"
+          tabIndex={-1}
+          className="grid scroll-mt-20 gap-6 px-5 py-6 outline-none sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] xl:items-center"
         >
           <div className="flex flex-col gap-3">
             <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -274,10 +263,10 @@ export function WeekTheorySection({
                   />
                 }
               >
-                <SystemDesignDiagram week={week} lang={lang} />
+                <SystemDesignDiagram week={week} diagramKey={theory.diagramKey} lang={lang} />
               </React.Suspense>
             ) : (
-              <TheoryDiagram week={week} lang={lang} />
+              <TheoryDiagram week={week} diagramKey={theory.diagramKey} lang={lang} />
             )}
             <figcaption className="text-xs leading-relaxed text-muted-foreground">
               <Md text={theory.diagramCaption[lang]} />
@@ -289,7 +278,8 @@ export function WeekTheorySection({
         {theory.deepDiveSections.length > 0 ? (
           <section
             id="theory-deep-dive"
-            className="flex scroll-mt-4 flex-col gap-2 px-5 py-6 sm:px-6"
+            tabIndex={-1}
+            className="flex scroll-mt-20 flex-col gap-2 px-5 py-6 outline-none sm:px-6"
           >
             <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
               <BookOpenText className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -473,7 +463,8 @@ export function WeekTheorySection({
         {theory.blogQuotes.length > 0 ? (
           <section
             id="theory-quotes"
-            className="flex scroll-mt-4 flex-col gap-4 px-5 py-6 sm:px-6"
+            tabIndex={-1}
+            className="flex scroll-mt-20 flex-col gap-4 px-5 py-6 outline-none sm:px-6"
           >
             <div className="flex flex-col gap-1">
               <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -532,7 +523,7 @@ export function WeekTheorySection({
         ) : null}
 
         {/* 4. Patterns, Core Template, Dry-Run & Common Pitfalls */}
-        <section id="theory-patterns" className="scroll-mt-4 divide-y divide-border">
+        <section id="theory-patterns" tabIndex={-1} className="scroll-mt-20 divide-y divide-border outline-none">
           {/* Prompt Signals -> Pattern Decision Table */}
           <div className="flex flex-col gap-3 px-5 py-6 sm:px-6">
             <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -672,7 +663,8 @@ export function WeekTheorySection({
         {theory.miniQuiz.length > 0 ? (
           <section
             id="theory-quiz"
-            className="flex scroll-mt-4 flex-col gap-4 px-5 py-6 sm:px-6"
+            tabIndex={-1}
+            className="flex scroll-mt-20 flex-col gap-4 px-5 py-6 outline-none sm:px-6"
           >
             <div className="flex flex-col gap-1">
               <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -745,7 +737,8 @@ export function WeekTheorySection({
         {weekResources.length > 0 ? (
           <section
             id="theory-resources"
-            className="flex scroll-mt-4 flex-col gap-4 px-5 py-6 sm:px-6"
+            tabIndex={-1}
+            className="flex scroll-mt-20 flex-col gap-4 px-5 py-6 outline-none sm:px-6"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-col gap-1">
@@ -854,6 +847,16 @@ export function WeekTheorySection({
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Button>
       </footer>
-    </article>
+      </article>
+
+      <SectionTocSidebar
+        items={jumpItems}
+        ariaLabel={theory.shortLabel[lang]}
+        heading={copy.foundations.tocTitle}
+        backToTopLabel={copy.foundations.backToTop}
+        resetKey={`${track.id}-${week}`}
+        onJump={handleJumpToSection}
+      />
+    </div>
   );
 }

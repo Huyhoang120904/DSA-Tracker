@@ -6,6 +6,7 @@ import { EASE_OUT_EXPO, svgDrawVariants } from '@/lib/motion';
 
 interface TheoryDiagramProps {
   week: number;
+  diagramKey?: number | string;
   lang: Language;
 }
 
@@ -58,11 +59,12 @@ const diagramRevealVariants: Variants = {
   }),
 };
 
-export function TheoryDiagram({ week, lang }: TheoryDiagramProps) {
+export function TheoryDiagram({ week, diagramKey, lang }: TheoryDiagramProps) {
   const isVi = lang === 'vi';
   const prefersReduced = Boolean(useReducedMotion());
   const [replayKey, setReplayKey] = React.useState(0);
-  const id = `td-w${week}`;
+  const sceneKey = diagramKey ?? week;
+  const id = `td-${String(sceneKey).replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const drawPath = (delay = 0.25, duration = 0.5) =>
     prefersReduced
@@ -85,7 +87,236 @@ export function TheoryDiagram({ week, lang }: TheoryDiagramProps) {
         };
 
   const renderScene = () => {
-    switch (week) {
+    switch (sceneKey) {
+      case 'dsa-foundations': {
+        // Big-O growth curves + Recursion call stack frames
+        const curves = [
+          { d: 'M 42 174 L 280 174', color: C.green, label: 'O(1)', lx: 288, ly: 177 },
+          { d: 'M 42 174 Q 110 156 280 148', color: C.green, label: 'O(log n)', lx: 288, ly: 151 },
+          { d: 'M 42 174 L 280 108', color: C.primary, label: 'O(n)', lx: 288, ly: 111 },
+          { d: 'M 42 174 Q 175 130 280 68', color: C.yellow, label: 'O(n log n)', lx: 288, ly: 71 },
+          { d: 'M 42 174 Q 130 142 178 44', color: C.red, label: 'O(n²)', lx: 186, ly: 48 },
+        ];
+        const frames = [
+          { label: 'fact(1) -> 1', y: 58, fill: C.greenSoft, stroke: C.green },
+          { label: 'fact(2) -> 2 * f(1)', y: 94, fill: C.primarySoft, stroke: C.primary },
+          { label: 'fact(3) -> 3 * f(2)', y: 130, fill: C.primarySoft, stroke: C.primary },
+          { label: 'fact(4) -> 4 * f(3)', y: 166, fill: C.elevated, stroke: C.border },
+        ];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="42" y="28" fill={C.muted} fontSize="11.5" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Đường cong tăng trưởng Big-O' : 'Big-O Growth Curves'}
+            </text>
+            {/* Axes */}
+            <line x1="42" y1="176" x2="284" y2="176" stroke={C.border} strokeWidth="1.5" />
+            <line x1="42" y1="42" x2="42" y2="176" stroke={C.border} strokeWidth="1.5" />
+            <text x="276" y="194" textAnchor="end" fill={C.muted} fontSize="10.5" fontFamily={FONT_MONO}>
+              n →
+            </text>
+            {curves.map((cv, i) => (
+              <motion.g key={cv.label}>
+                <motion.path
+                  d={cv.d}
+                  fill="none"
+                  stroke={cv.color}
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  {...drawPath(0.08 + i * 0.08, 0.55)}
+                />
+                <motion.text
+                  x={cv.lx}
+                  y={cv.ly}
+                  fill={cv.color}
+                  fontSize="10.5"
+                  fontFamily={FONT_MONO}
+                  fontWeight="600"
+                  {...revealGroup(0.32 + i * 0.06, 2)}
+                >
+                  {cv.label}
+                </motion.text>
+              </motion.g>
+            ))}
+
+            {/* Divider */}
+            <line x1="368" y1="24" x2="368" y2="196" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+
+            {/* Call Stack */}
+            <text x="394" y="28" fill={C.muted} fontSize="11.5" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Call Stack đệ quy (LIFO)' : 'Recursion Call Stack (LIFO)'}
+            </text>
+            {frames.map((fr, i) => (
+              <motion.g key={fr.label} {...revealGroup(0.18 + (frames.length - 1 - i) * 0.09, 6)}>
+                <rect
+                  x="394"
+                  y={fr.y - 16}
+                  width="210"
+                  height="28"
+                  rx="6"
+                  fill={fr.fill}
+                  stroke={fr.stroke}
+                  strokeWidth="1.5"
+                />
+                <text x="499" y={fr.y + 2} textAnchor="middle" fill={C.fg} fontSize="11.5" fontFamily={FONT_MONO} fontWeight="600">
+                  {fr.label}
+                </text>
+              </motion.g>
+            ))}
+            <motion.text x="499" y="198" textAnchor="middle" fill={C.muted} fontSize="10.5" fontFamily={FONT_SANS} {...revealGroup(0.6, 2)}>
+              {isVi ? 'Độ sâu = O(h) bộ nhớ stack' : 'Max depth = O(h) stack space'}
+            </motion.text>
+          </>
+        );
+      }
+      case 'dsa-dp2': {
+        // 2D DP cell dependency + 3-state machine (Hold -> Sold -> Rest)
+        const cells = [
+          { r: 0, c: 0, val: 'dp[i-1][j-1]', fill: C.primarySoft, stroke: C.primary },
+          { r: 0, c: 1, val: 'dp[i-1][j]', fill: C.elevated, stroke: C.border },
+          { r: 1, c: 0, val: 'dp[i][j-1]', fill: C.elevated, stroke: C.border },
+          { r: 1, c: 1, val: 'dp[i][j]', fill: C.greenSoft, stroke: C.green },
+        ];
+        const states = [
+          { label: 'Hold', sub: isVi ? 'đang giữ' : 'own stock', x: 386, y: 80, fill: C.primarySoft, stroke: C.primary },
+          { label: 'Sold', sub: isVi ? 'vừa bán' : 'sold today', x: 512, y: 80, fill: C.greenSoft, stroke: C.green },
+          { label: 'Rest', sub: isVi ? 'nghỉ chờ' : 'cooldown', x: 449, y: 156, fill: C.yellowSoft, stroke: C.yellow },
+        ];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="36" y="30" fill={C.muted} fontSize="11.5" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Chuyển trạng thái DP 2D' : '2D DP Grid Transition'}
+            </text>
+            {cells.map((cell, i) => {
+              const x = 36 + cell.c * 144;
+              const y = 52 + cell.r * 66;
+              return (
+                <motion.g key={cell.val} {...revealGroup(0.06 + i * 0.08, 4)}>
+                  <rect x={x} y={y} width="122" height="48" rx="7" fill={cell.fill} stroke={cell.stroke} strokeWidth={cell.r === 1 && cell.c === 1 ? 2 : 1.4} />
+                  <text x={x + 61} y={y + 28} textAnchor="middle" fill={C.fg} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">
+                    {cell.val}
+                  </text>
+                </motion.g>
+              );
+            })}
+            <motion.path d="M 152 96 L 182 118" fill="none" stroke={C.primary} strokeWidth="1.8" markerEnd={`url(#${id}-primary)`} {...drawPath(0.32, 0.35)} />
+            <motion.path d="M 241 100 L 241 116" fill="none" stroke={C.border} strokeWidth="1.6" markerEnd={`url(#${id}-muted)`} {...drawPath(0.36, 0.3)} />
+            <motion.path d="M 158 142 L 178 142" fill="none" stroke={C.border} strokeWidth="1.6" markerEnd={`url(#${id}-muted)`} {...drawPath(0.4, 0.3)} />
+            <text x="174" y="192" textAnchor="middle" fill={C.muted} fontSize="10.5" fontFamily={FONT_SANS}>
+              {isVi ? 'Match: lấy chéo · Lệch: 1 + min(3 hướng)' : 'Match: diagonal · Diff: 1 + min(3 neighbors)'}
+            </text>
+
+            <line x1="344" y1="24" x2="344" y2="196" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+
+            <text x="492" y="30" textAnchor="middle" fill={C.muted} fontSize="11.5" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Máy trạng thái Cooldown' : 'Cooldown State Machine'}
+            </text>
+            {states.map((st, i) => (
+              <motion.g key={st.label} {...revealGroup(0.18 + i * 0.1, 4)}>
+                <rect x={st.x} y={st.y - 22} width="96" height="44" rx="8" fill={st.fill} stroke={st.stroke} strokeWidth="1.6" />
+                <text x={st.x + 48} y={st.y - 2} textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">
+                  {st.label}
+                </text>
+                <text x={st.x + 48} y={st.y + 13} textAnchor="middle" fill={C.muted} fontSize="10" fontFamily={FONT_SANS}>
+                  {st.sub}
+                </text>
+              </motion.g>
+            ))}
+            <motion.path d="M 482 80 L 510 80" fill="none" stroke={C.green} strokeWidth="1.8" markerEnd={`url(#${id}-green)`} {...drawPath(0.45, 0.35)} />
+            <motion.path d="M 556 102 L 530 132" fill="none" stroke={C.border} strokeWidth="1.6" markerEnd={`url(#${id}-muted)`} {...drawPath(0.52, 0.35)} />
+            <motion.path d="M 464 132 L 438 104" fill="none" stroke={C.primary} strokeWidth="1.8" markerEnd={`url(#${id}-primary)`} {...drawPath(0.58, 0.35)} />
+          </>
+        );
+      }
+      case 'dsa-bits-matrix': {
+        // XOR cancellation + 90-degree Matrix Transpose & Row Reverse
+        const src = [
+          ['1', '2'],
+          ['3', '4'],
+        ];
+        const trn = [
+          ['1', '3'],
+          ['2', '4'],
+        ];
+        const rot = [
+          ['3', '1'],
+          ['4', '2'],
+        ];
+        const drawGrid = (x0: number, y0: number, vals: string[][], label: string, accent?: string, delay = 0.1) => (
+          <motion.g key={label} {...revealGroup(delay, 4)}>
+            {vals.map((row, r) =>
+              row.map((v, c) => (
+                <g key={`${r}-${c}`}>
+                  <rect
+                    x={x0 + c * 32}
+                    y={y0 + r * 32}
+                    width="30"
+                    height="30"
+                    rx="4"
+                    fill={accent ?? C.elevated}
+                    stroke={accent ? C.green : C.border}
+                    strokeWidth="1.3"
+                  />
+                  <text x={x0 + c * 32 + 15} y={y0 + r * 32 + 20} textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">
+                    {v}
+                  </text>
+                </g>
+              )),
+            )}
+            <text x={x0 + 31} y={y0 + 82} textAnchor="middle" fill={C.muted} fontSize="10.5" fontFamily={FONT_SANS} fontWeight="600">
+              {label}
+            </text>
+          </motion.g>
+        );
+
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="34" y="30" fill={C.muted} fontSize="11.5" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Triệt tiêu XOR (a ^ a = 0)' : 'XOR Cancellation (a ^ a = 0)'}
+            </text>
+            {[
+              { txt: '4', fill: C.greenSoft, stroke: C.green },
+              { txt: '1', fill: C.elevated, stroke: C.border },
+              { txt: '2', fill: C.elevated, stroke: C.border },
+              { txt: '1', fill: C.elevated, stroke: C.border },
+              { txt: '2', fill: C.elevated, stroke: C.border },
+            ].map((tok, i) => (
+              <motion.g key={`${tok.txt}-${i}`} {...revealGroup(0.08 + i * 0.06, 4)}>
+                <rect x={34 + i * 44} y="62" width="34" height="36" rx="6" fill={tok.fill} stroke={tok.stroke} strokeWidth={i === 0 ? 2 : 1.3} />
+                <text x={51 + i * 44} y="85" textAnchor="middle" fill={C.fg} fontSize="14" fontFamily={FONT_MONO} fontWeight="600">
+                  {tok.txt}
+                </text>
+                {i < 4 ? (
+                  <text x={73 + i * 44} y="85" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_MONO}>
+                    ^
+                  </text>
+                ) : null}
+              </motion.g>
+            ))}
+            <motion.path d="M 95 100 Q 139 124 183 100" fill="none" stroke={C.red} strokeWidth="1.5" strokeDasharray="3 3" {...drawPath(0.35, 0.35)} />
+            <motion.path d="M 139 100 Q 183 136 227 100" fill="none" stroke={C.primary} strokeWidth="1.5" strokeDasharray="3 3" {...drawPath(0.42, 0.35)} />
+            <motion.text x="140" y="152" textAnchor="middle" fill={C.greenText} fontSize="12.5" fontFamily={FONT_MONO} fontWeight="700" {...revealGroup(0.55, 2)}>
+              = 4 ^ 0 ^ 0 = 4
+            </motion.text>
+            <text x="140" y="176" textAnchor="middle" fill={C.muted} fontSize="10.5" fontFamily={FONT_SANS}>
+              {isVi ? 'O(n) time · O(1) extra space' : 'O(n) time · O(1) extra space'}
+            </text>
+
+            <line x1="286" y1="24" x2="286" y2="196" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+
+            <text x="456" y="30" textAnchor="middle" fill={C.muted} fontSize="11.5" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Xoay 90° tại chỗ = Transpose + Reverse' : '90° In-Place = Transpose + Reverse'}
+            </text>
+            {drawGrid(316, 66, src, isVi ? 'Gốc' : 'Input', undefined, 0.14)}
+            <motion.path d="M 384 98 L 414 98" fill="none" stroke={C.primary} strokeWidth="1.8" markerEnd={`url(#${id}-primary)`} {...drawPath(0.34, 0.3)} />
+            {drawGrid(422, 66, trn, 'Transpose', C.primarySoft, 0.28)}
+            <motion.path d="M 490 98 L 520 98" fill="none" stroke={C.green} strokeWidth="1.8" markerEnd={`url(#${id}-green)`} {...drawPath(0.48, 0.3)} />
+            {drawGrid(528, 66, rot, isVi ? 'Reverse hàng' : 'Rev. Rows', C.greenSoft, 0.42)}
+          </>
+        );
+      }
       case 1: {
         // Arrays & Hashing: Complement lookup O(1)
         const nums = [2, 7, 11, 15];
@@ -727,7 +958,7 @@ export function TheoryDiagram({ week, lang }: TheoryDiagramProps) {
   return (
     <div className="relative w-full">
       <svg
-        key={`${week}-${replayKey}`}
+        key={`${String(sceneKey)}-${replayKey}`}
         viewBox="0 0 640 220"
         className="h-auto w-full rounded-md border border-border bg-background"
         role="img"

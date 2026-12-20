@@ -126,18 +126,6 @@ export interface ComputeDashboardMetricsInput {
 }
 
 const DIFFICULTY_ORDER: Difficulty[] = ['Easy', 'Medium', 'Hard'];
-const TOTAL_WEEKS = 12;
-
-const SKILL_RADAR_DOMAINS: Array<{ id: string; label: BilingualText; weeks: number[] }> = [
-  { id: 'arrays', label: { vi: 'Mảng & Window', en: 'Arrays & Window' }, weeks: [1, 2] },
-  { id: 'linear', label: { vi: 'Stack, BS & List', en: 'Stack, BS & List' }, weeks: [3, 4] },
-  { id: 'trees', label: { vi: 'Cây, BST & Trie', en: 'Trees, BST & Trie' }, weeks: [5, 6] },
-  { id: 'heaps', label: { vi: 'Heap & Intervals', en: 'Heaps & Intervals' }, weeks: [7] },
-  { id: 'backtrack', label: { vi: 'Quay lui & Tham lam', en: 'Backtrack & Greedy' }, weeks: [8] },
-  { id: 'graphs', label: { vi: 'Đồ thị & Dijkstra', en: 'Graphs & Dijkstra' }, weeks: [9, 10] },
-  { id: 'dp', label: { vi: 'Quy hoạch động', en: 'Dynamic Prog.' }, weeks: [11] },
-  { id: 'capstone', label: { vi: 'Mock & Phỏng vấn', en: 'Mocks & Interview' }, weeks: [12] },
-];
 
 export function computeDashboardMetrics({
   schedule,
@@ -165,8 +153,18 @@ export function computeDashboardMetrics({
     }
   }
 
-  const theoryDoneSet = new Set(completedTheoryWeeks.filter((w) => w >= 1 && w <= TOTAL_WEEKS));
-  const csDoneSet = new Set(completedCsWeeks.filter((w) => w >= 1 && w <= TOTAL_WEEKS));
+  const weekNumberSet = new Set<number>();
+  for (const phase of phases) {
+    for (const w of phase.weeks) weekNumberSet.add(w);
+  }
+  for (const day of schedule.days) {
+    weekNumberSet.add(day.week);
+  }
+  const weekNumbers = Array.from(weekNumberSet).sort((a, b) => a - b);
+  const validWeekSet = new Set(weekNumbers);
+
+  const theoryDoneSet = new Set(completedTheoryWeeks.filter((w) => validWeekSet.has(w)));
+  const csDoneSet = new Set(completedCsWeeks.filter((w) => validWeekSet.has(w)));
 
   let mastered = 0;
   let yellow = 0;
@@ -187,7 +185,7 @@ export function computeDashboardMetrics({
   }
 
   const weekMap = new Map<number, WeekProgressRow>();
-  for (let w = 1; w <= TOTAL_WEEKS; w++) {
+  for (const w of weekNumbers) {
     weekMap.set(w, {
       week: w,
       mastered: 0,
@@ -197,7 +195,7 @@ export function computeDashboardMetrics({
       total: 0,
       theoryDone: theoryDoneSet.has(w),
       csDone: csDoneSet.has(w),
-      firstDayIndex: weekFirstDay.get(w) ?? (w - 1) * 7,
+      firstDayIndex: weekFirstDay.get(w) ?? 0,
     });
   }
 
@@ -253,7 +251,9 @@ export function computeDashboardMetrics({
   const byDifficulty = DIFFICULTY_ORDER.map((diff) => diffMap.get(diff)!);
 
   const byPhase: PhaseProgressSummary[] = phases.map((phase) => {
-    const weeks = phase.weeks.map((w) => weekMap.get(w)!);
+    const weeks = phase.weeks
+      .map((w) => weekMap.get(w))
+      .filter((r): r is WeekProgressRow => Boolean(r));
     return {
       id: phase.id,
       title: phase.title,
@@ -269,13 +269,14 @@ export function computeDashboardMetrics({
     };
   });
 
-  // Cumulative burn-up & weekly stacked breakdown (W1..W12)
+  // Cumulative burn-up & weekly stacked breakdown
   let plannedTotal = 0;
   let attemptedTotal = 0;
   let masteredTotal = 0;
   const weeklyCumulative: WeeklyCumulativePoint[] = [];
-  for (let w = 1; w <= TOTAL_WEEKS; w++) {
-    const row = weekMap.get(w)!;
+  for (const w of weekNumbers) {
+    const row = weekMap.get(w);
+    if (!row) continue;
     const weekAttempted = row.mastered + row.yellow + row.red;
     plannedTotal += row.total;
     attemptedTotal += weekAttempted;
@@ -296,15 +297,14 @@ export function computeDashboardMetrics({
 
   const activeRadarDomains =
     radarDomains ??
-    (phases === DSA_TRACK.phases
-      ? SKILL_RADAR_DOMAINS
-      : phases.map((phase) => ({
-          id: `phase-${phase.id}`,
-          label: phase.title,
-          weeks: phase.weeks,
-        })));
+    (phases === DSA_TRACK.phases ? DSA_TRACK.radarDomains : undefined) ??
+    phases.map((phase) => ({
+      id: `phase-${phase.id}`,
+      label: phase.title,
+      weeks: phase.weeks,
+    }));
 
-  // 8-domain skill radar (defaults to DSA domains for DSA track, or phases for custom tracks)
+  // Skill radar (defaults to track radarDomains when provided, or phases)
   const skillRadar: SkillRadarAxis[] = activeRadarDomains.map((domain) => {
     let domMastered = 0;
     let domAttempted = 0;
@@ -442,9 +442,9 @@ export function computeDashboardMetrics({
       attempted,
       masteryPct,
       theoryDone: theoryDoneSet.size,
-      theoryTotal: TOTAL_WEEKS,
+      theoryTotal: weekNumbers.length,
       csDone: csDoneSet.size,
-      csTotal: TOTAL_WEEKS,
+      csTotal: weekNumbers.length,
       loggedMinutes: Math.round(totalSeconds / 60),
       skippedDaysCount: schedule.skippedDateSet.size,
       currentCourseDay: todayDayIndex + 1,

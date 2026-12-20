@@ -1,45 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { TECH_RESOURCES } from '@/data/resources';
-import {
-  SD_ALL_PROBLEMS,
-  SD_ALL_PROBLEMS_VI,
-  SD_MINDMAP_EDGES,
-  SD_MINDMAP_NODES,
-  SD_MINDMAP_NODE_SIZE,
-  SD_MINDMAP_VIEWBOX,
-  SD_PHASES,
-  SD_QUICK_TABLE,
-  SD_RESOURCES,
-  SD_THEORY_MODULES,
-  SD_TOOLKIT_ITEMS,
-  SD_WEEKS,
-} from '@/data/systemDesign';
-import {
-  SD_QUICK_TABLE_VI,
-  SD_RESOURCES_VI,
-  SD_TOOLKIT_VI,
-  SD_WEEKS_VI,
-} from '@/data/systemDesign/translationsWeeks.vi';
+import { DesignProblemTranslation } from '@/data/types';
+import { DSA_TRACK } from '@/tracks/dsa';
 import { SYSTEM_DESIGN_TRACK } from '@/tracks/systemDesign';
 
-describe('system design track content & integrity', () => {
-  it('covers 12 weeks [1..12] and exactly 84 items mapped 1:1 to dayIndex 0..83', () => {
-    expect(SD_WEEKS).toHaveLength(12);
-    expect(SD_WEEKS.map((w) => w.week)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+const TECH_RESOURCES = DSA_TRACK.resources;
+const SD_ALL_PROBLEMS = SYSTEM_DESIGN_TRACK.items;
+const SD_WEEKS = SYSTEM_DESIGN_TRACK.weeks;
+const SD_PHASES = SYSTEM_DESIGN_TRACK.phases;
+const SD_THEORY_MODULES = SYSTEM_DESIGN_TRACK.theoryModules;
+const SD_FOUNDATIONS = SYSTEM_DESIGN_TRACK.foundations;
+const SD_RESOURCES = SYSTEM_DESIGN_TRACK.resources;
+const SD_TOOLKIT_ITEMS = SYSTEM_DESIGN_TRACK.toolkitItems;
+const SD_QUICK_TABLE = SYSTEM_DESIGN_TRACK.quickTable;
+const {
+  viewBox: SD_MINDMAP_VIEWBOX,
+  nodeSize: SD_MINDMAP_NODE_SIZE,
+  nodes: SD_MINDMAP_NODES,
+  edges: SD_MINDMAP_EDGES,
+} = SYSTEM_DESIGN_TRACK.mindmap;
+const {
+  items: SD_ALL_PROBLEMS_VI_RAW,
+  weeks: SD_WEEKS_VI,
+  resources: SD_RESOURCES_VI,
+  toolkit: SD_TOOLKIT_VI,
+  quickTable: SD_QUICK_TABLE_VI,
+} = SYSTEM_DESIGN_TRACK.translations;
+const SD_ALL_PROBLEMS_VI = SD_ALL_PROBLEMS_VI_RAW as Record<string, DesignProblemTranslation>;
 
-    expect(SD_ALL_PROBLEMS).toHaveLength(84);
+describe('system design track content & integrity', () => {
+  it('covers 15 weeks [1..15] and exactly 105 items mapped 1:1 to dayIndex 0..104', () => {
+    expect(SD_WEEKS).toHaveLength(15);
+    expect(SD_WEEKS.map((w) => w.week)).toEqual(
+      Array.from({ length: 15 }, (_, idx) => idx + 1),
+    );
+
+    expect(SD_ALL_PROBLEMS).toHaveLength(105);
     const seenIds = new Set<string>();
     const seenDays = new Set<number>();
     const toolkitIds = new Set(SD_TOOLKIT_ITEMS.map((t) => t.id));
 
     for (const item of SD_ALL_PROBLEMS) {
+      if (item.kind !== 'design') throw new Error(`Unexpected non-design item: ${item.id}`);
       expect(item.kind).toBe('design');
       expect(item.id).toMatch(/^sd-w\d{1,2}-[a-z0-9-]+$/);
       expect(seenIds.has(item.id), `Duplicate ID ${item.id}`).toBe(false);
       seenIds.add(item.id);
 
       expect(item.dayIndex).toBeGreaterThanOrEqual(0);
-      expect(item.dayIndex).toBeLessThanOrEqual(83);
+      expect(item.dayIndex).toBeLessThanOrEqual(104);
       expect(seenDays.has(item.dayIndex), `Duplicate dayIndex ${item.dayIndex}`).toBe(false);
       seenDays.add(item.dayIndex);
 
@@ -75,18 +83,23 @@ describe('system design track content & integrity', () => {
       expect(item.hint.trim().length, `${item.id} hint`).toBeGreaterThan(10);
       expect(item.edgeCases.length, `${item.id} edgeCases`).toBeGreaterThanOrEqual(3);
 
-      if (item.week === 12) {
-        expect(item.exerciseType, `${item.id} W12 mock`).toBe('mock');
-        expect(item.isMockSession, `${item.id} W12 isMockSession`).toBe(true);
-        expect(item.timeboxMinutes, `${item.id} W12 timebox`).toBe(45);
+      if (item.week === SYSTEM_DESIGN_TRACK.totalWeeks) {
+        expect(item.exerciseType, `${item.id} W15 mock`).toBe('mock');
+        expect(item.isMockSession, `${item.id} W15 isMockSession`).toBe(true);
+        expect(item.timeboxMinutes, `${item.id} W15 timebox`).toBe(45);
       }
     }
 
-    expect(seenDays.size).toBe(84);
+    expect(seenDays.size).toBe(105);
+
+    // Preserved legacy IDs remain on shifted weeks so localStorage progress stays intact
+    expect(SYSTEM_DESIGN_TRACK.getItemsForWeek(2).some((i) => i.id.startsWith('sd-w1-'))).toBe(true);
+    expect(SYSTEM_DESIGN_TRACK.getItemsForWeek(15).every((i) => i.id.startsWith('sd-w12-'))).toBe(true);
   });
 
   it('has 100% Vietnamese translation coverage with matching array lengths', () => {
     for (const item of SD_ALL_PROBLEMS) {
+      if (item.kind !== 'design') throw new Error(`Unexpected non-design item: ${item.id}`);
       const tr = SD_ALL_PROBLEMS_VI[item.id];
       expect(tr, `Missing VI translation for ${item.id}`).toBeDefined();
       expect(tr.prompt.trim().length, `${item.id} vi.prompt`).toBeGreaterThan(0);
@@ -154,12 +167,70 @@ describe('system design track content & integrity', () => {
     }
   });
 
-  it('meets theory module quality bar across all 12 weeks', () => {
-    expect(SD_THEORY_MODULES).toHaveLength(12);
-    expect(SD_THEORY_MODULES.map((m) => m.week)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  it('includes 10 deep bilingual SD foundation topics with canonical deepReadings & valid resources', () => {
+    expect(SD_FOUNDATIONS).toHaveLength(10);
+    expect(SD_FOUNDATIONS.map((f) => f.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(SD_FOUNDATIONS.map((f) => f.id)).toEqual([
+      'sd-f-networking-protocols',
+      'sd-f-web-request-lifecycle',
+      'sd-f-latency-throughput',
+      'sd-f-availability-nines',
+      'sd-f-storage-engines',
+      'sd-f-replication-sharding',
+      'sd-f-caching-architecture',
+      'sd-f-async-messaging',
+      'sd-f-distributed-correctness',
+      'sd-f-estimation-tradeoffs',
+    ]);
+
+    const sdResIds = new Set(SD_RESOURCES.map((r) => r.id));
+    let totalMinutes = 0;
+    let totalReadings = 0;
+    for (const topic of SD_FOUNDATIONS) {
+      totalMinutes += topic.readMinutes;
+      totalReadings += topic.deepReadings.length;
+      expect(topic.readMinutes, `${topic.id} readMinutes`).toBeGreaterThanOrEqual(20);
+      expect(topic.readMinutes, `${topic.id} readMinutes`).toBeLessThanOrEqual(35);
+      expect(topic.shortTitle?.vi.trim().length, `${topic.id} shortTitle.vi`).toBeGreaterThan(0);
+      expect(topic.shortTitle?.en.trim().length, `${topic.id} shortTitle.en`).toBeGreaterThan(0);
+      expect(topic.badge.vi.trim().length).toBeGreaterThan(0);
+      expect(topic.badge.en.trim().length).toBeGreaterThan(0);
+      expect(topic.title.vi.trim().length).toBeGreaterThan(0);
+      expect(topic.title.en.trim().length).toBeGreaterThan(0);
+      expect(topic.summary.vi.trim().length).toBeGreaterThan(0);
+      expect(topic.summary.en.trim().length).toBeGreaterThan(0);
+      expect(topic.whyItMatters.vi.trim().length).toBeGreaterThan(0);
+      expect(topic.whyItMatters.en.trim().length).toBeGreaterThan(0);
+      expect(topic.concepts.length, `${topic.id} concepts`).toBeGreaterThanOrEqual(4);
+      for (const c of topic.concepts) {
+        expect(c.bullets.length, `${topic.id} concept bullets`).toBeGreaterThanOrEqual(3);
+      }
+      expect(topic.rulesOfThumb.length).toBeGreaterThanOrEqual(3);
+      expect(topic.pitfalls.length).toBeGreaterThanOrEqual(3);
+      expect(topic.quickCheck.length).toBeGreaterThanOrEqual(3);
+      expect(topic.deepReadings.length, `${topic.id} deepReadings`).toBeGreaterThanOrEqual(4);
+      for (const dr of topic.deepReadings) {
+        expect(dr.url, `${topic.id} dr.url`).toMatch(/^https:\/\//);
+        expect(dr.whyRead.vi.trim().length).toBeGreaterThan(10);
+        expect(dr.whyRead.en.trim().length).toBeGreaterThan(10);
+      }
+      for (const rid of topic.resourceIds ?? []) {
+        expect(sdResIds.has(rid), `${topic.id} unknown resourceId ${rid}`).toBe(true);
+      }
+    }
+    expect(totalMinutes).toBeGreaterThanOrEqual(240);
+    expect(totalReadings).toBeGreaterThanOrEqual(40);
+  });
+
+  it('meets theory module quality bar across all 15 weeks', () => {
+    expect(SD_THEORY_MODULES).toHaveLength(15);
+    expect(SD_THEORY_MODULES.map((m) => m.week)).toEqual(
+      Array.from({ length: 15 }, (_, idx) => idx + 1),
+    );
 
     const sdResIds = new Set(SD_RESOURCES.map((r) => r.id));
     for (const mod of SD_THEORY_MODULES) {
+      expect(mod.diagramKey, `W${mod.week} diagramKey`).toBeDefined();
       expect(mod.readMinutes, `W${mod.week} readMinutes`).toBeGreaterThanOrEqual(15);
       expect(mod.readMinutes, `W${mod.week} readMinutes`).toBeLessThanOrEqual(25);
       expect(mod.shortLabel.vi.trim().length).toBeGreaterThan(2);
@@ -201,12 +272,18 @@ describe('system design track content & integrity', () => {
       }
     }
 
+    expect(SD_PHASES).toHaveLength(5);
     const phaseWeeks = SD_PHASES.flatMap((p) => p.weeks).sort((a, b) => a - b);
-    expect(phaseWeeks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(phaseWeeks).toEqual(Array.from({ length: 15 }, (_, idx) => idx + 1));
+
+    const radarWeeks = (SYSTEM_DESIGN_TRACK.radarDomains ?? [])
+      .flatMap((d) => d.weeks)
+      .sort((a, b) => a - b);
+    expect(radarWeeks).toEqual(Array.from({ length: 15 }, (_, idx) => idx + 1));
   });
 
-  it('places all 12 mindmap nodes inside viewBox with zero overlap and forms a valid DAG', () => {
-    expect(SD_MINDMAP_NODES).toHaveLength(12);
+  it('places all 15 mindmap nodes inside viewBox with zero overlap and forms a valid DAG', () => {
+    expect(SD_MINDMAP_NODES).toHaveLength(15);
     const halfW = SD_MINDMAP_NODE_SIZE.width / 2;
     const h = SD_MINDMAP_NODE_SIZE.height;
 
@@ -229,7 +306,7 @@ describe('system design track content & integrity', () => {
 
     const indegree = new Map<number, number>();
     const adj = new Map<number, number[]>();
-    for (let w = 1; w <= 12; w++) {
+    for (let w = 1; w <= 15; w++) {
       indegree.set(w, 0);
       adj.set(w, []);
     }
@@ -251,7 +328,7 @@ describe('system design track content & integrity', () => {
         if (indegree.get(v) === 0) queue.push(v);
       }
     }
-    expect(order).toHaveLength(12);
+    expect(order).toHaveLength(15);
 
     // Reachability from W1
     const seen = new Set<number>([1]);
@@ -265,12 +342,12 @@ describe('system design track content & integrity', () => {
         }
       }
     }
-    expect(seen.size).toBe(12);
+    expect(seen.size).toBe(15);
 
-    // Prerequisite chain of W12 includes 1..11
-    const chain12 = Array.from(SYSTEM_DESIGN_TRACK.getPrerequisiteChain(12)).sort((a, b) => a - b);
-    expect(chain12).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    // Prerequisite chain of W15 includes 1..14
+    const chain15 = Array.from(SYSTEM_DESIGN_TRACK.getPrerequisiteChain(15)).sort((a, b) => a - b);
+    expect(chain15).toEqual(Array.from({ length: 14 }, (_, idx) => idx + 1));
     expect(SYSTEM_DESIGN_TRACK.getPrerequisiteChain(1).size).toBe(0);
-    expect(SYSTEM_DESIGN_TRACK.getDirectUnlockedWeeks(12)).toEqual([]);
+    expect(SYSTEM_DESIGN_TRACK.getDirectUnlockedWeeks(15)).toEqual([]);
   });
 });

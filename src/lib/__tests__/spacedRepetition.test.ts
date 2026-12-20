@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_PROBLEMS } from '@/data/curriculum';
+import { DSA_TRACK } from '@/tracks/dsa';
 import { applyRating, getReviewBuckets } from '@/lib/spacedRepetition';
+
+const ALL_PROBLEMS = DSA_TRACK.items;
 
 describe('spacedRepetition', () => {
   it('schedules Yellow rating for +3 days', () => {

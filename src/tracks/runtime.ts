@@ -1,18 +1,83 @@
+import { DEFAULT_REVIEW_INTERVALS, DEFAULT_STUDY_SESSION } from '@/content/schema';
 import {
   CurriculumPhase,
+  DaySlotMeta,
   DesignProblemTranslation,
+  FoundationTopic,
   Language,
   PythonToolkitItem,
   QuickRefRow,
+  SlotType,
   StudyItem,
   TechResource,
+  TrackScheduleConfig,
   WeekMeta,
   WeekTheoryModule,
 } from '@/data/types';
 import { isDesignProblem } from '@/lib/studyItem';
 import { TrackDefinition, TrackRuntime } from './types';
 
+function computeSlot(
+  dayIndex: number,
+  week: number,
+  dayInWeek: number,
+  reviewOffsets: Set<number>,
+  capsuleOffsets: Set<number>,
+): DaySlotMeta {
+  const hasSaturdayReview = reviewOffsets.has(dayInWeek);
+  const hasSundayCoreCs = capsuleOffsets.has(dayInWeek);
+  const slotType: SlotType = hasSundayCoreCs
+    ? 'sunday'
+    : hasSaturdayReview
+      ? 'saturday'
+      : 'weekday';
+  return {
+    dayIndex,
+    week,
+    dayInWeek,
+    slotType,
+    hasSaturdayReview,
+    hasSundayCoreCs,
+  };
+}
+
 export function buildTrackRuntime(def: TrackDefinition): TrackRuntime {
+  const schedule: TrackScheduleConfig = def.schedule ?? {
+    defaultStartDate: def.defaultStartDate,
+    daysPerWeek: 7,
+    reviewDayOffsets: [5],
+    capsuleDayOffsets: [6],
+    defaultSession: { ...DEFAULT_STUDY_SESSION },
+    timerPresets: { ...def.timerPresets },
+    reviewIntervals: {
+      yellow: [...DEFAULT_REVIEW_INTERVALS.yellow],
+      red: [...DEFAULT_REVIEW_INTERVALS.red],
+      reviewDayOfWeek: DEFAULT_REVIEW_INTERVALS.reviewDayOfWeek,
+    },
+  };
+
+  const daysPerWeek = Math.max(1, schedule.daysPerWeek);
+  const defaultReviewOffsets = new Set(
+    schedule.reviewDayOffsets ?? (daysPerWeek >= 2 ? [daysPerWeek - 2] : []),
+  );
+  const defaultCapsuleOffsets = new Set(
+    schedule.capsuleDayOffsets ?? (daysPerWeek >= 2 ? [daysPerWeek - 1] : []),
+  );
+
+  const daySlots: DaySlotMeta[] =
+    def.daySlots ??
+    Array.from({ length: def.totalDays }, (_, dayIndex) =>
+      computeSlot(
+        dayIndex,
+        Math.floor(dayIndex / daysPerWeek) + 1,
+        dayIndex % daysPerWeek,
+        defaultReviewOffsets,
+        defaultCapsuleOffsets,
+      ),
+    );
+
+  const foundations: FoundationTopic[] = def.foundations ?? [];
+
   const itemById = new Map<string, StudyItem>();
   const itemsByDay = new Map<number, StudyItem[]>();
   const itemsByWeek = new Map<number, StudyItem[]>();
@@ -36,8 +101,22 @@ export function buildTrackRuntime(def: TrackDefinition): TrackRuntime {
     theoryByWeek.set(m.week, m);
   }
 
+  const weekByNumber = new Map<number, WeekMeta>();
+  for (const w of def.weeks) {
+    weekByNumber.set(w.week, w);
+  }
+
+  const getDaySlot = (dayIndex: number): DaySlotMeta => {
+    if (Number.isInteger(dayIndex) && dayIndex >= 0 && dayIndex < daySlots.length) {
+      return daySlots[dayIndex];
+    }
+    const week = Math.floor(dayIndex / daysPerWeek) + 1;
+    const dayInWeek = ((dayIndex % daysPerWeek) + daysPerWeek) % daysPerWeek;
+    return computeSlot(dayIndex, week, dayInWeek, defaultReviewOffsets, defaultCapsuleOffsets);
+  };
+
   const getWeekMeta = (week: number): WeekMeta => {
-    return def.weeks[week - 1] ?? def.weeks[0];
+    return weekByNumber.get(week) ?? def.weeks[0];
   };
 
   const getItemsForDay = (dayIndex: number): StudyItem[] => {
@@ -164,6 +243,10 @@ export function buildTrackRuntime(def: TrackDefinition): TrackRuntime {
 
   return {
     ...def,
+    schedule,
+    daySlots,
+    foundations,
+    getDaySlot,
     getWeekMeta,
     getItemsForDay,
     getItemsForWeek,

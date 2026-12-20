@@ -1,4 +1,11 @@
-import { DesignExerciseType, Difficulty, Language, ResourceCategory, TrackId } from '@/data/types';
+import {
+  DeepReadingKind,
+  DesignExerciseType,
+  Difficulty,
+  Language,
+  ResourceCategory,
+  TrackId,
+} from '@/data/types';
 
 export interface UICopy {
   nav: {
@@ -14,7 +21,7 @@ export interface UICopy {
     practiceShort: string;
     openMenu: string;
     closeMenu: string;
-    weekLabel: (w: number) => string;
+    weekLabel: (w: number, total?: number) => string;
     startLabel: string;
     changeStartTitle: string;
     skipToday: string;
@@ -46,6 +53,8 @@ export interface UICopy {
     nextWeekAria: string;
     expand12Weeks: string;
     collapse12Weeks: string;
+    expandAllWeeks: (n: number) => string;
+    collapseAllWeeks: (n: number) => string;
     theoryDoneTag: string;
     theoryUnreadTag: string;
     weekProgress: (done: number, total: number) => string;
@@ -112,6 +121,7 @@ export interface UICopy {
   mindmap: {
     viewDiagram: string;
     viewList: string;
+    viewListPhases: (n: number) => string;
     legendTheoryDone: string;
     legendInProgress: string;
     legendMastered: string;
@@ -127,6 +137,7 @@ export interface UICopy {
     inspectorStartPractice: (w: number) => string;
     diagramHint: string;
     diagramAria: string;
+  diagramAriaFor: (brand: string, weeks: number) => string;
     phaseLabel: (id: number) => string;
   };
   timer: {
@@ -178,7 +189,7 @@ export interface UICopy {
   };
   today: {
     todayBadge: string;
-    dayOf: (d: number) => string;
+    dayOf: (d: number, total?: number) => string;
     weekPrefix: (w: number) => string;
     jumpToToday: string;
     prevDayAria: string;
@@ -203,7 +214,7 @@ export interface UICopy {
     nextTheoryTitle: (w: number, name: string) => string;
     nextTheoryDesc: string;
     nextTheoryBtn: string;
-    nextPracticeTitle: (d: number, rem: number) => string;
+    nextPracticeTitle: (d: number, rem: number, total?: number) => string;
     nextPracticeDesc: string;
     nextPracticeBtn: string;
     nextDoneTitle: string;
@@ -416,6 +427,50 @@ export interface UICopy {
     restoredBackupFile: (name: string) => string;
     resetDone: string;
   };
+  foundations: {
+    tabLabel: string;
+    bannerTitle: string;
+    bannerDesc: (done: number, total: number) => string;
+    bannerCta: string;
+    progressLabel: (done: number, total: number) => string;
+    readMinutes: (m: number) => string;
+    whyItMatters: string;
+    coreConcepts: string;
+    rulesOfThumb: string;
+    comparisonTitle: string;
+    codeExamplesTitle: string;
+    pitfallsTitle: string;
+    quickCheckTitle: string;
+    quickCheckSubtitle: string;
+    relatedResources: string;
+    markUnderstood: string;
+    understood: string;
+    markAllDone: string;
+    allDoneBadge: string;
+    readyWeek1Cta: string;
+    prevTopic: string;
+    nextTopic: string;
+    emptyTitle: string;
+    totalTimeLabel: (count: number, totalMin: number) => string;
+    deepReadingsTitle: string;
+    deepReadingsSubtitle: string;
+    deepReadingKinds: Record<DeepReadingKind, string>;
+    deepReadingLevels: Record<'core' | 'deep' | 'reference', string>;
+    deepReadingSectionLabel: string;
+    openExternal: string;
+    tocTitle: string;
+    backToTop: string;
+    jumpNavAria: string;
+    jump: {
+      concepts: string;
+      comparison: string;
+      examples: string;
+      pitfalls: string;
+      quickCheck: string;
+      deepReadings: string;
+      resources: string;
+    };
+  };
   auth: {
     title: string;
     subtitle: string;
@@ -452,7 +507,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       practiceShort: 'Thực hành',
       openMenu: 'Mở menu điều hướng',
       closeMenu: 'Đóng menu điều hướng',
-      weekLabel: (w) => `Tuần ${w} / 12`,
+      weekLabel: (w, total) => (total ? `Tuần ${w} / ${total}` : `Tuần ${w}`),
       startLabel: 'Bắt đầu:',
       changeStartTitle: 'Đổi ngày bắt đầu trong Cài đặt',
       skipToday: 'Nghỉ hôm nay (+1d)',
@@ -482,8 +537,10 @@ export const UI_COPY: Record<Language, UICopy> = {
       weekPrefix: 'T',
       prevWeekAria: 'Chuyển sang tuần trước',
       nextWeekAria: 'Chuyển sang tuần sau',
-      expand12Weeks: 'Xem cả 12 tuần',
-      collapse12Weeks: 'Thu gọn 12 tuần',
+      expand12Weeks: 'Xem tất cả các tuần',
+      collapse12Weeks: 'Thu gọn các tuần',
+      expandAllWeeks: (n) => `Xem cả ${n} tuần`,
+      collapseAllWeeks: (n) => `Thu gọn ${n} tuần`,
       theoryDoneTag: 'Lý thuyết xong',
       theoryUnreadTag: 'Chưa đọc lý thuyết',
       weekProgress: (done, total) => `${done}/${total} bài`,
@@ -549,7 +606,8 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     mindmap: {
       viewDiagram: 'Sơ đồ Phụ thuộc',
-      viewList: 'Danh sách 4 Giai đoạn',
+      viewList: 'Danh sách theo giai đoạn',
+      viewListPhases: (n) => `Danh sách ${n} Giai đoạn`,
       legendTheoryDone: 'Lý thuyết xong',
       legendInProgress: 'Đang học',
       legendMastered: 'Thành thạo',
@@ -557,14 +615,15 @@ export const UI_COPY: Record<Language, UICopy> = {
       inspectorPrereqs: 'Cần biết trước',
       inspectorNoPrereqs: 'Điểm xuất phát — không cần kiến thức tiên quyết.',
       inspectorUnlocks: 'Mở khóa tiếp theo',
-      inspectorFinalNode: 'Đích cuối lộ trình 12 tuần.',
+      inspectorFinalNode: 'Đích cuối lộ trình.',
       inspectorFocusPatterns: 'Pattern trọng tâm',
       inspectorTheoryStatus: 'Lý thuyết',
       inspectorPracticeStatus: 'Thực hành',
       inspectorReadTheory: (w) => `Đọc Lý thuyết Tuần ${w}`,
       inspectorStartPractice: (w) => `Vào Thực hành Tuần ${w}`,
       diagramHint: 'Chọn hoặc rê chuột lên một tuần để làm sáng chuỗi điều kiện tiên quyết.',
-      diagramAria: 'Mindmap phụ thuộc 12 tuần Cadence DSA',
+      diagramAria: 'Mindmap phụ thuộc lộ trình Cadence DSA',
+      diagramAriaFor: (brand, n) => `Mindmap phụ thuộc ${n} tuần ${brand}`,
       phaseLabel: (id) => `Giai đoạn ${id}`,
     },
     timer: {
@@ -616,7 +675,7 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     today: {
       todayBadge: 'Hôm nay',
-      dayOf: (d) => `Ngày ${d} / 84`,
+      dayOf: (d, total) => (total ? `Ngày ${d} / ${total}` : `Ngày ${d}`),
       weekPrefix: (w) => `Tuần ${w}`,
       jumpToToday: 'Về hôm nay',
       prevDayAria: 'Ngày học trước',
@@ -639,7 +698,7 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     dashboard: {
       title: 'Tổng quan tiến độ',
-      subtitle: 'Nhìn nhanh nhịp học 12 tuần, độ phủ lý thuyết, phân bố bài tập và các điểm cần ưu tiên.',
+      subtitle: 'Nhìn nhanh nhịp học toàn khóa, độ phủ lý thuyết, phân bố bài tập và các điểm cần ưu tiên.',
       nextActionTitle: 'Bước tiếp theo gợi ý',
       nextReviewTitle: (n) => `Dọn ${n} bài ôn tập đến hạn`,
       nextReviewDesc: 'Gợi nhớ lại các bài Vàng/Đỏ trước để giữ trí nhớ pattern bền vững.',
@@ -647,11 +706,12 @@ export const UI_COPY: Record<Language, UICopy> = {
       nextTheoryTitle: (w, name) => `Đọc Lý thuyết Tuần ${w}: ${name}`,
       nextTheoryDesc: 'Xem sơ đồ trực quan, trích dẫn blog và tự kiểm tra nhanh trước khi vào LeetCode.',
       nextTheoryBtn: 'Vào Bước 1 · Lý thuyết',
-      nextPracticeTitle: (d, rem) => `Ngày ${d}/84 · Còn ${rem} bài hôm nay`,
+      nextPracticeTitle: (d, rem, total) =>
+        total ? `Ngày ${d}/${total} · Còn ${rem} bài hôm nay` : `Ngày ${d} · Còn ${rem} bài hôm nay`,
       nextPracticeDesc: 'Bật đồng hồ quy tắc 20 phút, nói to từng bước và ghi 1 dòng dấu hiệu pattern.',
       nextPracticeBtn: 'Vào Thực hành Hôm nay',
-      nextDoneTitle: 'Hoàn thành xuất sắc lộ trình 12 tuần!',
-      nextDoneDesc: 'Bạn đã phủ xanh toàn bộ 96 bài. Duy trì ôn tập bài Đỏ/Vàng và luyện nói mock 35 phút.',
+      nextDoneTitle: 'Hoàn thành xuất sắc toàn bộ lộ trình!',
+      nextDoneDesc: 'Bạn đã phủ xanh toàn bộ bài trong lộ trình. Duy trì ôn tập bài Đỏ/Vàng và luyện nói mock.',
       nextDoneBtn: 'Xem lại Mindmap',
       paceCourseDay: (d, total) => `Ngày ${d}/${total}`,
       paceProjectedEnd: (date) => `Dự kiến xong ${date}`,
@@ -661,7 +721,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       metricCoreCs: 'Core CS',
       metricStudyTime: 'Thời gian bấm giờ',
       minutesUnit: (m) => `${m} phút`,
-      phasesTitle: 'Tiến độ 4 Giai đoạn & 12 Tuần',
+      phasesTitle: 'Tiến độ các giai đoạn',
       phasesSubtitle: 'Bấm vào trạng thái Lý thuyết hoặc từng tuần để nhảy thẳng vào học.',
       openMindmapBtn: 'Mở Mindmap',
       openTheoryAria: (w) => `Đọc lý thuyết Tuần ${w}`,
@@ -683,15 +743,15 @@ export const UI_COPY: Record<Language, UICopy> = {
       activityEmptyHint: 'Chấm bài đầu tiên trong mục Hôm nay để bắt đầu ghi nhận nhịp học.',
       activityCountAria: (date, n) => `${date}: ${n} bài đã chấm`,
       charts: {
-        paceTitle: 'Biểu đồ tiến độ 12 Tuần',
+        paceTitle: 'Biểu đồ tiến độ',
         tabBurnUp: 'Tích lũy (Burn-Up)',
         tabColumns: 'Cột chồng theo tuần',
         legendPlanned: 'Kế hoạch',
         legendAttempted: 'Đã làm',
         legendMastered: 'Thành thạo',
-        burnUpHint: 'Rê chuột hoặc bấm vào từng tuần (T1–T12) để xem đối chiếu kế hoạch.',
+        burnUpHint: 'Rê chuột hoặc bấm vào từng tuần để xem đối chiếu kế hoạch.',
         columnsHint: 'Bấm vào cột bất kỳ để mở tuần đó; chấm xanh dưới trục là đã xong Lý thuyết.',
-        radarTitle: 'Biểu đồ Năng lực 8 Nhóm DSA',
+        radarTitle: 'Biểu đồ Năng lực theo Nhóm',
         radarSubtitle: 'So sánh độ phủ Lý thuyết + Đã làm với mức Thành thạo thực tế.',
         radarReadiness: 'Sẵn sàng (LT + Thử)',
         radarMastery: 'Thành thạo xanh',
@@ -708,7 +768,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       calendarBtn: 'Lịch tháng',
       searchPlaceholder: 'Tìm tên bài, ngày, pattern hoặc dấu hiệu...',
       searchAria: 'Tìm kiếm lịch học',
-      allWeeks: 'Tất cả 12 tuần',
+      allWeeks: 'Tất cả các tuần',
       weekOption: (w, t) => `Tuần ${w}: ${t}`,
       allDiff: 'Mọi độ khó',
       allRatings: 'Mọi trạng thái',
@@ -780,10 +840,10 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     course: {
       title: 'Mindmap & Lý thuyết',
-      subtitle: 'Nhìn toàn cảnh phụ thuộc 12 tuần, nắm chắc trực giác từng chủ đề trước khi luyện LeetCode.',
+      subtitle: 'Nhìn toàn cảnh phụ thuộc lộ trình, nắm vững nền tảng cốt lõi và trực giác từng tuần trước khi thực hành.',
       tabMindmap: 'Mindmap Phụ thuộc',
-      tabTheory: 'Lý thuyết 12 Tuần',
-      tabWeeks: 'Chương trình 12 Tuần',
+      tabTheory: 'Lý thuyết theo tuần',
+      tabWeeks: 'Chương trình',
       tabPython: 'Python & Big-O',
       tried: (n) => `${n} đã thử`,
       openBtn: 'Mở',
@@ -823,18 +883,18 @@ export const UI_COPY: Record<Language, UICopy> = {
       dateSectionTitle: 'Ngày bắt đầu & Khung giờ 9–6',
       startDateLabel: 'Ngày bắt đầu khóa học (Ngày 1)',
       projectedEnd: 'Ngày hoàn thành dự kiến:',
-      courseDaysNote: '(84 ngày học)',
+      courseDaysNote: '(toàn bộ các ngày học)',
       weekdayTimeLabel: 'Giờ học Thứ 2 – Thứ 6',
       weekendTimeLabel: 'Giờ học Thứ 7 – Chủ nhật',
       skippedHeading: 'Ngày nghỉ / Nghỉ lễ (tự động dời lịch về sau)',
       customSkipAria: 'Chọn thêm ngày muốn nghỉ',
       skipDateBtn: 'Thêm ngày nghỉ',
-      noSkipped: 'Chưa đánh dấu ngày nghỉ nào — đang chạy liên tục 12 tuần.',
+      noSkipped: 'Chưa đánh dấu ngày nghỉ nào — đang chạy liên tục.',
       removeSkipAria: (d) => `Bỏ ngày nghỉ ${d}`,
       exportSectionTitle: 'Xuất danh sách ngày học & Sao lưu',
       exportDesc: (s) => `Mọi file xuất đều cập nhật theo ngày bắt đầu (${s}), ngày nghỉ và khung giờ của bạn.`,
       expMdTitle: 'Markdown (.md)',
-      expMdSub: 'Checklist 12 tuần',
+      expMdSub: 'Checklist lộ trình',
       expIcsTitle: 'Lịch (.ics)',
       expIcsSub: 'Google / Apple Calendar',
       expCsvTitle: 'Bảng tính (.csv)',
@@ -867,12 +927,73 @@ export const UI_COPY: Record<Language, UICopy> = {
       presetRemoved: (l) => `Đã gỡ ${l}.`,
       customSkipped: (iso) => `Đã thêm ngày nghỉ ${iso} và dời lịch.`,
       expMd: 'Đã tải xuống lịch học Markdown (.md).',
-      expIcs: 'Đã tải xuống file lịch iCalendar (.ics) gồm 84 buổi.',
+      expIcs: 'Đã tải xuống file lịch iCalendar (.ics).',
       expCsv: 'Đã tải xuống bảng tính CSV (.csv).',
       expJson: 'Đã tải xuống bản sao lưu JSON.',
       restoredBackup: 'Đã khôi phục dữ liệu sao lưu thành công.',
       restoredBackupFile: (name) => `Đã khôi phục từ file "${name}".`,
       resetDone: 'Đã đặt lại tiến độ về mặc định.',
+    },
+    foundations: {
+      tabLabel: 'Nền tảng cốt lõi',
+      bannerTitle: 'Trước khi bắt đầu: Nền tảng cốt lõi',
+      bannerDesc: (done, total) =>
+        `Bạn đã nắm ${done}/${total} chủ đề nền tảng. Học phần này trước giúp đọc hiểu lý thuyết và bài tập nhanh hơn hẳn.`,
+      bannerCta: 'Học Nền tảng cốt lõi',
+      progressLabel: (done, total) => `${done} / ${total} đã hiểu`,
+      readMinutes: (m) => `~${m} phút đọc`,
+      whyItMatters: 'Vì sao phải nắm trước',
+      coreConcepts: 'Kiến thức cốt lõi',
+      rulesOfThumb: 'Quy tắc nhớ nhanh',
+      comparisonTitle: 'Bảng so sánh',
+      codeExamplesTitle: 'Ví dụ minh họa',
+      pitfallsTitle: 'Bẫy thường gặp',
+      quickCheckTitle: 'Tự kiểm tra nhanh',
+      quickCheckSubtitle: 'Tự trả lời trong đầu rồi mới mở đáp án để chắc chắn đã nắm vững bản chất.',
+      relatedResources: 'Tài liệu liên quan',
+      markUnderstood: 'Đánh dấu đã hiểu',
+      understood: 'Đã hiểu',
+      markAllDone: 'Đánh dấu hoàn thành tất cả',
+      allDoneBadge: 'Đã hoàn thành tất cả nền tảng',
+      readyWeek1Cta: 'Sẵn sàng: Vào Lý thuyết Tuần 1',
+      prevTopic: 'Chủ đề trước',
+      nextTopic: 'Chủ đề tiếp',
+      emptyTitle: 'Lộ trình này chưa có bài nền tảng riêng.',
+      totalTimeLabel: (count, totalMin) => {
+        if (totalMin < 60) return `${count} chủ đề · ~${totalMin} phút đọc`;
+        const hrs = Math.round((totalMin / 60) * 10) / 10;
+        return `${count} chủ đề · ~${hrs} giờ đọc`;
+      },
+      deepReadingsTitle: 'Đọc sâu hơn — Sách, Blog Kỹ thuật & Tài liệu gốc',
+      deepReadingsSubtitle:
+        'Đọc các chương sách, paper và blog kỹ thuật kinh điển này để nắm trọn bản chất, chứng minh và trade-off.',
+      deepReadingKinds: {
+        book: 'Sách',
+        blog: 'Blog',
+        paper: 'Paper',
+        docs: 'Tài liệu',
+        course: 'Khóa học',
+        visualizer: 'Trực quan',
+      },
+      deepReadingLevels: {
+        core: 'Cốt lõi',
+        deep: 'Chuyên sâu',
+        reference: 'Tham khảo',
+      },
+      deepReadingSectionLabel: 'Nên đọc:',
+      openExternal: 'Mở nguồn',
+      tocTitle: 'Mục lục',
+      backToTop: 'Lên đầu trang',
+      jumpNavAria: 'Điều hướng nhanh trong bài nền tảng',
+      jump: {
+        concepts: 'Khái niệm',
+        comparison: 'So sánh',
+        examples: 'Ví dụ',
+        pitfalls: 'Bẫy',
+        quickCheck: 'Kiểm tra',
+        deepReadings: 'Đọc sâu',
+        resources: 'Tài liệu',
+      },
     },
     auth: {
       title: 'Mở khóa Cadence DSA',
@@ -908,7 +1029,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       practiceShort: 'Practice',
       openMenu: 'Open navigation menu',
       closeMenu: 'Close navigation menu',
-      weekLabel: (w) => `Week ${w} / 12`,
+      weekLabel: (w, total) => (total ? `Week ${w} / ${total}` : `Week ${w}`),
       startLabel: 'Start:',
       changeStartTitle: 'Change start date in Settings',
       skipToday: 'Skip today (+1d)',
@@ -938,8 +1059,10 @@ export const UI_COPY: Record<Language, UICopy> = {
       weekPrefix: 'W',
       prevWeekAria: 'Go to previous week',
       nextWeekAria: 'Go to next week',
-      expand12Weeks: 'View all 12 weeks',
-      collapse12Weeks: 'Hide 12 weeks',
+      expand12Weeks: 'View all weeks',
+      collapse12Weeks: 'Hide all weeks',
+      expandAllWeeks: (n) => `View all ${n} weeks`,
+      collapseAllWeeks: (n) => `Hide ${n} weeks`,
       theoryDoneTag: 'Theory done',
       theoryUnreadTag: 'Theory unread',
       weekProgress: (done, total) => `${done}/${total} solved`,
@@ -1005,7 +1128,8 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     mindmap: {
       viewDiagram: 'Dependency Graph',
-      viewList: '4-Phase List',
+      viewList: 'Phase List',
+      viewListPhases: (n) => `${n}-Phase List`,
       legendTheoryDone: 'Theory read',
       legendInProgress: 'In progress',
       legendMastered: 'Mastered',
@@ -1013,14 +1137,15 @@ export const UI_COPY: Record<Language, UICopy> = {
       inspectorPrereqs: 'Prerequisites',
       inspectorNoPrereqs: 'Starting point — no prior weeks required.',
       inspectorUnlocks: 'Unlocks next',
-      inspectorFinalNode: 'Final week of the 12-week roadmap.',
+      inspectorFinalNode: 'Final week of the roadmap.',
       inspectorFocusPatterns: 'Focus Patterns',
       inspectorTheoryStatus: 'Theory',
       inspectorPracticeStatus: 'Practice',
       inspectorReadTheory: (w) => `Read Week ${w} Theory`,
       inspectorStartPractice: (w) => `Practice Week ${w}`,
       diagramHint: 'Click or hover any week node to highlight its full prerequisite chain.',
-      diagramAria: 'Cadence DSA 12-week dependency mindmap',
+      diagramAria: 'Cadence DSA dependency mindmap',
+      diagramAriaFor: (brand, n) => `${brand} ${n}-week dependency mindmap`,
       phaseLabel: (id) => `Phase ${id}`,
     },
     timer: {
@@ -1072,7 +1197,7 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     today: {
       todayBadge: 'Today',
-      dayOf: (d) => `Day ${d} / 84`,
+      dayOf: (d, total) => (total ? `Day ${d} / ${total}` : `Day ${d}`),
       weekPrefix: (w) => `Week ${w}`,
       jumpToToday: 'Jump to today',
       prevDayAria: 'Previous course day',
@@ -1095,7 +1220,7 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     dashboard: {
       title: 'Progress Dashboard',
-      subtitle: 'Track your 12-week pace, theory coverage, mastery mix, and immediate priorities at a glance.',
+      subtitle: 'Track your full roadmap pace, theory coverage, mastery mix, and immediate priorities at a glance.',
       nextActionTitle: 'Recommended next step',
       nextReviewTitle: (n) => `Clear ${n} due review ${n === 1 ? 'problem' : 'problems'}`,
       nextReviewDesc: 'Recall your due Yellow/Red items first to lock in pattern memory.',
@@ -1103,11 +1228,12 @@ export const UI_COPY: Record<Language, UICopy> = {
       nextTheoryTitle: (w, name) => `Read Week ${w} Theory: ${name}`,
       nextTheoryDesc: 'Study the visual schematic, blog quotes, and self-check before LeetCode.',
       nextTheoryBtn: 'Start Step 1 · Theory',
-      nextPracticeTitle: (d, rem) => `Day ${d}/84 · ${rem} left today`,
+      nextPracticeTitle: (d, rem, total) =>
+        total ? `Day ${d}/${total} · ${rem} left today` : `Day ${d} · ${rem} left today`,
       nextPracticeDesc: 'Run the 20-minute timer, talk aloud, and log a 1-line Pattern Trigger.',
       nextPracticeBtn: 'Practice Today',
-      nextDoneTitle: 'All 12 weeks mastered!',
-      nextDoneDesc: 'You cleared all 96 problems. Stay sharp with timed 35-minute mocks.',
+      nextDoneTitle: 'Full roadmap mastered!',
+      nextDoneDesc: 'You cleared every item in the roadmap. Stay sharp with timed mock sessions.',
       nextDoneBtn: 'Review Mindmap',
       paceCourseDay: (d, total) => `Day ${d}/${total}`,
       paceProjectedEnd: (date) => `Projected finish ${date}`,
@@ -1117,7 +1243,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       metricCoreCs: 'Core CS',
       metricStudyTime: 'Logged time',
       minutesUnit: (m) => `${m} min`,
-      phasesTitle: '4 Phases & 12-Week Progress',
+      phasesTitle: 'Phase & Week Progress',
       phasesSubtitle: 'Click any week or theory pill to jump straight into study.',
       openMindmapBtn: 'Open Mindmap',
       openTheoryAria: (w) => `Read Week ${w} theory`,
@@ -1139,15 +1265,15 @@ export const UI_COPY: Record<Language, UICopy> = {
       activityEmptyHint: 'Rate your first problem in Today to start tracking daily rhythm.',
       activityCountAria: (date, n) => `${date}: ${n} rated`,
       charts: {
-        paceTitle: '12-Week Progress Charts',
+        paceTitle: 'Progress Charts',
         tabBurnUp: 'Cumulative Burn-Up',
         tabColumns: 'Weekly Stacked Bars',
         legendPlanned: 'Planned',
         legendAttempted: 'Attempted',
         legendMastered: 'Mastered',
-        burnUpHint: 'Hover or select any week (W1–W12) to compare actual vs planned pace.',
+        burnUpHint: 'Hover or select any week to compare actual vs planned pace.',
         columnsHint: 'Click any week column to open it; green dot marks completed theory.',
-        radarTitle: '8-Domain DSA Skill Radar',
+        radarTitle: 'Skill Radar by Domain',
         radarSubtitle: 'Compare Theory + Attempted readiness against true Mastery.',
         radarReadiness: 'Readiness (Theory + Tried)',
         radarMastery: 'Mastered',
@@ -1164,7 +1290,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       calendarBtn: 'Monthly Calendar',
       searchPlaceholder: 'Search problem, date, pattern, or trigger...',
       searchAria: 'Search schedule',
-      allWeeks: 'All weeks (1–12)',
+      allWeeks: 'All weeks',
       weekOption: (w, t) => `Week ${w}: ${t}`,
       allDiff: 'All difficulties',
       allRatings: 'All ratings',
@@ -1236,10 +1362,10 @@ export const UI_COPY: Record<Language, UICopy> = {
     },
     course: {
       title: 'Mindmap & Theory',
-      subtitle: 'See the full 12-week dependency graph and build visual intuition before jumping into LeetCode.',
+      subtitle: 'See the full dependency graph, master core foundations, and build visual intuition before practice.',
       tabMindmap: 'Dependency Mindmap',
-      tabTheory: '12-Week Theory',
-      tabWeeks: '12-Week Curriculum',
+      tabTheory: 'Weekly Theory',
+      tabWeeks: 'Curriculum',
       tabPython: 'Python & Big-O',
       tried: (n) => `${n} tried`,
       openBtn: 'Open',
@@ -1279,18 +1405,18 @@ export const UI_COPY: Record<Language, UICopy> = {
       dateSectionTitle: 'Start Date & 9–6 Study Slots',
       startDateLabel: 'Course Start Date (Day 1)',
       projectedEnd: 'Projected finish date:',
-      courseDaysNote: '(84 course days)',
+      courseDaysNote: '(all course days)',
       weekdayTimeLabel: 'Mon–Fri Start Time',
       weekendTimeLabel: 'Sat–Sun Start Time',
       skippedHeading: 'Skipped / Holiday Dates (auto-shifts schedule forward)',
       customSkipAria: 'Add a custom date to skip',
       skipDateBtn: 'Skip date',
-      noSkipped: 'No dates skipped yet — running 12 straight weeks.',
+      noSkipped: 'No dates skipped yet — running continuously.',
       removeSkipAria: (d) => `Remove skipped date ${d}`,
       exportSectionTitle: 'Export Date Listing & Backup',
       exportDesc: (s) => `Every export uses your current Start Date (${s}), skipped holidays, and study times.`,
       expMdTitle: 'Markdown (.md)',
-      expMdSub: '12-week checklist',
+      expMdSub: 'Roadmap checklist',
       expIcsTitle: 'Calendar (.ics)',
       expIcsSub: 'Google / Apple Calendar',
       expCsvTitle: 'Spreadsheet (.csv)',
@@ -1323,12 +1449,73 @@ export const UI_COPY: Record<Language, UICopy> = {
       presetRemoved: (l) => `Removed ${l}.`,
       customSkipped: (iso) => `Skipped ${iso} and shifted schedule forward.`,
       expMd: 'Downloaded dated Markdown schedule (.md).',
-      expIcs: 'Downloaded iCalendar (.ics) with 84 study sessions.',
+      expIcs: 'Downloaded iCalendar (.ics) schedule.',
       expCsv: 'Downloaded spreadsheet export (.csv).',
       expJson: 'Downloaded full JSON progress backup.',
       restoredBackup: 'Progress backup restored cleanly.',
       restoredBackupFile: (name) => `Restored backup from "${name}".`,
       resetDone: 'Local progress reset to defaults.',
+    },
+    foundations: {
+      tabLabel: 'Core Foundations',
+      bannerTitle: 'Before You Start: Core Foundations',
+      bannerDesc: (done, total) =>
+        `${done}/${total} foundation topics understood. Reviewing these first makes every weekly theory and exercise click faster.`,
+      bannerCta: 'Open Core Foundations',
+      progressLabel: (done, total) => `${done} / ${total} understood`,
+      readMinutes: (m) => `~${m} min read`,
+      whyItMatters: 'Why This Matters First',
+      coreConcepts: 'Core Concepts',
+      rulesOfThumb: 'Rules of Thumb',
+      comparisonTitle: 'Quick Comparison',
+      codeExamplesTitle: 'Worked Examples',
+      pitfallsTitle: 'Common Pitfalls',
+      quickCheckTitle: 'Quick Check',
+      quickCheckSubtitle: 'Answer mentally before revealing to make sure the intuition sticks.',
+      relatedResources: 'Related Resources',
+      markUnderstood: 'Mark Understood',
+      understood: 'Understood',
+      markAllDone: 'Mark All Understood',
+      allDoneBadge: 'All foundations completed',
+      readyWeek1Cta: 'Ready: Go to Week 1 Theory',
+      prevTopic: 'Previous topic',
+      nextTopic: 'Next topic',
+      emptyTitle: 'No standalone foundation modules for this track.',
+      totalTimeLabel: (count, totalMin) => {
+        if (totalMin < 60) return `${count} topics · ~${totalMin} min read`;
+        const hrs = Math.round((totalMin / 60) * 10) / 10;
+        return `${count} topics · ~${hrs} hrs reading`;
+      },
+      deepReadingsTitle: 'Go Deeper — Books, Technical Blogs & Primary Sources',
+      deepReadingsSubtitle:
+        'Dive into these canonical book chapters, papers, and engineering blogs for proofs, internals, and trade-offs.',
+      deepReadingKinds: {
+        book: 'Book',
+        blog: 'Blog',
+        paper: 'Paper',
+        docs: 'Docs',
+        course: 'Course',
+        visualizer: 'Visualizer',
+      },
+      deepReadingLevels: {
+        core: 'Core',
+        deep: 'Deep',
+        reference: 'Reference',
+      },
+      deepReadingSectionLabel: 'Read:',
+      openExternal: 'Open source',
+      tocTitle: 'On this page',
+      backToTop: 'Back to top',
+      jumpNavAria: 'Foundation topic section navigation',
+      jump: {
+        concepts: 'Concepts',
+        comparison: 'Comparison',
+        examples: 'Examples',
+        pitfalls: 'Pitfalls',
+        quickCheck: 'Quick Check',
+        deepReadings: 'Go Deeper',
+        resources: 'Resources',
+      },
     },
     auth: {
       title: 'Unlock Cadence DSA',
@@ -1397,6 +1584,7 @@ export interface TrackCopy {
   dashboardActivityAxisUnit: string;
   weekProgress: (done: number, total: number) => string;
   diagramAria: string;
+  diagramAriaFor: (brand: string, weeks: number) => string;
   courseSubtitle: string;
   resourcesSubtitle: (n: number) => string;
   resourcesSearchPlaceholder: string;
@@ -1466,8 +1654,9 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       dashboardRadarTitle: 'Biểu đồ Năng lực 8 Nhóm DSA',
       dashboardActivityAxisUnit: 'bài',
       weekProgress: (done, total) => `${done}/${total} bài`,
-      diagramAria: 'Mindmap phụ thuộc 12 tuần Cadence DSA',
-      courseSubtitle: 'Nhìn toàn cảnh phụ thuộc 12 tuần, nắm chắc trực giác từng chủ đề trước khi luyện LeetCode.',
+      diagramAria: 'Mindmap phụ thuộc lộ trình Cadence DSA',
+      diagramAriaFor: (brand, n) => `Mindmap phụ thuộc ${n} tuần ${brand}`,
+      courseSubtitle: 'Nhìn toàn cảnh phụ thuộc lộ trình, nắm vững nền tảng và trực giác từng tuần trước khi luyện LeetCode.',
       resourcesSubtitle: (n) => `${n} tài liệu Python chính thức, blog phân tích pattern, trình trực quan và nguồn Core CS.`,
       resourcesSearchPlaceholder: 'Tìm docs Python, blog, đồ thị, SQL...',
       scheduleSearchPlaceholder: 'Tìm tên bài, ngày, pattern hoặc dấu hiệu...',
@@ -1480,11 +1669,11 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       reviewsEmptyUpDesc: 'Sau khi bạn đánh giá bài Vàng hoặc Đỏ, các mốc +3 ngày / +7 ngày sẽ xếp theo thứ tự thời gian.',
       reviewsEmptyMastDesc: 'Chấm Xanh sau khi tự giải trôi chảy không nhìn lời giải để lưu vào kho này.',
       settingsSubtitle: 'Chọn ngày bắt đầu, chỉnh khung giờ 9–6, đánh dấu ngày nghỉ lễ và xuất toàn bộ lịch theo ngày.',
-      settingsExpMdSub: 'Checklist 12 tuần',
+      settingsExpMdSub: 'Checklist lộ trình',
       settingsExpIcsSub: 'Google / Apple Calendar',
       settingsExportDesc: (s) => `Mọi file xuất đều cập nhật theo ngày bắt đầu (${s}), ngày nghỉ và khung giờ của bạn.`,
       toastsTheoryMarkedDone: (w) => `Đã hoàn thành Lý thuyết Tuần ${w} — chuyển sang Thực hành LeetCode.`,
-      toastsExpIcs: 'Đã tải xuống file lịch iCalendar (.ics) gồm 84 buổi.',
+      toastsExpIcs: 'Đã tải xuống file lịch iCalendar (.ics).',
       exportPrefix: 'cadence-dsa',
       switchedToToast: 'Đã chuyển sang lộ trình DSA.',
       loadingTrack: 'Đang tải lộ trình DSA...',
@@ -1533,8 +1722,9 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       dashboardRadarTitle: '8-Domain DSA Skill Radar',
       dashboardActivityAxisUnit: 'probs',
       weekProgress: (done, total) => `${done}/${total} solved`,
-      diagramAria: 'Cadence DSA 12-week dependency mindmap',
-      courseSubtitle: 'See the full 12-week dependency graph and build visual intuition before jumping into LeetCode.',
+      diagramAria: 'Cadence DSA dependency mindmap',
+      diagramAriaFor: (brand, n) => `${brand} ${n}-week dependency mindmap`,
+      courseSubtitle: 'See the full dependency graph, master core foundations, and build visual intuition before jumping into LeetCode.',
       resourcesSubtitle: (n) => `${n} curated official Python docs, pattern deep dives, interactive visualizers, and Core CS guides.`,
       resourcesSearchPlaceholder: 'Search Python docs, blogs, graphs, SQL...',
       scheduleSearchPlaceholder: 'Search problem, date, pattern, or trigger...',
@@ -1547,11 +1737,11 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       reviewsEmptyUpDesc: 'Once you tag problems Yellow or Red, future +3d and +7d checkpoints will appear in chronological order.',
       reviewsEmptyMastDesc: 'Rate a problem Green after solving it cleanly without peeking at the solution to archive it here.',
       settingsSubtitle: 'Pick your start date, customize your 9–6 study windows, skip holidays, and export your full dated course listing.',
-      settingsExpMdSub: '12-week checklist',
+      settingsExpMdSub: 'Roadmap checklist',
       settingsExpIcsSub: 'Google / Apple Calendar',
       settingsExportDesc: (s) => `Every export uses your current Start Date (${s}), skipped holidays, and study times.`,
       toastsTheoryMarkedDone: (w) => `Week ${w} theory marked complete — switching to LeetCode practice.`,
-      toastsExpIcs: 'Downloaded iCalendar (.ics) with 84 study sessions.',
+      toastsExpIcs: 'Downloaded iCalendar (.ics) schedule.',
       exportPrefix: 'cadence-dsa',
       switchedToToast: 'Switched to DSA track.',
       loadingTrack: 'Loading DSA track...',
@@ -1602,8 +1792,9 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       dashboardRadarTitle: 'Biểu đồ Năng lực 8 Nhóm System Design',
       dashboardActivityAxisUnit: 'bài',
       weekProgress: (done, total) => `${done}/${total} thiết kế`,
-      diagramAria: 'Mindmap phụ thuộc 12 tuần Cadence System Design',
-      courseSubtitle: 'Nhìn toàn cảnh phụ thuộc 12 tuần và xây dựng trực giác kiến trúc trước khi vào bài tập thiết kế.',
+      diagramAria: 'Mindmap phụ thuộc lộ trình Cadence System Design',
+      diagramAriaFor: (brand, n) => `Mindmap phụ thuộc ${n} tuần ${brand}`,
+      courseSubtitle: 'Nhìn toàn cảnh phụ thuộc lộ trình, nắm vững nền tảng và trực giác kiến trúc trước khi vào bài tập thiết kế.',
       resourcesSubtitle: (n) => `${n} tài liệu chính thức, bài viết engineering blog, paper kinh điển và case study hệ thống lớn.`,
       resourcesSearchPlaceholder: 'Tìm Kafka, Redis, Dynamo, CDN, sharding...',
       scheduleSearchPlaceholder: 'Tìm bài thiết kế, ngày, pattern hoặc dấu hiệu...',
@@ -1616,11 +1807,11 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       reviewsEmptyUpDesc: 'Sau khi chấm Vàng hoặc Đỏ, các mốc +3 ngày / +7 ngày sẽ xếp theo thứ tự thời gian.',
       reviewsEmptyMastDesc: 'Chấm Xanh sau khi tự trình bày mạch lạc cả yêu cầu, HLD và deep dives.',
       settingsSubtitle: 'Chọn ngày bắt đầu, chỉnh khung giờ 9–6, đánh dấu ngày nghỉ lễ và xuất lịch System Design theo ngày.',
-      settingsExpMdSub: 'Checklist 12 tuần SD',
+      settingsExpMdSub: 'Checklist lộ trình SD',
       settingsExpIcsSub: 'Google / Apple Calendar (SD)',
       settingsExportDesc: (s) => `Mọi file xuất System Design đều cập nhật theo ngày bắt đầu (${s}), ngày nghỉ và khung giờ.`,
       toastsTheoryMarkedDone: (w) => `Đã hoàn thành Lý thuyết Tuần ${w} — chuyển sang Thực hành Thiết kế.`,
-      toastsExpIcs: 'Đã tải xuống file lịch System Design (.ics) gồm 84 buổi.',
+      toastsExpIcs: 'Đã tải xuống file lịch System Design (.ics).',
       exportPrefix: 'cadence-sysdesign',
       switchedToToast: 'Đã chuyển sang lộ trình System Design.',
       loadingTrack: 'Đang tải lộ trình System Design...',
@@ -1669,8 +1860,9 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       dashboardRadarTitle: '8-Domain System Design Skill Radar',
       dashboardActivityAxisUnit: 'designs',
       weekProgress: (done, total) => `${done}/${total} done`,
-      diagramAria: 'Cadence System Design 12-week dependency mindmap',
-      courseSubtitle: 'See the full 12-week dependency graph and build architecture intuition before tackling design prompts.',
+      diagramAria: 'Cadence System Design dependency mindmap',
+      diagramAriaFor: (brand, n) => `${brand} ${n}-week dependency mindmap`,
+      courseSubtitle: 'See the full dependency graph, master core foundations, and build architecture intuition before tackling design prompts.',
       resourcesSubtitle: (n) => `${n} curated official docs, engineering blogs, foundational papers, and real-world case studies.`,
       resourcesSearchPlaceholder: 'Search Kafka, Redis, Dynamo, CDN, sharding...',
       scheduleSearchPlaceholder: 'Search design, date, pattern, or trigger...',
@@ -1683,11 +1875,11 @@ const TRACK_COPY: Record<TrackId, Record<Language, TrackCopy>> = {
       reviewsEmptyUpDesc: 'Once you tag exercises Yellow or Red, future +3d and +7d checkpoints appear chronologically.',
       reviewsEmptyMastDesc: 'Rate an exercise Green after walking through requirements, HLD, and deep dives cleanly.',
       settingsSubtitle: 'Pick your start date, customize your 9–6 study windows, skip holidays, and export your dated System Design plan.',
-      settingsExpMdSub: '12-week SD checklist',
+      settingsExpMdSub: 'SD roadmap checklist',
       settingsExpIcsSub: 'Google / Apple Calendar (SD)',
       settingsExportDesc: (s) => `Every System Design export uses your Start Date (${s}), skipped holidays, and study times.`,
       toastsTheoryMarkedDone: (w) => `Week ${w} theory marked complete — switching to Design practice.`,
-      toastsExpIcs: 'Downloaded System Design iCalendar (.ics) with 84 study sessions.',
+      toastsExpIcs: 'Downloaded System Design iCalendar (.ics) schedule.',
       exportPrefix: 'cadence-sysdesign',
       switchedToToast: 'Switched to System Design track.',
       loadingTrack: 'Loading System Design track...',

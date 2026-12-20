@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CourseSettings, CourseStoreState, Language, MasteryRating, ThemeMode } from '@/data/types';
+import {
+  CourseSettings,
+  CourseStoreState,
+  Language,
+  MasteryRating,
+  ReviewIntervalPolicy,
+  ThemeMode,
+} from '@/data/types';
 import { getTodayISO, isValidISODate } from '@/lib/dateUtils';
 import { HOLIDAY_PRESETS, generateSchedule } from '@/lib/scheduler';
 import { applyRating, createEmptyProgress, getReviewBuckets } from '@/lib/spacedRepetition';
@@ -9,24 +16,65 @@ import { TrackRuntime } from '@/tracks/types';
 
 export const STORAGE_KEY = DSA_TRACK.storageKey;
 
+function sanitizePositiveInts(values: unknown): number[] | undefined {
+  if (!Array.isArray(values)) return undefined;
+  const filtered = values.filter(
+    (n): n is number => typeof n === 'number' && Number.isInteger(n) && n > 0,
+  );
+  return filtered.length > 0 ? filtered : undefined;
+}
+
+function sanitizeReviewDay(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6
+    ? value
+    : undefined;
+}
+
+function sanitizeReviewOverride(raw: unknown): Partial<ReviewIntervalPolicy> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const input = raw as Partial<ReviewIntervalPolicy>;
+  const cleaned: Partial<ReviewIntervalPolicy> = {};
+  const yellow = sanitizePositiveInts(input.yellow);
+  const red = sanitizePositiveInts(input.red);
+  const reviewDayOfWeek = sanitizeReviewDay(input.reviewDayOfWeek);
+  if (yellow) cleaned.yellow = yellow;
+  if (red) cleaned.red = red;
+  if (reviewDayOfWeek !== undefined) cleaned.reviewDayOfWeek = reviewDayOfWeek;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
+}
+
+function resolveReviewPolicy(
+  override: Partial<ReviewIntervalPolicy> | undefined,
+  fallback: ReviewIntervalPolicy,
+): ReviewIntervalPolicy {
+  return {
+    yellow: sanitizePositiveInts(override?.yellow) ?? fallback.yellow,
+    red: sanitizePositiveInts(override?.red) ?? fallback.red,
+    reviewDayOfWeek: sanitizeReviewDay(override?.reviewDayOfWeek) ?? fallback.reviewDayOfWeek,
+  };
+}
+
 export function createDefaultState(track: TrackRuntime = DSA_TRACK): CourseStoreState {
   const prefs = readSharedPrefs();
+  const { weekdayTime, weekdayDurationMin, weekendTime, weekendDurationMin } =
+    track.schedule.defaultSession;
   return {
     version: 1,
     settings: {
       startDate: track.defaultStartDate,
       theme: prefs.theme,
       lang: prefs.lang,
-      weekdayTime: '20:00',
-      weekdayDurationMin: 60,
-      weekendTime: '09:00',
-      weekendDurationMin: 150,
+      weekdayTime,
+      weekdayDurationMin,
+      weekendTime,
+      weekendDurationMin,
       skippedDates: [],
     },
     progress: {},
     bookmarkedResourceIds: [...track.defaultBookmarks],
     completedCsWeeks: [],
     completedTheoryWeeks: [],
+    completedFoundationIds: [],
   };
 }
 
@@ -38,25 +86,46 @@ function loadInitialState(track: TrackRuntime): CourseStoreState {
     if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<CourseStoreState>;
     const prefs = readSharedPrefs();
+    const reviewIntervals = sanitizeReviewOverride(parsed.settings?.reviewIntervals);
+    const validFoundationIds = new Set(track.foundations.map((f) => f.id));
+    const settings: CourseSettings = {
+      ...defaults.settings,
+      ...(parsed.settings ?? {}),
+      theme: prefs.theme,
+      lang: prefs.lang,
+      skippedDates: Array.isArray(parsed.settings?.skippedDates)
+        ? parsed.settings.skippedDates.filter(isValidISODate)
+        : [],
+    };
+    if (reviewIntervals) {
+      settings.reviewIntervals = reviewIntervals;
+    } else {
+      delete settings.reviewIntervals;
+    }
     return {
       version: 1,
-      settings: {
-        ...defaults.settings,
-        ...(parsed.settings ?? {}),
-        theme: prefs.theme,
-        lang: prefs.lang,
-        skippedDates: Array.isArray(parsed.settings?.skippedDates)
-          ? parsed.settings.skippedDates.filter(isValidISODate)
-          : [],
-      },
+      settings,
       progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
       bookmarkedResourceIds: Array.isArray(parsed.bookmarkedResourceIds)
         ? parsed.bookmarkedResourceIds
         : defaults.bookmarkedResourceIds,
-      completedCsWeeks: Array.isArray(parsed.completedCsWeeks) ? parsed.completedCsWeeks : [],
+      completedCsWeeks: Array.isArray(parsed.completedCsWeeks)
+        ? parsed.completedCsWeeks.filter(
+            (w): w is number => typeof w === 'number' && w >= 1 && w <= track.totalWeeks,
+          )
+        : [],
       completedTheoryWeeks: Array.isArray(parsed.completedTheoryWeeks)
         ? parsed.completedTheoryWeeks.filter(
             (w): w is number => typeof w === 'number' && w >= 1 && w <= track.totalWeeks,
+          )
+        : [],
+      completedFoundationIds: Array.isArray(parsed.completedFoundationIds)
+        ? Array.from(
+            new Set(
+              parsed.completedFoundationIds.filter(
+                (id): id is string => typeof id === 'string' && validFoundationIds.has(id),
+              ),
+            ),
           )
         : [],
     };
@@ -108,9 +177,14 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
     [state.settings.startDate, state.settings.skippedDates, lang, track],
   );
 
+  const reviewPolicy = useMemo(
+    () => resolveReviewPolicy(state.settings.reviewIntervals, track.schedule.reviewIntervals),
+    [track.schedule.reviewIntervals, state.settings.reviewIntervals],
+  );
+
   const reviewBuckets = useMemo(
-    () => getReviewBuckets(track.items, state.progress, todayISO),
-    [track.items, state.progress, todayISO],
+    () => getReviewBuckets(track.items, state.progress, todayISO, reviewPolicy.reviewDayOfWeek),
+    [track.items, state.progress, todayISO, reviewPolicy.reviewDayOfWeek],
   );
 
   const stats = useMemo(() => {
@@ -256,14 +330,14 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
   const rateProblem = useCallback(
     (problemId: string, rating: MasteryRating) => {
       setState((prev) => {
-        const updated = applyRating(prev.progress[problemId], rating, todayISO);
+        const updated = applyRating(prev.progress[problemId], rating, todayISO, reviewPolicy);
         return {
           ...prev,
           progress: { ...prev.progress, [problemId]: updated },
         };
       });
     },
-    [todayISO],
+    [todayISO, reviewPolicy],
   );
 
   const updateProblemNotes = useCallback(
@@ -366,6 +440,31 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
     [track.totalWeeks],
   );
 
+  const toggleFoundationTopic = useCallback(
+    (topicId: string) => {
+      if (!track.foundations.some((f) => f.id === topicId)) return;
+      setState((prev) => {
+        const current = prev.completedFoundationIds ?? [];
+        const exists = current.includes(topicId);
+        return {
+          ...prev,
+          completedFoundationIds: exists
+            ? current.filter((id) => id !== topicId)
+            : [...current, topicId],
+        };
+      });
+    },
+    [track.foundations],
+  );
+
+  const markAllFoundationsDone = useCallback(() => {
+    const allIds = track.foundations.map((f) => f.id);
+    setState((prev) => ({
+      ...prev,
+      completedFoundationIds: allIds,
+    }));
+  }, [track.foundations]);
+
   const importState = useCallback((newState: CourseStoreState) => {
     writeSharedPrefs({
       theme: newState.settings.theme,
@@ -402,6 +501,8 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
     toggleCoreCsWeek,
     toggleTheoryWeek,
     markTheoryWeekDone,
+    toggleFoundationTopic,
+    markAllFoundationsDone,
     importState,
     resetAllProgress,
   };

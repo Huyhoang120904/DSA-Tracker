@@ -1,4 +1,12 @@
-import { MasteryRating, ProblemProgress, ReviewBucketItem, ReviewBuckets, StudyItem } from '@/data/types';
+import { DEFAULT_REVIEW_INTERVALS } from '@/content/schema';
+import {
+  MasteryRating,
+  ProblemProgress,
+  ReviewBucketItem,
+  ReviewBuckets,
+  ReviewIntervalPolicy,
+  StudyItem,
+} from '@/data/types';
 import { addDays, diffDays, getUTCDayNumber } from './dateUtils';
 
 export function createEmptyProgress(): ProblemProgress {
@@ -20,15 +28,18 @@ export function createEmptyProgress(): ProblemProgress {
 /**
  * Compute updated spaced-repetition fields after rating a problem:
  * - green: Mastered, clears queue.
- * - yellow: Review once in +3 days.
- * - red: Redo in +3 days, then +7 days after the +3d pass (if re-rated yellow/red).
+ * - yellow: Advances through policy.yellow (default [3]), or honors queued follow-up when moving from red.
+ * - red: Advances through policy.red (default [3, 7]), clamping at the final interval.
  */
 export function applyRating(
   existing: ProblemProgress | undefined,
   rating: MasteryRating,
   todayISO: string,
+  policy: ReviewIntervalPolicy = DEFAULT_REVIEW_INTERVALS,
 ): ProblemProgress {
   const base = existing ?? createEmptyProgress();
+  const yellow = policy.yellow.length > 0 ? policy.yellow : [3];
+  const red = policy.red.length > 0 ? policy.red : [3, 7];
 
   if (rating === 'none') {
     return {
@@ -54,27 +65,45 @@ export function applyRating(
   }
 
   if (rating === 'yellow') {
-    // If progressing out of Red step 1, honor the queued +7d follow-up if present.
-    const nextInterval =
-      base.rating === 'red' && base.remainingIntervals.length > 1
-        ? base.remainingIntervals[1]
-        : 3;
+    // If progressing out of Red with queued follow-up intervals, honor the next tail interval.
+    if (base.rating === 'red' && base.remainingIntervals.length > 1) {
+      const nextRemaining = base.remainingIntervals.slice(1);
+      const nextInterval = nextRemaining[0];
+      return {
+        ...base,
+        rating: 'yellow',
+        completedDate: base.completedDate ?? todayISO,
+        lastReviewedDate: todayISO,
+        nextReviewDate: addDays(todayISO, nextInterval),
+        reviewStep: Math.min(red.length, base.reviewStep + 1),
+        remainingIntervals: nextRemaining,
+        reviewCount: base.reviewCount + 1,
+      };
+    }
+
+    const idx =
+      base.rating === 'yellow'
+        ? Math.max(0, Math.min(base.reviewStep, yellow.length - 1))
+        : 0;
+    const nextInterval = yellow[idx];
     return {
       ...base,
       rating: 'yellow',
       completedDate: base.completedDate ?? todayISO,
       lastReviewedDate: todayISO,
       nextReviewDate: addDays(todayISO, nextInterval),
-      reviewStep: nextInterval === 7 ? 2 : 1,
-      remainingIntervals: [nextInterval],
+      reviewStep: idx + 1,
+      remainingIntervals: yellow.slice(idx),
       reviewCount: base.reviewCount + 1,
     };
   }
 
   // rating === 'red'
-  const isSecondPass = base.rating === 'red' && base.reviewStep === 1;
-  const interval = isSecondPass ? 7 : 3;
-  const remainingIntervals = isSecondPass ? [7] : [3, 7];
+  const idx =
+    base.rating === 'red'
+      ? Math.max(0, Math.min(base.reviewStep, red.length - 1))
+      : 0;
+  const interval = red[idx];
 
   return {
     ...base,
@@ -82,8 +111,8 @@ export function applyRating(
     completedDate: base.completedDate ?? todayISO,
     lastReviewedDate: todayISO,
     nextReviewDate: addDays(todayISO, interval),
-    reviewStep: isSecondPass ? 2 : 1,
-    remainingIntervals,
+    reviewStep: idx + 1,
+    remainingIntervals: red.slice(idx),
     reviewCount: base.reviewCount + 1,
   };
 }
@@ -92,6 +121,7 @@ export function getReviewBuckets(
   problems: StudyItem[],
   progressMap: Record<string, ProblemProgress>,
   todayISO: string,
+  reviewDayOfWeek = DEFAULT_REVIEW_INTERVALS.reviewDayOfWeek ?? 6,
 ): ReviewBuckets {
   const overdue: ReviewBucketItem[] = [];
   const dueToday: ReviewBucketItem[] = [];
@@ -99,10 +129,11 @@ export function getReviewBuckets(
   const upcoming: ReviewBucketItem[] = [];
   const mastered: ReviewBucketItem[] = [];
 
-  // Next Saturday on or after today
+  // Next configured review day (default Saturday = 6) on or after today
   const dow = getUTCDayNumber(todayISO);
-  const daysToSat = (6 - dow + 7) % 7;
-  const nextSaturdayISO = addDays(todayISO, daysToSat);
+  const normalizedTarget = ((reviewDayOfWeek % 7) + 7) % 7;
+  const daysToReview = (normalizedTarget - dow + 7) % 7;
+  const nextSaturdayISO = addDays(todayISO, daysToReview);
 
   for (const problem of problems) {
     const progress = progressMap[problem.id];

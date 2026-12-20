@@ -99,15 +99,15 @@ export function TimetableStrip({
             </Button>
             <span className="font-mono text-xs font-semibold tabular-nums text-primary">
               {copy.timetable.weekPrefix}
-              {activeWeek}/12
+              {activeWeek}/{track.totalWeeks}
             </span>
             <Button
               variant="ghost"
               size="icon"
               className="h-8 w-8"
-              disabled={activeWeek >= 12}
+              disabled={activeWeek >= track.totalWeeks}
               aria-label={copy.timetable.nextWeekAria}
-              onClick={() => jumpToWeek(activeWeek + 1)}
+              onClick={() => jumpToWeek(Math.min(track.totalWeeks, activeWeek + 1))}
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -154,7 +154,11 @@ export function TimetableStrip({
             aria-expanded={expanded}
             className="h-8 gap-1 px-2.5 text-xs"
           >
-            <span>{expanded ? copy.timetable.collapse12Weeks : copy.timetable.expand12Weeks}</span>
+            <span>
+              {expanded
+                ? copy.timetable.collapseAllWeeks(track.totalWeeks)
+                : copy.timetable.expandAllWeeks(track.totalWeeks)}
+            </span>
             <ChevronDown
               className={cn(
                 'h-3.5 w-3.5 transition-transform duration-normal',
@@ -249,7 +253,7 @@ export function TimetableStrip({
         })}
       </div>
 
-      {/* Expandable Progressive-Disclosure 12-Week Overview (4 Phases) */}
+      {/* Expandable Progressive-Disclosure Full Track Overview */}
       <CollapsibleMotion open={expanded}>
         <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
           {track.phases.map((phase) => (
