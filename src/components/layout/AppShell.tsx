@@ -28,6 +28,11 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/compone
 import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { TrackSwitcher } from './TrackSwitcher';
+import {
+  HeaderProfileCard,
+  type HeaderProfileStats,
+  type HeaderProfileStreak,
+} from './HeaderProfileCard';
 
 interface NavItem {
   key: RouteKey;
@@ -53,16 +58,8 @@ interface AppShellProps {
   onLock: () => void;
   onSkipToday: () => void;
   todayIsSkipped: boolean;
-  stats: {
-    total: number;
-    attempted: number;
-    green: number;
-    yellow: number;
-    red: number;
-    dueCount: number;
-    theoryDone: number;
-    theoryTotal: number;
-  };
+  stats: HeaderProfileStats;
+  streak?: HeaderProfileStreak;
   children: React.ReactNode;
 }
 
@@ -83,6 +80,7 @@ export function AppShell({
   onSkipToday,
   todayIsSkipped,
   stats,
+  streak,
   children,
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -378,8 +376,11 @@ export function AppShell({
             </button>
 
             <span className="truncate text-sm font-semibold text-foreground lg:hidden">
-              Cadence{' '}
-              <span className="font-medium text-muted-foreground">{trackCopy.shortLabel}</span>
+              Cadence
+              <span className="hidden font-medium text-muted-foreground sm:inline">
+                {' '}
+                {trackCopy.shortLabel}
+              </span>
             </span>
 
             <div className="hidden items-center gap-2 sm:flex">
@@ -401,6 +402,14 @@ export function AppShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <HeaderProfileCard
+              stats={stats}
+              streak={streak}
+              activeTrackId={activeTrackId}
+              lang={lang}
+              onNavigate={handleNav}
+            />
+
             <Button
               variant="secondary"
               size="sm"

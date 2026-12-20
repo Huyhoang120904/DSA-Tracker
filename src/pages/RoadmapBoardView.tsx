@@ -261,12 +261,19 @@ export function RoadmapBoardView({
   );
 
   return (
-    <div className={cn('flex min-w-0 flex-col gap-5', className)}>
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+    <div
+      className={cn(
+        'flex min-w-0 flex-col gap-5 lg:-my-3 lg:h-[calc(100dvh-var(--header-height)-1.5rem)] lg:gap-3 lg:overflow-hidden',
+        className,
+      )}
+    >
+      <div className="flex shrink-0 flex-col gap-0.5 lg:flex-row lg:items-baseline lg:gap-3">
+        <h1 className="shrink-0 text-xl font-semibold tracking-tight text-foreground lg:text-lg">
           {rb.pageTitle}
         </h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">{rb.pageSubtitle}</p>
+        <p className="min-w-0 text-sm text-muted-foreground lg:truncate lg:text-xs">
+          {rb.pageSubtitle}
+        </p>
       </div>
 
       {statusMessage ? (
@@ -290,7 +297,7 @@ export function RoadmapBoardView({
         </div>
       ) : null}
 
-      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_352px]">
+      <div className="grid min-w-0 items-start gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_328px] lg:items-stretch lg:gap-3 xl:grid-cols-[minmax(0,1fr)_356px]">
         <RoadmapBoardCanvas
           summary={summary}
           progress={progress}
@@ -305,9 +312,10 @@ export function RoadmapBoardView({
           onSelectNode={handleSelectNode}
           onClearSelection={handleClearSelection}
           onResetFilters={handleResetFilters}
+          className="lg:h-full lg:min-h-0"
         />
 
-        <aside className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[76px]">
+        <aside className="flex min-w-0 flex-col gap-5 lg:h-full lg:min-h-0 lg:gap-2.5 lg:overflow-y-auto">
           <RoadmapStatsCard
             ringMastered={summary.ringMastered}
             ringAttempted={summary.ringAttempted}

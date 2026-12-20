@@ -34,7 +34,7 @@ import { useTrack } from '@/tracks/TrackContext';
 const MIN_SCALE = 0.45;
 const MAX_SCALE = 1.8;
 const ZOOM_STEP = 0.15;
-const DEFAULT_FIT_PADDING = 36;
+const DEFAULT_FIT_PADDING = 16;
 const DEFAULT_TRANSFORM: RoadmapTransform = { x: 0, y: 0, scale: 0.72 };
 
 export interface RoadmapBoardCanvasProps {
@@ -657,7 +657,7 @@ export function RoadmapBoardCanvas({
   const useAnimatedTransform = !isDragging && !prefersReduced;
 
   return (
-    <div className={cn('min-w-0', className)}>
+    <div className={cn('min-w-0 lg:h-full lg:min-h-0', className)}>
       {/* Desktop Interactive Dotted-Grid DAG Canvas (>= 1024px) */}
       <div
         ref={viewportRef}
@@ -674,7 +674,7 @@ export function RoadmapBoardCanvas({
           zoomAtPoint(transform.scale + ZOOM_STEP, e.clientX, e.clientY);
         }}
         className={cn(
-          'relative hidden h-[calc(100dvh-var(--header-height)-9.5rem)] min-h-[540px] max-h-[820px] select-none overflow-hidden rounded-lg border border-border bg-background lg:block',
+          'relative hidden select-none overflow-hidden rounded-lg border border-border bg-background lg:block lg:h-full lg:min-h-0',
           isDragging ? 'cursor-grabbing' : 'cursor-grab',
         )}
         style={{
@@ -973,7 +973,7 @@ export function RoadmapBoardCanvas({
         {/* Quiet bottom-right interaction hint */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-3 right-3 z-20 hidden rounded-sm border border-border bg-surface/85 px-2 py-1 text-[11px] text-muted-foreground xl:inline-flex"
+          className="pointer-events-none absolute bottom-3 right-3 z-20 hidden max-w-[calc(100%-13.5rem)] truncate rounded-sm border border-border bg-surface/85 px-2 py-1 text-[11px] text-muted-foreground xl:inline-block"
         >
           {rb.canvas.panHint} · ←↑↓→ · Enter
         </div>

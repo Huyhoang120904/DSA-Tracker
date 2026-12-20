@@ -5,6 +5,7 @@ import { RouteKey, StudyStep, TrackId } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
 import { TRANSITION_ENTER } from '@/lib/motion';
 import { findDayIndexForDate } from '@/lib/scheduler';
+import { computeStreaks } from '@/lib/streaks';
 import { useCourseStore } from '@/hooks/useCourseStore';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -166,6 +167,18 @@ function CourseApp({
 
   const activeDay = store.schedule.days[selectedDayIndex] ?? store.schedule.days[0];
   const todayIsSkipped = store.schedule.skippedDateSet.has(store.todayISO);
+  const headerStreak = React.useMemo(() => {
+    const res = computeStreaks(
+      store.activityLog,
+      store.todayISO,
+      store.state.settings.skippedDates,
+    );
+    return {
+      current: res.currentStreak,
+      best: res.bestStreak,
+      activeToday: res.activeToday,
+    };
+  }, [store.activityLog, store.todayISO, store.state.settings.skippedDates]);
 
   if (auth.status === 'checking') {
     return (
@@ -231,6 +244,7 @@ function CourseApp({
         onSkipToday={handleSkipToday}
         todayIsSkipped={todayIsSkipped}
         stats={store.stats}
+        streak={headerStreak}
       >
         <motion.div
           key={activeRoute}

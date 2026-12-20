@@ -116,7 +116,7 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
           expect(html).toContain(escapeHtml(getCopy(lang).roadmapBoard.navLabel));
         });
 
-        it('renders AppShell with activeRoute="roadmap"', () => {
+        it('renders AppShell with activeRoute="roadmap" and header profile stats', () => {
           const html = renderWithTrack(
             track,
             React.createElement(
@@ -137,13 +137,17 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
                 onLock: noop,
                 onSkipToday: noop,
                 todayIsSkipped: false,
-                stats,
+                stats: { ...stats, green: 5, attempted: 8 },
+                streak: { current: 4, best: 9, activeToday: true },
                 children: React.createElement('div', null, 'roadmap-content'),
               },
             ),
           );
           expect(html).toContain('aria-current="page"');
           expect(html).toContain('roadmap-content');
+          expect(html).toContain(`5/${stats.total}`);
+          expect(html).toContain('4d');
+          expect(html).toContain('aria-haspopup="dialog"');
         });
 
         for (const variant of ['empty', 'populated'] as const) {
