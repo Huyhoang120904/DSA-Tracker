@@ -5,6 +5,7 @@ import { RouteKey, StudyStep, TrackId } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
 import { TRANSITION_ENTER } from '@/lib/motion';
 import { findDayIndexForDate } from '@/lib/scheduler';
+import { computeStreaks } from '@/lib/streaks';
 import { useCourseStore } from '@/hooks/useCourseStore';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
@@ -20,6 +21,9 @@ import type { CourseHubTab } from '@/pages/CourseView';
 
 const DashboardView = React.lazy(() =>
   import('@/pages/DashboardView').then((m) => ({ default: m.DashboardView })),
+);
+const RoadmapBoardView = React.lazy(() =>
+  import('@/pages/RoadmapBoardView').then((m) => ({ default: m.RoadmapBoardView })),
 );
 const ScheduleView = React.lazy(() =>
   import('@/pages/ScheduleView').then((m) => ({ default: m.ScheduleView })),
@@ -56,14 +60,23 @@ interface CourseAppProps {
   track: TrackRuntime;
   activeTrackId: TrackId;
   onSwitchTrack: (id: TrackId) => void;
+  activeRoute: RouteKey;
+  onNavigate: (route: RouteKey) => void;
   auth: ReturnType<typeof useAuthSession>;
   isDesktop: boolean;
 }
 
-function CourseApp({ track, activeTrackId, onSwitchTrack, auth, isDesktop }: CourseAppProps) {
+function CourseApp({
+  track,
+  activeTrackId,
+  onSwitchTrack,
+  activeRoute,
+  onNavigate: setActiveRoute,
+  auth,
+  isDesktop,
+}: CourseAppProps) {
   const store = useCourseStore(track);
   const copy = getCopy(store.lang);
-  const [activeRoute, setActiveRoute] = React.useState<RouteKey>('today');
   const [selectedDayIndex, setSelectedDayIndex] = React.useState<number>(() =>
     findDayIndexForDate(store.schedule, store.todayISO),
   );
@@ -154,6 +167,18 @@ function CourseApp({ track, activeTrackId, onSwitchTrack, auth, isDesktop }: Cou
 
   const activeDay = store.schedule.days[selectedDayIndex] ?? store.schedule.days[0];
   const todayIsSkipped = store.schedule.skippedDateSet.has(store.todayISO);
+  const headerStreak = React.useMemo(() => {
+    const res = computeStreaks(
+      store.activityLog,
+      store.todayISO,
+      store.state.settings.skippedDates,
+    );
+    return {
+      current: res.currentStreak,
+      best: res.bestStreak,
+      activeToday: res.activeToday,
+    };
+  }, [store.activityLog, store.todayISO, store.state.settings.skippedDates]);
 
   if (auth.status === 'checking') {
     return (
@@ -219,6 +244,7 @@ function CourseApp({ track, activeTrackId, onSwitchTrack, auth, isDesktop }: Cou
         onSkipToday={handleSkipToday}
         todayIsSkipped={todayIsSkipped}
         stats={store.stats}
+        streak={headerStreak}
       >
         <motion.div
           key={activeRoute}
@@ -311,6 +337,25 @@ function CourseApp({ track, activeTrackId, onSwitchTrack, auth, isDesktop }: Cou
                 onOpenProblem={handleOpenDayProblem}
                 onOpenReviews={() => setActiveRoute('reviews')}
                 onOpenMindmap={() => handleOpenMindmap(activeDay?.week ?? 1)}
+              />
+            </React.Suspense>
+          ) : null}
+
+          {activeRoute === 'roadmap' ? (
+            <React.Suspense fallback={<RouteFallback />}>
+              <RoadmapBoardView
+                progress={store.state.progress}
+                completedTheoryWeeks={store.state.completedTheoryWeeks}
+                activityLog={store.activityLog}
+                skippedDates={store.state.settings.skippedDates}
+                todayISO={store.todayISO}
+                lang={store.lang}
+                activeTrackId={activeTrackId}
+                onSwitchTrack={onSwitchTrack}
+                onOpenInToday={(item) => handleOpenDayProblem(item.dayIndex, item.id)}
+                onOpenWeekTheory={handleOpenWeekTheory}
+                onStartWeekPractice={handleOpenWeekPractice}
+                onNotify={notify}
               />
             </React.Suspense>
           ) : null}
@@ -420,6 +465,7 @@ function CourseApp({ track, activeTrackId, onSwitchTrack, auth, isDesktop }: Cou
 export function App() {
   const auth = useAuthSession();
   const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const [activeRoute, setActiveRoute] = React.useState<RouteKey>('today');
   const [activeTrackId, setActiveTrackId] = React.useState<TrackId>(readActiveTrackId);
   const [track, setTrack] = React.useState<TrackRuntime | null>(() =>
     activeTrackId === 'dsa' ? DSA_TRACK : null,
@@ -474,6 +520,8 @@ export function App() {
         track={track}
         activeTrackId={activeTrackId}
         onSwitchTrack={handleSwitchTrack}
+        activeRoute={activeRoute}
+        onNavigate={setActiveRoute}
         auth={auth}
         isDesktop={isDesktop}
       />

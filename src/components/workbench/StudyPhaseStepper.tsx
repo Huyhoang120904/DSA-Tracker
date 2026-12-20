@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion';
-import { ArrowRight, BookOpen, CheckCircle2, Code2, Workflow } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { BookOpen, CheckCircle2, Code2, Workflow } from 'lucide-react';
 import { Language, StudyStep } from '@/data/types';
 import { useTrack } from '@/tracks/TrackContext';
 import { getCopy } from '@/lib/i18n';
@@ -32,109 +32,111 @@ export function StudyPhaseStepper({
   const copy = getCopy(lang);
   const dcopy = getDesignCopy(lang);
   const isDesign = track.id === 'sysdesign';
+  const prefersReduced = Boolean(useReducedMotion());
+
+  const step1Meta = theoryCompleted
+    ? copy.stepper.step1DoneMeta
+    : isDesign
+      ? dcopy.stepper.step1Meta(theoryReadMinutes)
+      : copy.stepper.step1Meta(theoryReadMinutes);
+
+  const step2Meta = isDesign
+    ? dcopy.stepper.step2Meta(dayMasteredCount, dayProblemCount)
+    : copy.stepper.step2Meta(dayMasteredCount, dayProblemCount);
 
   return (
     <nav
       aria-label={isDesign ? dcopy.stepper.ariaLabel : copy.stepper.ariaLabel}
-      className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-center"
+      className="flex min-w-0 items-stretch gap-3 border-b border-border sm:gap-6"
     >
       <button
         type="button"
         onClick={() => onSelectStep('theory')}
         aria-current={step === 'theory' ? 'step' : undefined}
         className={cn(
-          'relative flex min-h-[54px] items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors duration-fast focus-ring sm:px-4',
+          'group relative flex min-h-[44px] min-w-0 flex-1 items-center gap-2 pb-2.5 pt-1.5 text-left transition-colors duration-fast focus-ring sm:flex-none sm:gap-2.5 sm:pt-1',
           step === 'theory'
-            ? 'border-transparent text-foreground'
-            : theoryCompleted
-              ? 'border-status-green/35 bg-surface text-foreground hover:border-status-green'
-              : 'border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground',
+            ? 'text-foreground'
+            : 'text-muted-foreground hover:text-foreground',
         )}
       >
         {step === 'theory' ? (
           <motion.span
             layoutId="study-phase-active"
-            transition={SPRING_INDICATOR}
-            className="absolute inset-0 rounded-lg border border-primary bg-primary-soft"
+            transition={prefersReduced ? { duration: 0 } : SPRING_INDICATOR}
+            className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
             aria-hidden="true"
           />
         ) : null}
-        <span
-          className={cn(
-            'relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-xs font-semibold transition-colors',
-            theoryCompleted
-              ? 'bg-status-green-soft text-status-green-text'
-              : step === 'theory'
-                ? 'bg-primary text-primary-foreground'
-                : 'bg-surface-elevated text-foreground',
-          )}
-        >
-          {theoryCompleted ? (
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <BookOpen className="h-4 w-4" aria-hidden="true" />
-          )}
-        </span>
-        <span className="relative z-10 flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-sm font-semibold text-foreground">
+        {theoryCompleted ? (
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-status-green" aria-hidden="true" />
+        ) : (
+          <BookOpen
+            className={cn(
+              'h-4 w-4 shrink-0 transition-colors',
+              step === 'theory'
+                ? 'text-primary'
+                : 'text-muted-foreground group-hover:text-foreground',
+            )}
+            aria-hidden="true"
+          />
+        )}
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="text-[13px] font-semibold leading-snug sm:text-sm">
             {copy.stepper.step1Title(week)}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
-            {theoryCompleted
-              ? copy.stepper.step1DoneMeta
-              : isDesign
-                ? dcopy.stepper.step1Meta(theoryReadMinutes)
-                : copy.stepper.step1Meta(theoryReadMinutes)}
+          <span className="hidden shrink-0 font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+            {step1Meta}
           </span>
         </span>
       </button>
-
-      <ArrowRight
-        className="mx-auto hidden h-4 w-4 text-muted-foreground sm:block"
-        aria-hidden="true"
-      />
 
       <button
         type="button"
         onClick={() => onSelectStep('practice')}
         aria-current={step === 'practice' ? 'step' : undefined}
         className={cn(
-          'relative flex min-h-[54px] items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors duration-fast focus-ring sm:px-4',
+          'group relative flex min-h-[44px] min-w-0 flex-1 items-center gap-2 pb-2.5 pt-1.5 text-left transition-colors duration-fast focus-ring sm:flex-none sm:gap-2.5 sm:pt-1',
           step === 'practice'
-            ? 'border-transparent text-foreground'
-            : 'border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground',
+            ? 'text-foreground'
+            : 'text-muted-foreground hover:text-foreground',
         )}
       >
         {step === 'practice' ? (
           <motion.span
             layoutId="study-phase-active"
-            transition={SPRING_INDICATOR}
-            className="absolute inset-0 rounded-lg border border-primary bg-primary-soft"
+            transition={prefersReduced ? { duration: 0 } : SPRING_INDICATOR}
+            className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-primary"
             aria-hidden="true"
           />
         ) : null}
-        <span
-          className={cn(
-            'relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-md font-mono text-xs font-semibold transition-colors',
-            step === 'practice'
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-surface-elevated text-foreground',
-          )}
-        >
-          {isDesign ? (
-            <Workflow className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Code2 className="h-4 w-4" aria-hidden="true" />
-          )}
-        </span>
-        <span className="relative z-10 flex min-w-0 flex-col leading-tight">
-          <span className="truncate text-sm font-semibold text-foreground">
+        {isDesign ? (
+          <Workflow
+            className={cn(
+              'h-4 w-4 shrink-0 transition-colors',
+              step === 'practice'
+                ? 'text-primary'
+                : 'text-muted-foreground group-hover:text-foreground',
+            )}
+            aria-hidden="true"
+          />
+        ) : (
+          <Code2
+            className={cn(
+              'h-4 w-4 shrink-0 transition-colors',
+              step === 'practice'
+                ? 'text-primary'
+                : 'text-muted-foreground group-hover:text-foreground',
+            )}
+            aria-hidden="true"
+          />
+        )}
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span className="text-[13px] font-semibold leading-snug sm:text-sm">
             {isDesign ? dcopy.stepper.step2Title : copy.stepper.step2Title}
           </span>
-          <span className="truncate text-xs text-muted-foreground">
-            {isDesign
-              ? dcopy.stepper.step2Meta(dayMasteredCount, dayProblemCount)
-              : copy.stepper.step2Meta(dayMasteredCount, dayProblemCount)}
+          <span className="hidden shrink-0 font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+            {step2Meta}
           </span>
         </span>
       </button>

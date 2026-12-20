@@ -490,6 +490,154 @@ export interface UICopy {
     lockedToast: string;
     sessionHint: string;
   };
+  roadmapBoard: {
+    navLabel: string;
+    pageTitle: string;
+    pageSubtitle: string;
+    canvas: {
+      ariaLabel: (brand: string) => string;
+      zoomIn: string;
+      zoomOut: string;
+      fitToScreen: string;
+      resetView: string;
+      zoomPercent: (pct: number) => string;
+      panHint: string;
+      controlsAriaLabel: string;
+      prereqLabel: string;
+      unlocksLabel: string;
+      nodeAriaLabel: (
+        week: number,
+        title: string,
+        mastered: number,
+        total: number,
+        statusLabel: string,
+      ) => string;
+    };
+    status: {
+      mastered: string;
+      inProgress: string;
+      needsReview: string;
+      untouched: string;
+      theoryDone: string;
+      theoryUnread: string;
+    };
+    drawer: {
+      close: string;
+      itemsCount: (shown: number, total: number) => string;
+      masteryMixLabel: string;
+      ratingLabel: string;
+      typeOrDifficultyLabel: string;
+      openInToday: string;
+      startWeekPractice: (week: number) => string;
+      openWeekTheory: (week: number) => string;
+      prerequisitesHeading: string;
+      noPrerequisites: string;
+      unlocksHeading: string;
+      finalNode: string;
+      emptyFilterTitle: string;
+      emptyFilterDesc: string;
+      resetFilters: string;
+      activeFilterBadge: (label: string) => string;
+      itemsHeading: string;
+    };
+    stats: {
+      title: string;
+      ringAriaLabel: (label: string, value: number, total: number, pct: number) => string;
+      ringMasteredLabel: string;
+      ringMasteredDef: string;
+      ringAttemptedLabel: string;
+      ringAttemptedDef: string;
+      breakdownTitle: string;
+      breakdownFilterHint: string;
+      breakdownActiveAria: (label: string) => string;
+      breakdownLabels: {
+        difficulty: Record<Difficulty, string>;
+        exerciseType: Record<DesignExerciseType, string>;
+        fallbackOther: string;
+      };
+      breakdownDimensions: {
+        difficulty: string;
+        exerciseType: string;
+        kind: string;
+      };
+      trackSelectorLabel: string;
+      trackSelectorAria: string;
+    };
+    actions: {
+      pickRandom: string;
+      allSolvedToast: string;
+      resetFilters: string;
+      help: string;
+      settings: string;
+    };
+    calendar: {
+      title: string;
+      prevMonth: string;
+      nextMonth: string;
+      jumpToToday: string;
+      todayBadge: string;
+      activeDayAria: (dateISO: string, count: number, isToday: boolean) => string;
+      inactiveDayAria: (dateISO: string, isToday: boolean) => string;
+      skippedDayLabel: string;
+      legendLess: string;
+      legendMore: string;
+      legendActive: string;
+      legendToday: string;
+      eodCountdownLabel: string;
+      eodCountdownAria: (formatted: string) => string;
+    };
+    streaks: {
+      currentStreakLabel: string;
+      bestStreakLabel: string;
+      daysUnit: (n: number) => string;
+      keepStreakPrompt: string;
+      preservedBySkipNote: string;
+      policyPreserveNote: string;
+      policyStrictNote: string;
+    };
+    helpModal: {
+      title: string;
+      description: string;
+      masteryHeading: string;
+      masteryGreenDesc: string;
+      masteryYellowDesc: string;
+      masteryRedDesc: string;
+      masteryNoneDesc: string;
+      edgesHeading: string;
+      edgesDesc: string;
+      ringHeading: string;
+      ringDesc: string;
+      shortcutsHeading: string;
+      shortcutMove: string;
+      shortcutOpen: string;
+      shortcutZoom: string;
+      shortcutFit: string;
+      shortcutClose: string;
+      streaksHeading: string;
+      streaksDesc: string;
+      close: string;
+    };
+    settingsModal: {
+      title: string;
+      description: string;
+      ringModeLabel: string;
+      ringModeMastered: string;
+      ringModeAttempted: string;
+      skipPolicyLabel: string;
+      skipPolicyPreserve: string;
+      skipPolicyPreserveDesc: string;
+      skipPolicyStrict: string;
+      skipPolicyStrictDesc: string;
+      showLabelsLabel: string;
+      showLabelsDesc: string;
+      resetFiltersBtn: string;
+      close: string;
+    };
+    mobile: {
+      listIntro: string;
+      prereqShort: (weeks: string) => string;
+    };
+  };
 }
 
 export const UI_COPY: Record<Language, UICopy> = {
@@ -1014,6 +1162,152 @@ export const UI_COPY: Record<Language, UICopy> = {
       lockedToast: 'Đã khóa phiên làm việc.',
       sessionHint: 'Phiên đăng nhập được giữ 30 ngày bằng cookie bảo mật (HttpOnly).',
     },
+    roadmapBoard: {
+      navLabel: 'Bảng tiến độ',
+      pageTitle: 'Bảng tiến độ lộ trình',
+      pageSubtitle: 'Theo dõi sơ đồ phụ thuộc, tỉ lệ thành thạo từng chủ đề và chuỗi học mỗi ngày trên mọi lộ trình.',
+      canvas: {
+        ariaLabel: (brand) => `Sơ đồ bảng tiến độ ${brand}`,
+        zoomIn: 'Phóng to',
+        zoomOut: 'Thu nhỏ',
+        fitToScreen: 'Vừa màn hình',
+        resetView: 'Đặt lại góc nhìn',
+        zoomPercent: (pct) => `${pct}%`,
+        panHint: 'Kéo để di chuyển · Cuộn để phóng to/thu nhỏ',
+        controlsAriaLabel: 'Điều khiển thu phóng bản đồ',
+        prereqLabel: 'Tiên quyết',
+        unlocksLabel: 'Mở khóa',
+        nodeAriaLabel: (week, title, mastered, total, statusLabel) =>
+          `Tuần ${week}: ${title} — ${mastered}/${total} thành thạo (${statusLabel})`,
+      },
+      status: {
+        mastered: 'Thành thạo',
+        inProgress: 'Đang học',
+        needsReview: 'Cần ôn lại',
+        untouched: 'Chưa làm',
+        theoryDone: 'Đã đọc LT',
+        theoryUnread: 'Chưa đọc LT',
+      },
+      drawer: {
+        close: 'Đóng ngăn chi tiết',
+        itemsCount: (shown, total) =>
+          shown === total ? `${total} mục` : `Hiển thị ${shown}/${total} mục`,
+        masteryMixLabel: 'Tỉ lệ thành thạo',
+        ratingLabel: 'Đánh giá',
+        typeOrDifficultyLabel: 'Mức độ / Loại',
+        openInToday: 'Mở trong Hôm nay',
+        startWeekPractice: (week) => `Thực hành Tuần ${week}`,
+        openWeekTheory: (week) => `Xem Lý thuyết Tuần ${week}`,
+        prerequisitesHeading: 'Kiến thức tiên quyết',
+        noPrerequisites: 'Chủ đề khởi đầu — không yêu cầu tuần trước.',
+        unlocksHeading: 'Mở khóa tiếp theo',
+        finalNode: 'Chủ đề đích của lộ trình.',
+        emptyFilterTitle: 'Không có mục nào khớp bộ lọc',
+        emptyFilterDesc: 'Thử đặt lại bộ lọc trên thanh bên phải để xem toàn bộ danh sách của tuần này.',
+        resetFilters: 'Đặt lại bộ lọc',
+        activeFilterBadge: (label) => `Đang lọc: ${label}`,
+        itemsHeading: 'Danh sách bài học',
+      },
+      stats: {
+        title: 'Thống kê & Điều khiển',
+        ringAriaLabel: (label, value, total, pct) => `${label}: ${value} trên ${total} (${pct}%)`,
+        ringMasteredLabel: 'Thành thạo',
+        ringMasteredDef: 'Bài chấm Xanh / Tổng số bài',
+        ringAttemptedLabel: 'Đã làm',
+        ringAttemptedDef: 'Bài đã chấm (Xanh/Vàng/Đỏ) / Tổng số bài',
+        breakdownTitle: 'Phân loại',
+        breakdownFilterHint: 'Bấm vào một dòng để lọc danh sách bài',
+        breakdownActiveAria: (label) => `Đang lọc theo ${label} — bấm để bỏ lọc`,
+        breakdownLabels: {
+          difficulty: { Easy: 'Dễ', Medium: 'Trung bình', Hard: 'Khó' },
+          exerciseType: { drill: 'Drill', design: 'Thiết kế', mock: 'Mock' },
+          fallbackOther: 'Khác',
+        },
+        breakdownDimensions: {
+          difficulty: 'Theo độ khó',
+          exerciseType: 'Theo dạng bài',
+          kind: 'Theo loại mục',
+        },
+        trackSelectorLabel: 'Lộ trình',
+        trackSelectorAria: 'Chọn lộ trình hiển thị',
+      },
+      actions: {
+        pickRandom: 'Chọn ngẫu nhiên bài chưa xong',
+        allSolvedToast: 'Bạn đã thành thạo toàn bộ bài khớp bộ lọc hiện tại!',
+        resetFilters: 'Đặt lại bộ lọc',
+        help: 'Hướng dẫn & Chú giải',
+        settings: 'Cài đặt bảng',
+      },
+      calendar: {
+        title: 'Lịch học & Chuỗi ngày',
+        prevMonth: 'Tháng trước',
+        nextMonth: 'Tháng sau',
+        jumpToToday: 'Về hôm nay',
+        todayBadge: 'Hôm nay',
+        activeDayAria: (dateISO, count, isToday) =>
+          `${dateISO}${isToday ? ' (hôm nay)' : ''}: ${count} hoạt động`,
+        inactiveDayAria: (dateISO, isToday) =>
+          `${dateISO}${isToday ? ' (hôm nay)' : ''}: chưa có hoạt động`,
+        skippedDayLabel: 'Ngày nghỉ theo lịch',
+        legendLess: 'Ít',
+        legendMore: 'Nhiều',
+        legendActive: 'Có học',
+        legendToday: 'Hôm nay',
+        eodCountdownLabel: 'Còn lại trong ngày',
+        eodCountdownAria: (formatted) => `Thời gian còn lại trong ngày: ${formatted}`,
+      },
+      streaks: {
+        currentStreakLabel: 'Chuỗi hiện tại',
+        bestStreakLabel: 'Chuỗi tốt nhất',
+        daysUnit: (n) => `${n} ngày`,
+        keepStreakPrompt: 'Giải một bài mỗi ngày để giữ chuỗi',
+        preservedBySkipNote: 'Hôm nay là ngày nghỉ theo lịch — chuỗi đang được bảo toàn.',
+        policyPreserveNote: 'Ngày nghỉ theo lịch giữ nguyên chuỗi (không cộng thêm).',
+        policyStrictNote: 'Chế độ nghiêm ngặt: ngày nghỉ sẽ ngắt chuỗi.',
+      },
+      helpModal: {
+        title: 'Hướng dẫn Bảng tiến độ',
+        description: 'Cách đọc trạng thái Xanh/Vàng/Đỏ, mũi tên phụ thuộc, vòng tròn tiến độ và quy tắc chuỗi ngày.',
+        masteryHeading: 'Mức độ thành thạo',
+        masteryGreenDesc: 'Xanh — Thành thạo: đã hoàn thành vững vàng, rời khỏi hàng đợi ôn tập.',
+        masteryYellowDesc: 'Vàng — Đang học: cần ôn lại theo chu kỳ để ghi nhớ sâu.',
+        masteryRedDesc: 'Đỏ — Cần ôn lại: còn vướng, ưu tiên luyện lại sớm.',
+        masteryNoneDesc: 'Chưa làm: chưa có đánh giá nào.',
+        edgesHeading: 'Chuỗi phụ thuộc',
+        edgesDesc: 'Mũi tên nối từ chủ đề tiên quyết sang chủ đề mở khóa tiếp theo. Chọn hoặc rê chuột vào một nút để làm sáng chuỗi liên quan.',
+        ringHeading: 'Vòng tròn tiến độ',
+        ringDesc: 'Có thể chuyển đổi giữa "Thành thạo / tổng" (chỉ tính bài Xanh) và "Đã làm / tổng" (tính mọi bài đã chấm Xanh/Vàng/Đỏ).',
+        shortcutsHeading: 'Phím tắt bàn phím',
+        shortcutMove: 'Di chuyển giữa các chủ đề',
+        shortcutOpen: 'Mở chi tiết chủ đề',
+        shortcutZoom: 'Phóng to hoặc thu nhỏ',
+        shortcutFit: 'Căn vừa màn hình',
+        shortcutClose: 'Đóng ngăn chi tiết hoặc bỏ chọn',
+        streaksHeading: 'Quy tắc chuỗi ngày',
+        streaksDesc: 'Mỗi ngày bạn chấm bài hoặc đánh dấu hoàn thành lý thuyết/nền tảng sẽ tính 1 ngày học. Mặc định, ngày nghỉ theo lịch sẽ bảo toàn chuỗi mà không cộng thêm ngày; bạn có thể chuyển sang chế độ nghiêm ngặt trong Cài đặt.',
+        close: 'Đóng',
+      },
+      settingsModal: {
+        title: 'Cài đặt bảng tiến độ',
+        description: 'Tùy chỉnh cách tính vòng tròn tiến độ, quy tắc ngày nghỉ cho chuỗi học và hiển thị nhãn.',
+        ringModeLabel: 'Chỉ số vòng tròn tiến độ',
+        ringModeMastered: 'Thành thạo / Tổng số',
+        ringModeAttempted: 'Đã làm / Tổng số',
+        skipPolicyLabel: 'Quy tắc ngày nghỉ cho chuỗi học',
+        skipPolicyPreserve: 'Bảo toàn chuỗi qua ngày nghỉ',
+        skipPolicyPreserveDesc: 'Ngày nghỉ trong lịch không làm đứt chuỗi nhưng cũng không cộng thêm ngày.',
+        skipPolicyStrict: 'Nghiêm ngặt (ngắt chuỗi)',
+        skipPolicyStrictDesc: 'Mọi ngày không học, kể cả ngày nghỉ trong lịch, đều đặt lại chuỗi về 0.',
+        showLabelsLabel: 'Hiện nhãn tiến độ chi tiết trên thẻ',
+        showLabelsDesc: 'Hiển thị thêm nhãn chữ trạng thái cạnh thanh màu Xanh/Vàng/Đỏ để dễ quét nhanh.',
+        resetFiltersBtn: 'Đặt lại toàn bộ bộ lọc',
+        close: 'Xong',
+      },
+      mobile: {
+        listIntro: 'Danh sách chủ đề theo thứ tự lộ trình — chạm để xem chi tiết bài học.',
+        prereqShort: (weeks) => `Trước: ${weeks}`,
+      },
+    },
   },
   en: {
     nav: {
@@ -1535,6 +1829,152 @@ export const UI_COPY: Record<Language, UICopy> = {
       lockButtonTitle: 'Lock app & sign out',
       lockedToast: 'Session locked.',
       sessionHint: 'Your session stays unlocked for 30 days via a secure HttpOnly cookie.',
+    },
+    roadmapBoard: {
+      navLabel: 'Roadmap',
+      pageTitle: 'Roadmap Progress Board',
+      pageSubtitle: 'Explore prerequisite dependencies, topic mastery mix, and daily study streaks across all tracks.',
+      canvas: {
+        ariaLabel: (brand) => `${brand} roadmap progress canvas`,
+        zoomIn: 'Zoom in',
+        zoomOut: 'Zoom out',
+        fitToScreen: 'Fit to screen',
+        resetView: 'Reset view',
+        zoomPercent: (pct) => `${pct}%`,
+        panHint: 'Drag to pan · Scroll to zoom',
+        controlsAriaLabel: 'Canvas zoom controls',
+        prereqLabel: 'Prerequisites',
+        unlocksLabel: 'Unlocks',
+        nodeAriaLabel: (week, title, mastered, total, statusLabel) =>
+          `Week ${week}: ${title} — ${mastered}/${total} mastered (${statusLabel})`,
+      },
+      status: {
+        mastered: 'Mastered',
+        inProgress: 'In progress',
+        needsReview: 'Needs review',
+        untouched: 'Not started',
+        theoryDone: 'Theory done',
+        theoryUnread: 'Theory unread',
+      },
+      drawer: {
+        close: 'Close topic drawer',
+        itemsCount: (shown, total) =>
+          shown === total ? `${total} items` : `Showing ${shown}/${total} items`,
+        masteryMixLabel: 'Mastery mix',
+        ratingLabel: 'Rating',
+        typeOrDifficultyLabel: 'Difficulty / Type',
+        openInToday: 'Open in Today',
+        startWeekPractice: (week) => `Practice Week ${week}`,
+        openWeekTheory: (week) => `Read Week ${week} Theory`,
+        prerequisitesHeading: 'Prerequisites',
+        noPrerequisites: 'Starting topic — no prior weeks required.',
+        unlocksHeading: 'Unlocks next',
+        finalNode: 'Final topic in this roadmap.',
+        emptyFilterTitle: 'No items match active filters',
+        emptyFilterDesc: 'Reset filters from the sidebar to see every item in this topic.',
+        resetFilters: 'Reset filters',
+        activeFilterBadge: (label) => `Filtered: ${label}`,
+        itemsHeading: 'Items',
+      },
+      stats: {
+        title: 'Stats & Controls',
+        ringAriaLabel: (label, value, total, pct) => `${label}: ${value} of ${total} (${pct}%)`,
+        ringMasteredLabel: 'Mastered',
+        ringMasteredDef: 'Green-rated / total items',
+        ringAttemptedLabel: 'Attempted',
+        ringAttemptedDef: 'Rated (G/Y/R) / total items',
+        breakdownTitle: 'Breakdown',
+        breakdownFilterHint: 'Click a row to filter items on the board',
+        breakdownActiveAria: (label) => `Filtered by ${label} — click to clear`,
+        breakdownLabels: {
+          difficulty: { Easy: 'Easy', Medium: 'Medium', Hard: 'Hard' },
+          exerciseType: { drill: 'Drill', design: 'Design', mock: 'Mock' },
+          fallbackOther: 'Other',
+        },
+        breakdownDimensions: {
+          difficulty: 'By difficulty',
+          exerciseType: 'By exercise type',
+          kind: 'By item kind',
+        },
+        trackSelectorLabel: 'Track',
+        trackSelectorAria: 'Select active study track',
+      },
+      actions: {
+        pickRandom: 'Pick random unsolved',
+        allSolvedToast: 'All items matching the current filters are already mastered!',
+        resetFilters: 'Reset filters',
+        help: 'Help & legend',
+        settings: 'Settings',
+      },
+      calendar: {
+        title: 'Activity & Streaks',
+        prevMonth: 'Previous month',
+        nextMonth: 'Next month',
+        jumpToToday: 'Today',
+        todayBadge: 'Today',
+        activeDayAria: (dateISO, count, isToday) =>
+          `${dateISO}${isToday ? ' (today)' : ''}: ${count} ${count === 1 ? 'activity' : 'activities'}`,
+        inactiveDayAria: (dateISO, isToday) =>
+          `${dateISO}${isToday ? ' (today)' : ''}: no activity`,
+        skippedDayLabel: 'Scheduled skip day',
+        legendLess: 'Less',
+        legendMore: 'More',
+        legendActive: 'Active',
+        legendToday: 'Today',
+        eodCountdownLabel: 'Time left today',
+        eodCountdownAria: (formatted) => `Time remaining today: ${formatted}`,
+      },
+      streaks: {
+        currentStreakLabel: 'Current Streak',
+        bestStreakLabel: 'Best Streak',
+        daysUnit: (n) => (n === 1 ? '1 day' : `${n} days`),
+        keepStreakPrompt: 'Solve one problem a day to keep your streak',
+        preservedBySkipNote: 'Today is a scheduled skip day — your streak is preserved.',
+        policyPreserveNote: 'Skipped schedule days preserve your streak without incrementing.',
+        policyStrictNote: 'Strict mode: skipped days break your streak.',
+      },
+      helpModal: {
+        title: 'Roadmap Board Guide',
+        description: 'How G/Y/R mastery states, prerequisite edges, progress rings, and streak rules work.',
+        masteryHeading: 'Mastery states',
+        masteryGreenDesc: 'Green — Mastered: solved confidently and cleared from the review queue.',
+        masteryYellowDesc: 'Yellow — Learning: scheduled for spaced-repetition review.',
+        masteryRedDesc: 'Red — Needs review: struggled recently, prioritize retrying soon.',
+        masteryNoneDesc: 'Not started: no rating recorded yet.',
+        edgesHeading: 'Prerequisite edges',
+        edgesDesc: 'Curved arrows link prerequisite topics to what they unlock. Hover or select any node to highlight its chain.',
+        ringHeading: 'Progress ring metric',
+        ringDesc: 'Switch between "Mastered / total" (green items only) and "Attempted / total" (any G/Y/R-rated item).',
+        shortcutsHeading: 'Keyboard shortcuts',
+        shortcutMove: 'Move between topics',
+        shortcutOpen: 'Open topic drawer',
+        shortcutZoom: 'Zoom in or out',
+        shortcutFit: 'Fit roadmap to screen',
+        shortcutClose: 'Close drawer or clear selection',
+        streaksHeading: 'Streak rules',
+        streaksDesc: 'Any day you rate an item or complete a theory/foundation module counts as an active day. By default, scheduled skip days preserve your streak without incrementing; switch to Strict mode in Settings to count them as gaps.',
+        close: 'Close',
+      },
+      settingsModal: {
+        title: 'Board Settings',
+        description: 'Configure the progress ring definition, streak skipped-day policy, and node label density.',
+        ringModeLabel: 'Progress ring metric',
+        ringModeMastered: 'Mastered / total',
+        ringModeAttempted: 'Attempted / total',
+        skipPolicyLabel: 'Skipped schedule day policy',
+        skipPolicyPreserve: 'Preserve streak across skip days',
+        skipPolicyPreserveDesc: 'Scheduled skip days bridge gaps without incrementing your streak count.',
+        skipPolicyStrict: 'Strict (break streak)',
+        skipPolicyStrictDesc: 'Any inactive day, including scheduled skip days, resets the streak to 0.',
+        showLabelsLabel: 'Show status text on topic cards',
+        showLabelsDesc: 'Display compact status text beside the G/Y/R mastery bar for faster scanning.',
+        resetFiltersBtn: 'Reset all filters',
+        close: 'Done',
+      },
+      mobile: {
+        listIntro: 'Topics stacked in roadmap order — tap any topic to inspect items.',
+        prereqShort: (weeks) => `Prereqs: ${weeks}`,
+      },
     },
   },
 };

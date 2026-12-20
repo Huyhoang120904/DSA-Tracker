@@ -1,19 +1,19 @@
 import * as React from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
-  Circle,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Cpu,
+  ExternalLink,
   GraduationCap,
   MessageSquare,
-  ExternalLink,
   RotateCcw,
-  BookOpen,
 } from 'lucide-react';
 import {
   CourseSettings,
@@ -33,7 +33,7 @@ import { formatSlotTimeRange } from '@/lib/scheduler';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { DifficultyBadge } from '@/components/ui/Status';
+import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
 import { Md } from '@/components/ui/InlineMarkdown';
 import { TimetableStrip } from '@/components/workbench/TimetableStrip';
 import { StudyPhaseStepper } from '@/components/workbench/StudyPhaseStepper';
@@ -114,6 +114,9 @@ export function TodayView({
   const dcopy = getDesignCopy(lang);
   const [workbenchTab, setWorkbenchTab] = React.useState('hint');
   const [designTab, setDesignTab] = React.useState('prompt');
+  const [coreCsOpen, setCoreCsOpen] = React.useState(false);
+  const [protocolOpen, setProtocolOpen] = React.useState(false);
+  const prefersReduced = Boolean(useReducedMotion());
   const day = schedule.days[selectedDayIndex] ?? schedule.days[0];
   const weekMeta = React.useMemo(
     () => track.localizeWeek(track.getWeekMeta(day.week), lang),
@@ -147,7 +150,7 @@ export function TodayView({
     : [];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-4">
       {/* Compact Current-Week 7-Day Cadence Strip */}
       <TimetableStrip
         schedule={schedule}
@@ -159,11 +162,11 @@ export function TodayView({
         onSelectDay={onSelectDay}
       />
 
-      {/* Active Day Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">
+      {/* Unified Active Day Header */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 className="text-lg font-semibold leading-snug tracking-tight text-foreground sm:text-xl">
               {formatFullDate(day.dateISO, lang)}
             </h1>
             <Badge variant={isSelectedToday ? 'primary' : 'neutral'}>
@@ -171,18 +174,25 @@ export function TodayView({
                 ? copy.today.todayBadge
                 : copy.today.dayOf(day.dayIndex + 1, schedule.days.length)}
             </Badge>
-            <Badge variant="mono">{slotTime}</Badge>
+            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+              {slotTime}
+            </span>
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
             {copy.today.weekPrefix(day.week)}:{' '}
-            <span className="text-foreground">{weekMeta.title}</span> —{' '}
+            <span className="font-medium text-foreground">{weekMeta.title}</span> —{' '}
             <Md text={weekMeta.subtitle} />
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           {!isSelectedToday ? (
-            <Button variant="outline" size="sm" onClick={onJumpToToday}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-lg:min-h-[44px]"
+              onClick={onJumpToToday}
+            >
               <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
               {copy.today.jumpToToday}
             </Button>
@@ -190,71 +200,84 @@ export function TodayView({
           <Button
             variant="secondary"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 max-lg:h-11 max-lg:w-11"
             disabled={day.dayIndex === 0}
             onClick={() => onSelectDay(day.dayIndex - 1)}
             aria-label={copy.today.prevDayAria}
           >
-            <ChevronLeft className="h-4 w-4" />
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <Button
             variant="secondary"
             size="icon"
-            className="h-8 w-8"
+            className="h-8 w-8 max-lg:h-11 max-lg:w-11"
             disabled={day.dayIndex >= schedule.days.length - 1}
             onClick={() => onSelectDay(day.dayIndex + 1)}
             aria-label={copy.today.nextDayAria}
           >
-            <ChevronRight className="h-4 w-4" />
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </div>
 
-      {/* Due Reviews Strip */}
-      {dueNowCount > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-yellow/35 bg-status-yellow-soft px-4 py-2.5">
-          <div className="flex items-center gap-2 text-sm text-status-yellow-text">
-            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{copy.today.dueBanner(dueNowCount)}</span>
-          </div>
-          <Button variant="yellow" size="sm" onClick={onOpenReviews}>
-            {copy.today.openReviewQueue}
-          </Button>
+      {/* Merged Notice Strip (Due Reviews & Foundations Onboarding) */}
+      {dueNowCount > 0 || showFoundationsBanner ? (
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+          {dueNowCount > 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-status-yellow-soft/45 px-3.5 py-2.5">
+              <div className="flex min-w-0 items-center gap-2 text-xs text-status-yellow-text sm:text-sm">
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{copy.today.dueBanner(dueNowCount)}</span>
+              </div>
+              <Button
+                variant="yellow"
+                size="sm"
+                className="shrink-0 max-lg:min-h-[44px]"
+                onClick={onOpenReviews}
+              >
+                {copy.today.openReviewQueue}
+              </Button>
+            </div>
+          ) : null}
+
+          {showFoundationsBanner ? (
+            <section
+              aria-label={copy.foundations.bannerTitle}
+              className="flex flex-wrap items-center justify-between gap-3 bg-primary-soft/30 px-3.5 py-2.5"
+            >
+              <div className="flex min-w-0 items-start gap-2.5">
+                <GraduationCap
+                  className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-sm font-semibold leading-snug text-foreground">
+                      {copy.foundations.bannerTitle}
+                    </h2>
+                    <span className="font-mono text-[11px] font-medium tabular-nums text-primary">
+                      {foundationsDoneCount}/{foundationsTotal}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    {copy.foundations.bannerDesc(foundationsDoneCount, foundationsTotal)}
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={onOpenFoundations}
+                className="shrink-0 max-lg:min-h-[44px]"
+              >
+                <span>{copy.foundations.bannerCta}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </section>
+          ) : null}
         </div>
       ) : null}
 
-      {/* Onboarding Primer Callout (auto-hides once all foundations understood) */}
-      {showFoundationsBanner ? (
-        <section
-          aria-label={copy.foundations.bannerTitle}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-soft/45 px-4 py-3"
-        >
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-surface text-primary">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold text-foreground">
-                  {copy.foundations.bannerTitle}
-                </h2>
-                <Badge variant="primary" className="font-mono text-[11px] tabular-nums">
-                  {foundationsDoneCount}/{foundationsTotal}
-                </Badge>
-              </div>
-              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-                {copy.foundations.bannerDesc(foundationsDoneCount, foundationsTotal)}
-              </p>
-            </div>
-          </div>
-          <Button size="sm" onClick={onOpenFoundations} className="shrink-0">
-            <span>{copy.foundations.bannerCta}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Button>
-        </section>
-      ) : null}
-
-      {/* 2-Step Learning Flow: Theory First -> LeetCode Practice */}
+      {/* Slim Underline 2-Step Learning Flow: Theory First -> Practice */}
       <StudyPhaseStepper
         week={day.week}
         step={studyStep}
@@ -269,9 +292,10 @@ export function TodayView({
       {studyStep === 'theory' ? (
         <motion.div
           key={`theory-${day.week}`}
-          initial={{ opacity: 0, y: 4 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
+          transition={{ duration: prefersReduced ? 0 : 0.18, ease: EASE_OUT_EXPO }}
+          className="min-w-0"
         >
           <WeekTheorySection
             week={day.week}
@@ -290,197 +314,249 @@ export function TodayView({
       ) : (
         <motion.div
           key={`practice-${day.dayIndex}`}
-          initial={{ opacity: 0, y: 4 }}
+          initial={prefersReduced ? false : { opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-          className="flex flex-col gap-5"
+          transition={{ duration: prefersReduced ? 0 : 0.18, ease: EASE_OUT_EXPO }}
+          className="min-w-0"
         >
-            {/* Quick 1-Line Theory Recall Shortcut */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <BookOpen className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                {isDesign
-                  ? dcopy.stepper.reviewTheoryPrompt(day.week)
-                  : copy.stepper.reviewTheoryPrompt(day.week)}
-              </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 px-2.5 text-xs text-primary hover:text-primary"
-                onClick={() => onChangeStudyStep('theory')}
-              >
-                {copy.stepper.reviewTheoryBtn}
-              </Button>
+          {/* Calm 2-Column Study Workspace */}
+          <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_312px] xl:grid-cols-[minmax(0,1fr)_336px]">
+            {/* Left: Primary Stage (Problem Selector + Active Workbench) */}
+            <div className="flex min-w-0 flex-col gap-3.5">
+              {day.problems.length > 1 || day.hasSaturdayReview ? (
+                <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto border-b border-border pb-2 sm:flex-wrap sm:overflow-visible">
+                  {day.problems.map((p) => {
+                    const pRating = progress[p.id]?.rating ?? 'none';
+                    const active = activeProblem?.id === p.id;
+                    const difficultyTextClass =
+                      p.difficulty === 'Easy'
+                        ? 'text-status-green-text'
+                        : p.difficulty === 'Medium'
+                          ? 'text-status-yellow-text'
+                          : 'text-status-red-text';
+
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => onSelectProblem(p.id)}
+                        className={cn(
+                          'inline-flex min-h-[36px] shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors focus-ring max-lg:min-h-[44px]',
+                          active
+                            ? 'bg-surface-elevated text-foreground'
+                            : 'text-muted-foreground hover:bg-surface-elevated/50 hover:text-foreground',
+                        )}
+                      >
+                        {pRating === 'green' ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-status-green" aria-hidden="true" />
+                        ) : pRating === 'yellow' ? (
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-status-yellow" aria-hidden="true" />
+                        ) : pRating === 'red' ? (
+                          <RotateCcw className="h-3.5 w-3.5 shrink-0 text-status-red" aria-hidden="true" />
+                        ) : (
+                          <Circle className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                        )}
+                        <span className="max-w-[180px] truncate sm:max-w-[220px]">{p.title}</span>
+                        <span className={cn('text-[11px] font-medium', difficultyTextClass)}>
+                          {copy.badges.difficulty[p.difficulty]}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  {day.hasSaturdayReview ? (
+                    <button
+                      type="button"
+                      onClick={onOpenReviews}
+                      className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-md border border-dashed border-border-strong px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-ring max-lg:min-h-[44px]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      {copy.today.satQueueBtn(reviewBuckets.saturdayQueue.length)}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {activeProblem ? (
+                <motion.div
+                  key={activeProblem.id}
+                  initial={prefersReduced ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: prefersReduced ? 0 : 0.18, ease: EASE_OUT_EXPO }}
+                  className="min-w-0"
+                >
+                  {isDesignProblem(activeProblem) ? (
+                    <DesignWorkbench
+                      problem={activeProblem}
+                      progress={progress[activeProblem.id]}
+                      activeTab={designTab}
+                      lang={lang}
+                      onTabChange={setDesignTab}
+                      onRate={onRateProblem}
+                      onUpdateNotes={onUpdateNotes}
+                      onToggleEdgeCase={onToggleEdgeCase}
+                      onOpenToolkit={onOpenToolkit}
+                    />
+                  ) : (
+                    <ProblemWorkbench
+                      problem={activeProblem}
+                      progress={progress[activeProblem.id]}
+                      activeTab={workbenchTab}
+                      lang={lang}
+                      onTabChange={setWorkbenchTab}
+                      onRate={onRateProblem}
+                      onUpdateNotes={onUpdateNotes}
+                      onToggleEdgeCase={onToggleEdgeCase}
+                    />
+                  )}
+                </motion.div>
+              ) : null}
             </div>
 
-            {/* Main 2-Column Study Workbench */}
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1.45fr)_minmax(380px,0.75fr)]">
-              {/* Left: Day Problem Selector + Workbench */}
-              <div className="flex min-w-0 flex-col gap-4">
-                {day.problems.length > 1 || day.hasSaturdayReview ? (
-                  <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
-                    {day.problems.map((p) => {
-                      const pRating = progress[p.id]?.rating ?? 'none';
-                      const active = activeProblem?.id === p.id;
-                      return (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => onSelectProblem(p.id)}
-                          className={cn(
-                            'inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium transition-colors focus-ring',
-                            active
-                              ? 'border-primary bg-primary-soft text-foreground'
-                              : 'border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground',
-                          )}
-                        >
-                          {pRating === 'green' ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-status-green" aria-hidden="true" />
-                          ) : pRating === 'yellow' ? (
-                            <AlertTriangle className="h-3.5 w-3.5 text-status-yellow" aria-hidden="true" />
-                          ) : pRating === 'red' ? (
-                            <RotateCcw className="h-3.5 w-3.5 text-status-red" aria-hidden="true" />
-                          ) : (
-                            <Circle className="h-3.5 w-3.5 opacity-60" aria-hidden="true" />
-                          )}
-                          <span className="max-w-[180px] truncate sm:max-w-[220px]">{p.title}</span>
-                          <DifficultyBadge difficulty={p.difficulty} lang={lang} />
-                        </button>
-                      );
-                    })}
+            {/* Right: Unified Quiet Session Rail */}
+            <aside className="min-w-0 divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface lg:sticky lg:top-[76px]">
+              {activeProblem ? (
+                <StudyTimer
+                  defaultMinutes={
+                    isDesignProblem(activeProblem)
+                      ? activeProblem.isMockSession
+                        ? track.timerPresets.mock
+                        : activeProblem.timeboxMinutes
+                      : activeProblem.isMockSession
+                        ? track.timerPresets.mock
+                        : track.timerPresets.practice
+                  }
+                  presets={track.timerPresets}
+                  problemId={activeProblem.id}
+                  lang={lang}
+                  loggedSeconds={progress[activeProblem.id]?.secondsLogged ?? 0}
+                  onLogSeconds={onLogSeconds}
+                  onSuggestHint={() =>
+                    activeIsDesign ? setDesignTab('prompt') : setWorkbenchTab('hint')
+                  }
+                />
+              ) : null}
 
-                    {day.hasSaturdayReview ? (
-                      <button
-                        type="button"
-                        onClick={onOpenReviews}
-                        className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-md border border-dashed border-border-strong bg-surface px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:border-primary hover:text-foreground focus-ring"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                        {copy.today.satQueueBtn(reviewBuckets.saturdayQueue.length)}
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {activeProblem ? (
-                  <motion.div
-                    key={activeProblem.id}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.18, ease: EASE_OUT_EXPO }}
-                  >
-                    {isDesignProblem(activeProblem) ? (
-                      <DesignWorkbench
-                        problem={activeProblem}
-                        progress={progress[activeProblem.id]}
-                        activeTab={designTab}
-                        lang={lang}
-                        onTabChange={setDesignTab}
-                        onRate={onRateProblem}
-                        onUpdateNotes={onUpdateNotes}
-                        onToggleEdgeCase={onToggleEdgeCase}
-                        onOpenToolkit={onOpenToolkit}
+              {/* Sunday Core CS / Case Study Capsule (default collapsed) */}
+              {day.coreCs ? (
+                <section aria-label={isDesign ? dcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category) : copy.today.coreCsHeading(day.coreCs.category)}>
+                  <h2 className="min-w-0">
+                    <button
+                      type="button"
+                      aria-expanded={coreCsOpen}
+                      onClick={() => setCoreCsOpen((v) => !v)}
+                      className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-surface-elevated/40 focus-ring"
+                    >
+                      <span className="flex min-w-0 flex-1 items-start gap-2">
+                        {csDone ? (
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-status-green"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Cpu
+                            className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="text-xs font-semibold leading-snug text-foreground">
+                            {isDesign
+                              ? dcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category)
+                              : copy.today.coreCsHeading(day.coreCs.category)}
+                          </span>
+                          {!coreCsOpen ? (
+                            <span className="line-clamp-1 text-[11px] font-normal leading-snug text-muted-foreground">
+                              <Md text={day.coreCs.title} />
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      <ChevronDown
+                        className={cn(
+                          'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-normal',
+                          coreCsOpen && 'rotate-180',
+                        )}
+                        aria-hidden="true"
                       />
-                    ) : (
-                      <ProblemWorkbench
-                        problem={activeProblem}
-                        progress={progress[activeProblem.id]}
-                        activeTab={workbenchTab}
-                        lang={lang}
-                        onTabChange={setWorkbenchTab}
-                        onRate={onRateProblem}
-                        onUpdateNotes={onUpdateNotes}
-                        onToggleEdgeCase={onToggleEdgeCase}
-                      />
-                    )}
-                  </motion.div>
-                ) : null}
-              </div>
-
-              {/* Right: Timer + Talk-Aloud Loop + Core CS / Case Study Capsule */}
-              <aside className="flex flex-col gap-4">
-                {activeProblem ? (
-                  <StudyTimer
-                    defaultMinutes={
-                      isDesignProblem(activeProblem)
-                        ? activeProblem.isMockSession
-                          ? track.timerPresets.mock
-                          : activeProblem.timeboxMinutes
-                        : activeProblem.isMockSession
-                          ? track.timerPresets.mock
-                          : track.timerPresets.practice
-                    }
-                    presets={track.timerPresets}
-                    problemId={activeProblem.id}
-                    lang={lang}
-                    loggedSeconds={progress[activeProblem.id]?.secondsLogged ?? 0}
-                    onLogSeconds={onLogSeconds}
-                    onSuggestHint={() =>
-                      activeIsDesign ? setDesignTab('prompt') : setWorkbenchTab('hint')
-                    }
-                  />
-                ) : null}
-
-                {/* Sunday Core CS / Case Study Capsule */}
-                {day.coreCs ? (
-                  <section className="rounded-lg border border-border bg-surface p-4">
-                    <div className="mb-2 flex items-start justify-between gap-2">
-                      <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                        <Cpu className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                        {isDesign
-                          ? dcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category)
-                          : copy.today.coreCsHeading(day.coreCs.category)}
-                      </h2>
-                      <Button
-                        size="sm"
-                        variant={csDone ? 'green' : 'secondary'}
-                        onClick={() => onToggleCoreCsWeek(day.week)}
-                        className="h-7 shrink-0 px-2 text-xs"
-                      >
-                        {csDone ? copy.today.done : copy.today.markDone}
-                      </Button>
-                    </div>
-                    <p className="mb-2 text-sm font-medium text-foreground">
-                      <Md text={day.coreCs.title} />
-                    </p>
-                    <ul className="mb-3 flex flex-col gap-1.5 text-xs leading-relaxed text-muted-foreground">
-                      {day.coreCs.keyPoints.map((pt, idx) => (
-                        <li key={idx} className="flex gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                          <Md text={pt} />
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mb-3 rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground">
-                      <span className="font-semibold">{copy.today.practicePrompt}</span>
-                      <Md text={day.coreCs.interviewPrompt} />
-                    </p>
-                    {csResources.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {csResources.map((res) => (
-                          <a
-                            key={res.id}
-                            href={res.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-sm border border-border bg-surface-elevated px-2 py-1 text-xs text-foreground hover:border-primary/60 hover:text-primary focus-ring"
-                          >
-                            {res.source}
-                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </a>
-                        ))}
-                      </div>
-                    ) : null}
-                  </section>
-                ) : null}
-
-                {/* Talk-Aloud 5-Step Protocol / Hello Interview Framework */}
-                <section className="rounded-lg border border-border bg-surface p-4">
-                  <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-                    <MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />
-                    {isDesign ? dcopy.today.deliveryTitle : copy.today.talkAloudTitle}
+                    </button>
                   </h2>
-                  <ol className="flex flex-col gap-2 text-xs leading-relaxed text-muted-foreground">
+                  <CollapsibleMotion open={coreCsOpen}>
+                    <div className="px-4 pb-4 pt-1">
+                      <p className="mb-2 text-xs font-medium leading-snug text-foreground">
+                        <Md text={day.coreCs.title} />
+                      </p>
+                      <ul className="mb-3 flex flex-col gap-1.5 text-xs leading-relaxed text-muted-foreground">
+                        {day.coreCs.keyPoints.map((pt, idx) => (
+                          <li key={idx} className="flex gap-2">
+                            <span
+                              className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary"
+                              aria-hidden="true"
+                            />
+                            <Md text={pt} />
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mb-3 rounded-md bg-surface-elevated/50 px-3 py-2 text-xs leading-relaxed text-foreground">
+                        <span className="font-semibold">{copy.today.practicePrompt}</span>
+                        <Md text={day.coreCs.interviewPrompt} />
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap gap-1.5">
+                          {csResources.map((res) => (
+                            <a
+                              key={res.id}
+                              href={res.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-sm bg-surface-elevated/80 px-2.5 py-1 text-xs text-foreground transition-colors hover:bg-surface-elevated hover:text-primary focus-ring max-lg:min-h-[44px]"
+                            >
+                              {res.source}
+                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                            </a>
+                          ))}
+                        </div>
+                        <Button
+                          size="sm"
+                          variant={csDone ? 'green' : 'secondary'}
+                          onClick={() => onToggleCoreCsWeek(day.week)}
+                          className="h-8 shrink-0 px-2.5 text-xs max-lg:min-h-[44px] max-lg:px-3"
+                        >
+                          {csDone ? copy.today.done : copy.today.markDone}
+                        </Button>
+                      </div>
+                    </div>
+                  </CollapsibleMotion>
+                </section>
+              ) : null}
+
+              {/* Talk-Aloud 5-Step Protocol / Hello Interview Framework (default collapsed) */}
+              <section aria-label={isDesign ? dcopy.today.deliveryTitle : copy.today.talkAloudTitle}>
+                <h2 className="min-w-0">
+                  <button
+                    type="button"
+                    aria-expanded={protocolOpen}
+                    onClick={() => setProtocolOpen((v) => !v)}
+                    className="flex min-h-[48px] w-full items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-surface-elevated/40 focus-ring"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <MessageSquare className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      <span className="truncate text-xs font-semibold leading-snug text-foreground">
+                        {isDesign ? dcopy.today.deliveryTitle : copy.today.talkAloudTitle}
+                      </span>
+                    </span>
+                    <ChevronDown
+                      className={cn(
+                        'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-normal',
+                        protocolOpen && 'rotate-180',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </h2>
+                <CollapsibleMotion open={protocolOpen}>
+                  <ol className="flex flex-col gap-2 px-4 pb-4 pt-1 text-xs leading-relaxed text-muted-foreground">
                     {(isDesign ? dcopy.today.deliverySteps : copy.today.talkAloudSteps).map(
                       (step, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
@@ -492,9 +568,10 @@ export function TodayView({
                       ),
                     )}
                   </ol>
-                </section>
-              </aside>
-            </div>
+                </CollapsibleMotion>
+              </section>
+            </aside>
+          </div>
         </motion.div>
       )}
     </div>

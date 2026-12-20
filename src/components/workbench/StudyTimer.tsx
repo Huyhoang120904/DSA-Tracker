@@ -115,7 +115,7 @@ export function StudyTimer({
 
   const totalSeconds = targetMinutes * 60;
   const pct = totalSeconds > 0 ? remaining / totalSeconds : 0;
-  const radius = 50;
+  const radius = 38;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - pct);
 
@@ -154,12 +154,9 @@ export function StudyTimer({
   const openHintText = isDesign ? dcopy.timer.openHint : copy.timer.openHint;
 
   return (
-    <section
-      aria-label={timerAria}
-      className="rounded-lg border border-border bg-surface p-4"
-    >
+    <section aria-label={timerAria} className="p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+        <h2 className="flex min-w-0 items-center gap-2 text-xs font-semibold text-foreground">
           <Timer className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <span className="truncate">{timerTitle}</span>
           {running && !prefersReduced ? (
@@ -169,7 +166,7 @@ export function StudyTimer({
             />
           ) : null}
         </h2>
-        <div className="flex shrink-0 items-center gap-1 rounded-md border border-border bg-background p-0.5">
+        <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-border bg-background p-0.5">
           {presetList.map((m) => {
             const active = targetMinutes === m;
             return (
@@ -179,14 +176,14 @@ export function StudyTimer({
                 onClick={() => reset(m)}
                 aria-pressed={active}
                 className={cn(
-                  'relative min-h-[28px] rounded-sm px-2 py-0.5 font-mono text-xs tabular-nums transition-colors focus-ring',
+                  'relative min-h-[28px] min-w-[40px] rounded-sm px-2 py-0.5 font-mono text-xs tabular-nums transition-colors focus-ring max-lg:min-h-[44px] max-lg:min-w-[44px]',
                   active ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
                 {active ? (
                   <motion.span
                     layoutId="timer-preset-active"
-                    transition={SPRING_INDICATOR}
+                    transition={prefersReduced ? { duration: 0 } : SPRING_INDICATOR}
                     className="absolute inset-0 rounded-sm bg-surface-elevated"
                     aria-hidden="true"
                   />
@@ -198,24 +195,24 @@ export function StudyTimer({
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative h-[112px] w-[112px] shrink-0 sm:h-[120px] sm:w-[120px]">
-          <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+      <div className="flex items-center gap-3.5">
+        <div className="relative h-[88px] w-[88px] shrink-0">
+          <svg viewBox="0 0 88 88" className="h-full w-full -rotate-90" aria-hidden="true">
             <circle
-              cx="60"
-              cy="60"
+              cx="44"
+              cy="44"
               r={radius}
               fill="none"
               stroke="hsl(var(--surface-elevated))"
-              strokeWidth="7"
+              strokeWidth="6"
             />
             <motion.circle
-              cx="60"
-              cy="60"
+              cx="44"
+              cy="44"
               r={radius}
               fill="none"
               stroke={completed ? 'hsl(var(--status-yellow))' : 'hsl(var(--primary))'}
-              strokeWidth="7"
+              strokeWidth="6"
               strokeLinecap="round"
               strokeDasharray={circumference}
               animate={{ strokeDashoffset: dashOffset }}
@@ -226,15 +223,15 @@ export function StudyTimer({
               }
             />
           </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-2 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center px-1.5 text-center">
             <NumberFlowGroup>
-              <span className="inline-flex items-baseline font-mono text-lg font-semibold tabular-nums text-foreground">
+              <span className="inline-flex items-baseline font-mono text-sm font-semibold tabular-nums text-foreground">
                 <AnimatedNumber value={mins} format={{ minimumIntegerDigits: 2 }} />
                 <span aria-hidden="true">:</span>
                 <AnimatedNumber value={secs} format={{ minimumIntegerDigits: 2 }} />
               </span>
             </NumberFlowGroup>
-            <span className="text-[11px] leading-tight text-muted-foreground">
+            <span className="max-w-[66px] truncate text-[11px] leading-tight text-muted-foreground">
               {running
                 ? copy.timer.focusing
                 : completed
@@ -246,12 +243,9 @@ export function StudyTimer({
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {timerDesc}
-          </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex items-center gap-2">
-            <Button size="sm" onClick={toggleRun} className="min-h-[38px] flex-1">
+            <Button size="sm" onClick={toggleRun} className="min-h-[38px] flex-1 max-lg:min-h-[44px]">
               {running ? (
                 <>
                   <Pause className="h-3.5 w-3.5" aria-hidden="true" />
@@ -269,21 +263,25 @@ export function StudyTimer({
               variant="secondary"
               onClick={() => reset(targetMinutes)}
               aria-label={copy.timer.resetAria}
-              className="h-[38px] w-[38px]"
+              className="h-[38px] w-[38px] shrink-0 max-lg:h-11 max-lg:w-11"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </div>
           {loggedMin > 0 ? (
-            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
               {copy.timer.logged(loggedMin)}
             </span>
           ) : null}
         </div>
       </div>
 
+      <p className="mt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+        {timerDesc}
+      </p>
+
       {showSdCheckpoints ? (
-        <div className="mt-3 rounded-md border border-border bg-background px-3 py-2">
+        <div className="mt-3 border-t border-border pt-2.5">
           <span className="mb-1.5 block text-[11px] font-medium text-muted-foreground">
             {dcopy.timer.checkpointsTitle}
           </span>
@@ -315,7 +313,7 @@ export function StudyTimer({
       ) : null}
 
       <CollapsibleMotion open={completed}>
-        <div className="mt-3 flex items-center justify-between gap-2 rounded-md border border-status-yellow/35 bg-status-yellow-soft px-3 py-2 text-xs text-status-yellow-text">
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-md bg-status-yellow-soft px-3 py-2 text-xs text-status-yellow-text">
           <span className="flex items-center gap-1.5 font-medium">
             <Lightbulb className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {reachedText}
@@ -324,7 +322,7 @@ export function StudyTimer({
             <button
               type="button"
               onClick={onSuggestHint}
-              className="shrink-0 font-semibold underline focus-ring"
+              className="shrink-0 font-semibold underline underline-offset-2 focus-ring max-lg:min-h-[44px] max-lg:px-1"
             >
               {openHintText}
             </button>

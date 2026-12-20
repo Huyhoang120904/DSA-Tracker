@@ -10,6 +10,11 @@ import {
 import { getTodayISO, isValidISODate } from '@/lib/dateUtils';
 import { HOLIDAY_PRESETS, generateSchedule } from '@/lib/scheduler';
 import { applyRating, createEmptyProgress, getReviewBuckets } from '@/lib/spacedRepetition';
+import {
+  deriveActivityLogFromProgress,
+  recordActivity,
+  sanitizeActivityLog,
+} from '@/lib/streaks';
 import { DSA_TRACK } from '@/tracks/dsa';
 import { readSharedPrefs, writeSharedPrefs } from '@/tracks/prefs';
 import { TrackRuntime } from '@/tracks/types';
@@ -71,6 +76,7 @@ export function createDefaultState(track: TrackRuntime = DSA_TRACK): CourseStore
       skippedDates: [],
     },
     progress: {},
+    activityLog: {},
     bookmarkedResourceIds: [...track.defaultBookmarks],
     completedCsWeeks: [],
     completedTheoryWeeks: [],
@@ -102,10 +108,15 @@ function loadInitialState(track: TrackRuntime): CourseStoreState {
     } else {
       delete settings.reviewIntervals;
     }
+    const progress =
+      parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {};
+    const activityLog =
+      sanitizeActivityLog(parsed.activityLog) ?? deriveActivityLogFromProgress(progress);
     return {
       version: 1,
       settings,
-      progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
+      progress,
+      activityLog,
       bookmarkedResourceIds: Array.isArray(parsed.bookmarkedResourceIds)
         ? parsed.bookmarkedResourceIds
         : defaults.bookmarkedResourceIds,
@@ -185,6 +196,11 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
   const reviewBuckets = useMemo(
     () => getReviewBuckets(track.items, state.progress, todayISO, reviewPolicy.reviewDayOfWeek),
     [track.items, state.progress, todayISO, reviewPolicy.reviewDayOfWeek],
+  );
+
+  const activityLog = useMemo(
+    () => state.activityLog ?? deriveActivityLogFromProgress(state.progress),
+    [state.activityLog, state.progress],
   );
 
   const stats = useMemo(() => {
@@ -331,9 +347,14 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
     (problemId: string, rating: MasteryRating) => {
       setState((prev) => {
         const updated = applyRating(prev.progress[problemId], rating, todayISO, reviewPolicy);
+        const nextActivityLog =
+          rating !== 'none'
+            ? recordActivity(prev.activityLog, todayISO, 1)
+            : (prev.activityLog ?? {});
         return {
           ...prev,
           progress: { ...prev.progress, [problemId]: updated },
+          activityLog: nextActivityLog,
         };
       });
     },
@@ -398,17 +419,23 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
     });
   }, []);
 
-  const toggleCoreCsWeek = useCallback((week: number) => {
-    setState((prev) => {
-      const exists = prev.completedCsWeeks.includes(week);
-      return {
-        ...prev,
-        completedCsWeeks: exists
-          ? prev.completedCsWeeks.filter((w) => w !== week)
-          : [...prev.completedCsWeeks, week].sort((a, b) => a - b),
-      };
-    });
-  }, []);
+  const toggleCoreCsWeek = useCallback(
+    (week: number) => {
+      setState((prev) => {
+        const exists = prev.completedCsWeeks.includes(week);
+        return {
+          ...prev,
+          completedCsWeeks: exists
+            ? prev.completedCsWeeks.filter((w) => w !== week)
+            : [...prev.completedCsWeeks, week].sort((a, b) => a - b),
+          activityLog: exists
+            ? (prev.activityLog ?? {})
+            : recordActivity(prev.activityLog, todayISO, 1),
+        };
+      });
+    },
+    [todayISO],
+  );
 
   const toggleTheoryWeek = useCallback(
     (week: number) => {
@@ -420,10 +447,13 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
           completedTheoryWeeks: exists
             ? prev.completedTheoryWeeks.filter((w) => w !== week)
             : [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
+          activityLog: exists
+            ? (prev.activityLog ?? {})
+            : recordActivity(prev.activityLog, todayISO, 1),
         };
       });
     },
-    [track.totalWeeks],
+    [track.totalWeeks, todayISO],
   );
 
   const markTheoryWeekDone = useCallback(
@@ -434,10 +464,11 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
         return {
           ...prev,
           completedTheoryWeeks: [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
+          activityLog: recordActivity(prev.activityLog, todayISO, 1),
         };
       });
     },
-    [track.totalWeeks],
+    [track.totalWeeks, todayISO],
   );
 
   const toggleFoundationTopic = useCallback(
@@ -451,26 +482,38 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
           completedFoundationIds: exists
             ? current.filter((id) => id !== topicId)
             : [...current, topicId],
+          activityLog: exists
+            ? (prev.activityLog ?? {})
+            : recordActivity(prev.activityLog, todayISO, 1),
         };
       });
     },
-    [track.foundations],
+    [track.foundations, todayISO],
   );
 
   const markAllFoundationsDone = useCallback(() => {
     const allIds = track.foundations.map((f) => f.id);
-    setState((prev) => ({
-      ...prev,
-      completedFoundationIds: allIds,
-    }));
-  }, [track.foundations]);
+    setState((prev) => {
+      const currentSet = new Set(prev.completedFoundationIds ?? []);
+      const newlyDone = allIds.filter((id) => !currentSet.has(id)).length;
+      if (newlyDone === 0) return prev;
+      return {
+        ...prev,
+        completedFoundationIds: allIds,
+        activityLog: recordActivity(prev.activityLog, todayISO, newlyDone),
+      };
+    });
+  }, [track.foundations, todayISO]);
 
   const importState = useCallback((newState: CourseStoreState) => {
     writeSharedPrefs({
       theme: newState.settings.theme,
       lang: newState.settings.lang ?? 'vi',
     });
-    setState(newState);
+    const nextActivityLog =
+      sanitizeActivityLog(newState.activityLog) ??
+      deriveActivityLogFromProgress(newState.progress);
+    setState({ ...newState, activityLog: nextActivityLog });
   }, []);
 
   const resetAllProgress = useCallback(() => {
@@ -483,6 +526,7 @@ export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
     todayISO,
     schedule,
     reviewBuckets,
+    activityLog,
     stats,
     setStartDate,
     setTheme,
