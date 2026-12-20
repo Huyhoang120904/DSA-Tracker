@@ -12,6 +12,7 @@ import {
   SkipForward,
   Compass,
   Clock,
+  Lock,
 } from 'lucide-react';
 import { Language, RouteKey, ThemeMode } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
@@ -38,6 +39,7 @@ interface AppShellProps {
   lang: Language;
   onToggleTheme: () => void;
   onToggleLang: () => void;
+  onLock: () => void;
   onSkipToday: () => void;
   todayIsSkipped: boolean;
   stats: {
@@ -63,6 +65,7 @@ export function AppShell({
   lang,
   onToggleTheme,
   onToggleLang,
+  onLock,
   onSkipToday,
   todayIsSkipped,
   stats,
@@ -204,6 +207,24 @@ export function AppShell({
                   </button>
                 );
               })}
+              <div className="mt-auto flex flex-col gap-2 border-t border-rail-border pt-3">
+                <div className="flex items-center justify-between font-mono text-xs tabular-nums text-rail-muted">
+                  <span>{formatHumanDate(startDate, false, lang)}</span>
+                  <span>→</span>
+                  <span>{formatHumanDate(endDate, false, lang)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onLock();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md border border-rail-border px-3 py-2 text-xs font-medium text-rail-muted transition-colors hover:bg-rail-hover hover:text-rail-foreground focus-ring"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {copy.auth.lockButtonTitle}
+                </button>
+              </div>
             </nav>
           </aside>
         </div>
@@ -277,6 +298,16 @@ export function AppShell({
               className="h-9 px-2.5 font-mono text-xs font-semibold"
             >
               {lang === 'vi' ? 'VI' : 'EN'}
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onLock}
+              aria-label={copy.auth.lockButtonTitle}
+              title={copy.auth.lockButtonTitle}
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
             </Button>
 
             <Button

@@ -38,6 +38,19 @@ Mở trình duyệt tại `http://localhost:5173`.
 | `npm run build` | Build production vào `dist/` |
 | `npm run generate:schedule` | Tạo lại file [`SCHEDULE.md`](./SCHEDULE.md) từ lịch mặc định |
 
+## Bảo mật bằng Access Key (Vercel Functions + HttpOnly Cookie)
+
+Ứng dụng được bảo vệ bằng màn hình khóa **Access Key**, xác thực hoàn toàn phía server (`api/auth/login.ts`, `api/auth/session.ts`, `api/auth/logout.ts`) bằng `crypto.timingSafeEqual` và cookie phiên **`HttpOnly`** ký HMAC-SHA256 (hạn 30 ngày):
+
+- **Chạy local:** Sao chép `.env.example` → `.env.local` và điền `APP_ACCESS_KEY` (Vite dev server tự đọc qua middleware `cadence-dev-auth`).
+- **Trên Vercel:** Vào **Project Settings → Environment Variables**, cấu hình `APP_ACCESS_KEY` (và tùy chọn `AUTH_COOKIE_SECRET`) với loại **Sensitive** cho cả **Production** và **Preview**, sau đó **Redeploy** khi bạn đổi key.
+- Không bao giờ commit `.env.local` hay key thật lên Git.
+
+## CI/CD
+
+- **GitHub Actions (`.github/workflows/ci.yml`):** Tự động chạy `npm ci` → `npm run typecheck` → `npm run test` → `npm run build` → kiểm tra `SCHEDULE.md` trên mọi **Pull Request** và push vào `main`.
+- **Vercel Git Integration:** Tự động tạo **Preview Deployment** cho mọi PR/branch và deploy **Production** khi merge vào `main`.
+
 ## Kiến trúc Design System
 
 - Three-layer CSS Design Tokens (`assets/design-tokens.json` → `src/styles/tokens/{primitives,semantic,components}.css` → `tailwind.config.ts`).

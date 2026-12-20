@@ -4,6 +4,8 @@ import { RouteKey } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
 import { findDayIndexForDate } from '@/lib/scheduler';
 import { useCourseStore } from '@/hooks/useCourseStore';
+import { useAuthSession } from '@/hooks/useAuthSession';
+import { AccessKeyGate } from '@/components/auth/AccessKeyGate';
 import { AppShell } from '@/components/layout/AppShell';
 import { TodayView } from '@/pages/TodayView';
 import { ScheduleView } from '@/pages/ScheduleView';
@@ -14,6 +16,7 @@ import { SettingsExportsView } from '@/pages/SettingsExportsView';
 
 export function App() {
   const store = useCourseStore();
+  const auth = useAuthSession();
   const copy = getCopy(store.lang);
   const [activeRoute, setActiveRoute] = React.useState<RouteKey>('today');
   const [selectedDayIndex, setSelectedDayIndex] = React.useState<number>(() =>
@@ -62,6 +65,34 @@ export function App() {
   const activeDay = store.schedule.days[selectedDayIndex] ?? store.schedule.days[0];
   const todayIsSkipped = store.schedule.skippedDateSet.has(store.todayISO);
 
+  if (auth.status === 'checking') {
+    return (
+      <div className="flex min-h-screen w-full items-center justify-center bg-background text-foreground">
+        <div className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">
+          <span className="h-2 w-2 rounded-full bg-primary animate-pulse" aria-hidden="true" />
+          <span>{copy.auth.checkingSession}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (auth.status === 'locked') {
+    return (
+      <MotionConfig reducedMotion="user">
+        <AccessKeyGate
+          lang={store.lang}
+          theme={store.state.settings.theme}
+          error={auth.error}
+          submitting={auth.submitting}
+          onToggleLang={store.toggleLang}
+          onToggleTheme={store.toggleTheme}
+          onSubmitKey={auth.login}
+          onClearError={auth.clearError}
+        />
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <AppShell
@@ -75,6 +106,10 @@ export function App() {
         lang={store.lang}
         onToggleTheme={store.toggleTheme}
         onToggleLang={store.toggleLang}
+        onLock={() => {
+          void auth.logout();
+          notify(copy.auth.lockedToast);
+        }}
         onSkipToday={handleSkipToday}
         todayIsSkipped={todayIsSkipped}
         stats={store.stats}
