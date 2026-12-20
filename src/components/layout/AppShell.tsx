@@ -14,6 +14,7 @@ import {
   Compass,
   LayoutDashboard,
   Lock,
+  Map as MapIcon,
 } from 'lucide-react';
 import { Language, RouteKey, ThemeMode, TrackId } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
@@ -104,6 +105,12 @@ export function AppShell({
       icon: LayoutDashboard,
     },
     {
+      key: 'roadmap',
+      label: copy.roadmapBoard.navLabel,
+      shortLabel: lang === 'vi' ? 'Lộ trình' : 'Roadmap',
+      icon: MapIcon,
+    },
+    {
       key: 'course',
       label: copy.nav.course,
       shortLabel: lang === 'vi' ? 'Lý thuyết' : 'Theory',
@@ -137,7 +144,10 @@ export function AppShell({
   ];
 
   // Primary 5 destinations in mobile bottom bar (remaining live in the swipeable Vaul drawer)
-  const mobileBottomNav = navItems.slice(0, 5);
+  const mobileBottomKeys: readonly RouteKey[] = ['today', 'dashboard', 'roadmap', 'course', 'reviews'];
+  const mobileBottomNav = mobileBottomKeys
+    .map((key) => navItems.find((item) => item.key === key))
+    .filter((item): item is NavItem => item !== undefined);
 
   const handleNav = (key: RouteKey) => {
     onNavigate(key);

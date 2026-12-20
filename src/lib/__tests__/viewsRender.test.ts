@@ -2,8 +2,10 @@ import * as React from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MotionConfig } from 'framer-motion';
-import { Language } from '@/data/types';
+import { Language, ProblemProgress } from '@/data/types';
 import { createDefaultState } from '@/hooks/useCourseStore';
+import { addDays } from '@/lib/dateUtils';
+import { getCopy } from '@/lib/i18n';
 import { generateSchedule } from '@/lib/scheduler';
 import { getReviewBuckets } from '@/lib/spacedRepetition';
 import { TrackProvider } from '@/tracks/TrackContext';
@@ -15,6 +17,7 @@ import { SystemDesignDiagram } from '@/components/theory/SystemDesignDiagram';
 import { TheoryDiagram } from '@/components/theory/TheoryDiagram';
 import { TodayView } from '@/pages/TodayView';
 import { DashboardView } from '@/pages/DashboardView';
+import { RoadmapBoardView } from '@/pages/RoadmapBoardView';
 import { ScheduleView } from '@/pages/ScheduleView';
 import { ReviewsView } from '@/pages/ReviewsView';
 import { CourseView, type CourseHubTab } from '@/pages/CourseView';
@@ -110,7 +113,143 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
             ),
           );
           expect(html).toContain('role="radiogroup"');
+          expect(html).toContain(escapeHtml(getCopy(lang).roadmapBoard.navLabel));
         });
+
+        it('renders AppShell with activeRoute="roadmap"', () => {
+          const html = renderWithTrack(
+            track,
+            React.createElement(
+              AppShell,
+              {
+                activeRoute: 'roadmap',
+                onNavigate: noop,
+                activeTrackId: track.id,
+                onSwitchTrack: noop,
+                startDate: state.settings.startDate,
+                endDate: schedule.endDate,
+                activeWeek: 1,
+                todayISO: track.defaultStartDate,
+                theme: state.settings.theme,
+                lang,
+                onToggleTheme: noop,
+                onToggleLang: noop,
+                onLock: noop,
+                onSkipToday: noop,
+                todayIsSkipped: false,
+                stats,
+                children: React.createElement('div', null, 'roadmap-content'),
+              },
+            ),
+          );
+          expect(html).toContain('aria-current="page"');
+          expect(html).toContain('roadmap-content');
+        });
+
+        for (const variant of ['empty', 'populated'] as const) {
+          it(`renders RoadmapBoardView (${variant}) with ring, breakdown, streaks & calendar`, () => {
+            const copy = getCopy(lang);
+            const rb = copy.roadmapBoard;
+            const populatedProgress: Record<string, ProblemProgress> = { ...state.progress };
+            const activityLog: Record<string, number> = {};
+            const skippedDates: string[] = [];
+            let completedTheoryWeeks: number[] = [];
+
+            if (variant === 'populated') {
+              const firstThree = track.items.slice(0, 3);
+              const ratings: ('green' | 'yellow' | 'red')[] = ['green', 'yellow', 'red'];
+              firstThree.forEach((item, idx) => {
+                populatedProgress[item.id] = {
+                  rating: ratings[idx] ?? 'green',
+                  completedDate: track.defaultStartDate,
+                  lastReviewedDate: track.defaultStartDate,
+                  nextReviewDate: idx === 0 ? null : addDays(track.defaultStartDate, 3),
+                  reviewStep: idx === 0 ? 0 : 1,
+                  remainingIntervals: idx === 0 ? [] : idx === 1 ? [3] : [3, 7],
+                  reviewCount: 1,
+                  patternTrigger: '',
+                  notes: '',
+                  checkedEdgeCases: [],
+                  secondsLogged: 900,
+                };
+              });
+              completedTheoryWeeks = [1];
+              const skipDay = addDays(track.defaultStartDate, -1);
+              skippedDates.push(skipDay);
+              activityLog[track.defaultStartDate] = 3;
+              activityLog[addDays(track.defaultStartDate, -2)] = 2;
+              activityLog[addDays(track.defaultStartDate, -3)] = 1;
+            }
+
+            const html = renderWithTrack(
+              track,
+              React.createElement(RoadmapBoardView, {
+                progress: populatedProgress,
+                completedTheoryWeeks,
+                activityLog,
+                skippedDates,
+                todayISO: track.defaultStartDate,
+                lang,
+                activeTrackId: track.id,
+                onSwitchTrack: noop,
+                onOpenInToday: noop,
+                onOpenWeekTheory: noop,
+                onStartWeekPractice: noop,
+                onNotify: noop,
+              }),
+            );
+
+            expect(html).toContain(escapeHtml(rb.pageTitle));
+            expect(html).toContain(escapeHtml(rb.stats.title));
+            expect(html).toContain('role="progressbar"');
+            expect(html).toContain(escapeHtml(rb.stats.ringMasteredDef));
+            expect(html).toContain(escapeHtml(rb.stats.trackSelectorLabel));
+            expect(html).toContain(escapeHtml(rb.streaks.currentStreakLabel));
+            expect(html).toContain(escapeHtml(rb.streaks.bestStreakLabel));
+            expect(html).toContain(escapeHtml(rb.streaks.keepStreakPrompt));
+            expect(html).toContain(escapeHtml(rb.calendar.title));
+            expect(html).toContain('aria-current="date"');
+            expect(html).toContain(escapeHtml(rb.calendar.eodCountdownLabel));
+            expect(html).toContain('--:--:--');
+
+            if (track.id === 'dsa') {
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.difficulty.Easy));
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.difficulty.Medium));
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.difficulty.Hard));
+            } else {
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.drill));
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.design));
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.mock));
+            }
+
+            if (variant === 'populated') {
+              // 3 active days (today, today-2, today-3) bridged by skipped today-1 -> streak 3
+              expect(html).toContain('>3<');
+
+              const preservedHtml = renderWithTrack(
+                track,
+                React.createElement(RoadmapBoardView, {
+                  progress: populatedProgress,
+                  completedTheoryWeeks,
+                  activityLog: {
+                    [addDays(track.defaultStartDate, -1)]: 2,
+                    [addDays(track.defaultStartDate, -2)]: 1,
+                  },
+                  skippedDates: [track.defaultStartDate],
+                  todayISO: track.defaultStartDate,
+                  lang,
+                  activeTrackId: track.id,
+                  onSwitchTrack: noop,
+                  onOpenInToday: noop,
+                  onOpenWeekTheory: noop,
+                  onStartWeekPractice: noop,
+                  onNotify: noop,
+                }),
+              );
+              expect(preservedHtml).toContain(escapeHtml(rb.streaks.preservedBySkipNote));
+            }
+          });
+        }
 
         for (const dayIndex of sampleDays) {
           for (const studyStep of ['theory', 'practice'] as const) {

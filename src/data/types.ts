@@ -17,7 +17,7 @@ export type ThemeMode = 'dark' | 'light';
 
 export type Language = 'vi' | 'en';
 
-export type RouteKey = 'today' | 'dashboard' | 'schedule' | 'reviews' | 'course' | 'resources' | 'settings';
+export type RouteKey = 'today' | 'dashboard' | 'roadmap' | 'schedule' | 'reviews' | 'course' | 'resources' | 'settings';
 
 export type StudyStep = 'theory' | 'practice';
 
@@ -398,6 +398,7 @@ export interface CourseStoreState {
   track?: TrackId;
   settings: CourseSettings;
   progress: Record<string, ProblemProgress>;
+  activityLog?: Record<string, number>;
   bookmarkedResourceIds: string[];
   completedCsWeeks: number[];
   completedTheoryWeeks: number[];
