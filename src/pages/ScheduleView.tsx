@@ -409,7 +409,7 @@ export function ScheduleView({
           )}
         </>
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1.45fr)_minmax(380px,0.75fr)]">
           <section className="overflow-hidden rounded-lg border border-border bg-surface">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <h2 className="text-base font-semibold text-foreground">

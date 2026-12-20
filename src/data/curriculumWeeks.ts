@@ -8,7 +8,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Arrays & Hashing',
     focusPatterns: ['Hash Map Lookup', 'Frequency Counting', 'Prefix / Suffix Pass', 'Sequence Start Detection'],
     targetCount: 8,
-    resourceIds: ['py-collections', 'py-time-complexity', 'hash-table-guide', 'realpython-dsa'],
+    resourceIds: ['hash-table-guide', 'tih-array', 'py-collections', 'py-time-complexity', 'big-o-cheatsheet'],
     coreCs: {
       title: 'OOP Pillars & SOLID Essentials',
       category: 'OOP',
@@ -30,7 +30,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Two Pointers & Sliding Window',
     focusPatterns: ['Opposite-End Pointers', 'Sort + Dedupe', 'Variable Window', 'Frequency Window Matching'],
     targetCount: 8,
-    resourceIds: ['sliding-window-guide', 'design-gurus-14', 'tih-cheatsheets'],
+    resourceIds: ['sliding-window-guide', 'tih-array', 'design-gurus-14', 'python-tutor', 'tih-cheatsheets'],
     coreCs: {
       title: 'Python Internals & Memory',
       category: 'OOP',
@@ -52,7 +52,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Stack & Binary Search',
     focusPatterns: ['Bracket / State Stack', 'Monotonic Decreasing Stack', 'Rotated Array BS', 'Binary Search on Answer'],
     targetCount: 9,
-    resourceIds: ['monotonic-stack-guide', 'binary-search-invariant', 'py-bisect'],
+    resourceIds: ['binary-search-invariant', 'monotonic-stack-guide', 'tih-stack', 'py-bisect', 'vnoi-wiki'],
     coreCs: {
       title: 'SQL Joins, GROUP BY & HAVING',
       category: 'DBMS / SQL',
@@ -74,7 +74,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Linked Lists',
     focusPatterns: ['Dummy Head Node', 'In-Place Reversal', 'Fast & Slow Pointers', 'HashMap + Doubly Linked List'],
     targetCount: 8,
-    resourceIds: ['linked-list-patterns', 'visualgo', 'tih-cheatsheets'],
+    resourceIds: ['linked-list-patterns', 'python-tutor', 'visualgo', 'tih-cheatsheets'],
     coreCs: {
       title: 'Database Indexing & B-Trees',
       category: 'DBMS / SQL',
@@ -96,7 +96,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Trees',
     focusPatterns: ['Postorder Bottom-Up Return', 'Pre/In/Postorder DFS', 'Level-Order BFS (deque)', 'Structural Recursion'],
     targetCount: 8,
-    resourceIds: ['tree-dfs-bfs-guide', 'py-collections', 'visualgo'],
+    resourceIds: ['tree-dfs-bfs-guide', 'tih-tree', 'visualgo', 'recursion-tree-viz', 'py-collections'],
     coreCs: {
       title: 'ACID Transactions & Isolation Levels',
       category: 'DBMS / SQL',
@@ -118,7 +118,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'BSTs & Tries',
     focusPatterns: ['BST Range Invariant', 'Inorder Sorted Property', 'Global Best vs Returned Gain', 'Prefix Tree Nodes'],
     targetCount: 7,
-    resourceIds: ['tree-dfs-bfs-guide', 'trie-guide', 'usfca-viz'],
+    resourceIds: ['trie-guide', 'tih-tree', 'usfca-viz', 'visualgo'],
     coreCs: {
       title: 'OS Processes vs Threads',
       category: 'OS',
@@ -140,7 +140,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Heaps & Intervals',
     focusPatterns: ['Min-Heap of Size K', 'Max-Heap via Negation', 'Sort by Start / Merge', 'Sort by End / Greedy Drop'],
     targetCount: 8,
-    resourceIds: ['py-heapq', 'interval-patterns', 'py-sorting-howto', 'visualgo'],
+    resourceIds: ['interval-patterns', 'py-heapq', 'py-sorting-howto', 'visualgo', 'realpython-dsa'],
     coreCs: {
       title: 'Concurrency, Locks & Deadlocks',
       category: 'OS',
@@ -162,7 +162,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Backtracking & Greedy',
     focusPatterns: ['Choose-Explore-Unchoose', 'Grid DFS Backtracking', "Kadane's Running Best", 'Greedy Reachability'],
     targetCount: 8,
-    resourceIds: ['backtracking-guide', 'recursion-tree-viz', 'design-gurus-14'],
+    resourceIds: ['backtracking-guide', 'recursion-tree-viz', 'python-tutor', 'design-gurus-14', 'vnoi-wiki'],
     coreCs: {
       title: 'Virtual Memory & CPU/App Caching',
       category: 'OS',
@@ -184,7 +184,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Graphs',
     focusPatterns: ['Grid Flood-Fill DFS', 'Multi-Source BFS', 'Graph Cloning Map', 'Border-Inward Traversal'],
     targetCount: 8,
-    resourceIds: ['graph-study-guide', 'py-collections', 'visualgo', 'cp-algos'],
+    resourceIds: ['graph-study-guide', 'tih-graph', 'visualgo', 'vnoi-wiki', 'py-collections'],
     coreCs: {
       title: 'HTTP, REST & Status Codes',
       category: 'Networks',
@@ -206,7 +206,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Graphs',
     focusPatterns: ["Kahn's BFS Topo Sort", 'Disjoint Set Union (Rank/Path)', 'Dijkstra with heapq', 'Bounded-Stop Relaxation'],
     targetCount: 7,
-    resourceIds: ['graph-study-guide', 'cp-algos', 'py-heapq', 'usfca-viz'],
+    resourceIds: ['graph-study-guide', 'cp-algos', 'usfca-viz', 'vnoi-wiki', 'py-heapq'],
     coreCs: {
       title: 'TCP vs UDP & What Happens When You Visit a URL',
       category: 'Networks',
@@ -228,7 +228,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Dynamic Programming',
     focusPatterns: ['1D Recurrence (O(1) Space)', 'Unbounded Knapsack', 'LIS (DP / bisect)', '2D Grid & String DP'],
     targetCount: 9,
-    resourceIds: ['dp-patterns-guide', 'py-functools', 'recursion-tree-viz', 'cp-algos'],
+    resourceIds: ['dp-patterns-guide', 'tih-dp', 'recursion-tree-viz', 'py-functools', 'vnoi-wiki'],
     coreCs: {
       title: 'Fresher System Design Basics',
       category: 'System Design',
@@ -250,7 +250,7 @@ export const WEEKS: WeekMeta[] = [
     topicKey: 'Interview Craft',
     focusPatterns: ['Blind Pattern ID', '35-Min Timed Coding', 'Talk-Aloud Dry Run', 'Red-Queue Clearance'],
     targetCount: 8,
-    resourceIds: ['tih-coding', 'tih-behavioral', 'pramp', 'grind-75'],
+    resourceIds: ['tih-coding', 'neetcode-roadmap', 'grind-75', 'pramp', 'tih-behavioral'],
     coreCs: {
       title: 'Behavioral STAR & Final Interview Checklist',
       category: 'Behavioral',

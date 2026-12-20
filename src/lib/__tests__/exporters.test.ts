@@ -71,14 +71,25 @@ describe('exporters', () => {
     expect(csv).toContain('"Need pair sum, use ""hash map"""');
   });
 
-  it('round-trips JSON backup and rejects malformed JSON cleanly', () => {
+  it('round-trips JSON backup including completedTheoryWeeks and handles legacy backups', () => {
     const state = createDefaultState();
     state.settings.startDate = '2027-01-04';
+    state.completedTheoryWeeks = [1, 2, 5];
     const raw = exportToJSON(state);
     const ok = parseImportedJSON(raw);
     expect(ok.ok).toBe(true);
     if (ok.ok) {
       expect(ok.state.settings.startDate).toBe('2027-01-04');
+      expect(ok.state.completedTheoryWeeks).toEqual([1, 2, 5]);
+    }
+
+    // Legacy backup without completedTheoryWeeks defaults safely to []
+    const legacy = { ...state } as Record<string, unknown>;
+    delete legacy.completedTheoryWeeks;
+    const legacyParsed = parseImportedJSON(JSON.stringify(legacy));
+    expect(legacyParsed.ok).toBe(true);
+    if (legacyParsed.ok) {
+      expect(legacyParsed.state.completedTheoryWeeks).toEqual([]);
     }
 
     const bad = parseImportedJSON('{broken json');

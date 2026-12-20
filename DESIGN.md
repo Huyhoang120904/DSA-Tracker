@@ -1,14 +1,18 @@
 # Design System — Cadence DSA
 
 ## Mode & Visual Direction
-- **Surface Mode:** Operate (code-led productivity workbench)
+- **Surface Mode:** Operate (workbench, schedule, mindmap) paired with **Read** mode (`72ch` column measure, relaxed line-height, hairline separation) for the 12-week visual Theory sections.
 - **Lighting:** Dark-first default (`html.dark`) tuned for 8:00–9:00 PM evening desk study in dim rooms, with a 1-click warm alabaster Light theme for bright weekend morning blocks.
-- **Signature Element:** Horizontal **12-Week Timetable Rhythm Strip** showing 84 course days across Week 1–12 with weekday/weekend cadence height rhythm, active cursor, skipped/shifted count, and Green/Yellow/Red mastery fills.
+- **Signature Elements:**
+  1. **Compact 7-Day Current-Week Cadence Strip** (with collapsible 12-week 4-Phase overview drawer) replacing the dense 84-bar mosaic for calm daily focus.
+  2. **2-Step Theory → Practice Workbench** inside `Today`: learn the visual mental model, SVG schematic, signal-to-pattern table, Python skeleton, dry-run, and pitfalls before jumping into LeetCode execution.
+  3. **Interactive 12-Week Dependency Mindmap** (zero-crossing DAG + sticky Node Inspector + 4-Phase list fallback) inside `Mindmap & Theory` highlighting prerequisite chains live on hover/select.
+  4. **Progress Overview Dashboard** (`dashboard` route) uniting a single next-best-action & pace strip, 4-phase / 12-week stacked progress matrix (with clickable theory pills), mastery mix & difficulty breakdown, priority attention watchlist, and 14-day activity cadence.
 
 ## Three-Layer Token Architecture
 1. **Primitives** (`src/styles/tokens/primitives.css`) — Raw HSL channel ramps (`--p-obsidian-*`, `--p-alabaster-*`, `--p-ink-*`, `--p-cobalt-*`, `--p-emerald-*`, `--p-amber-*`, `--p-crimson-*`), 4px spacing scale (`--space-1`..`--space-16`), fixed rem typography (`--text-xs`..`--text-xl`), radii, and motion durations (`150ms` / `200ms` / `250ms`).
 2. **Semantic** (`src/styles/tokens/semantic.css`) — Purpose aliases for Light (`:root`) and Dark (`.dark`): `--background`, `--foreground`, `--rail`, `--rail-foreground`, `--surface`, `--surface-elevated`, `--primary`, `--secondary`, `--muted`, `--border`, `--ring`, and mastery state tokens (`--status-green`, `--status-yellow`, `--status-red` + `-soft` and `-text` contrast-safe variants).
-3. **Component** (`src/styles/tokens/components.css`) — Layout & interactive constants (`--rail-width: 15rem`, `--header-height: 3.5rem`, `--row-height: 3rem`, `--timer-ring-size: 7.5rem`, `--focus-ring-width: 2px`), `.focus-ring`, `.tabular-nums`, and `.skipped-hatch`.
+3. **Component** (`src/styles/tokens/components.css`) — Layout & interactive constants (`--rail-width: 15rem`, `--header-height: 3.5rem`, `--row-height: 3rem`, `--timer-ring-size: 7.5rem`, `--theory-measure: 72ch`, `--mindmap-node-radius`, `--mindmap-edge-width`, `--mindmap-edge-active-width`, `--focus-ring-width: 2px`), `.focus-ring`, `.tabular-nums`, and `.skipped-hatch`.
 
 Source-of-truth DTCG JSON: `assets/design-tokens.json`.
 Tailwind mapping: `tailwind.config.ts` binds exclusively to `hsl(var(--token) / <alpha-value>)`. Zero raw hex values exist inside `src/components/` or `src/pages/`.

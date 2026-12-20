@@ -1,32 +1,71 @@
 import * as React from 'react';
-import { Copy, Check, ExternalLink, Code2, Layers, CheckCircle2 } from 'lucide-react';
-import { ALL_WEEKS, getProblemsForWeek } from '@/data/curriculum';
+import {
+  BookCheck,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Code2,
+  Copy,
+  ExternalLink,
+  Network,
+} from 'lucide-react';
+import { ALL_WEEKS } from '@/data/curriculum';
 import { BIG_O_QUICK_TABLE, PYTHON_TOOLKIT_ITEMS } from '@/data/pythonToolkit';
+import { getWeekTheory } from '@/data/theoryCurriculum';
 import { Language, ProblemProgress } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
-import { localizeBigORow, localizeToolkitItem, localizeWeek } from '@/lib/localize';
+import { localizeBigORow, localizeToolkitItem } from '@/lib/localize';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { ProgressBar } from '@/components/ui/Controls';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
+import { RoadmapMindmap } from '@/components/roadmap/RoadmapMindmap';
+import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
+
+export type CourseHubTab = 'mindmap' | 'theory' | 'python';
 
 interface CourseViewProps {
   progress: Record<string, ProblemProgress>;
-  completedCsWeeks: number[];
+  completedTheoryWeeks: number[];
+  bookmarkedResourceIds?: string[];
+  activeWeek: number;
+  initialTab?: CourseHubTab;
+  initialWeek?: number;
   lang: Language;
-  onOpenWeek: (dayIndex: number) => void;
-  onToggleCoreCsWeek: (week: number) => void;
+  onToggleTheoryWeek: (week: number) => void;
+  onOpenWeekPractice: (week: number) => void;
+  onToggleBookmark?: (resourceId: string) => void;
+  onOpenResources?: () => void;
 }
 
 export function CourseView({
   progress,
-  completedCsWeeks,
+  completedTheoryWeeks,
+  bookmarkedResourceIds,
+  activeWeek,
+  initialTab = 'mindmap',
+  initialWeek,
   lang,
-  onOpenWeek,
-  onToggleCoreCsWeek,
+  onToggleTheoryWeek,
+  onOpenWeekPractice,
+  onToggleBookmark,
+  onOpenResources,
 }: CourseViewProps) {
   const copy = getCopy(lang);
+  const [tab, setTab] = React.useState<CourseHubTab>(initialTab);
+  const [selectedTheoryWeek, setSelectedTheoryWeek] = React.useState<number>(
+    initialWeek ?? activeWeek,
+  );
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  React.useEffect(() => {
+    if (initialWeek) setSelectedTheoryWeek(initialWeek);
+  }, [initialWeek]);
 
   const copySnippet = async (id: string, code: string) => {
     try {
@@ -38,6 +77,11 @@ export function CourseView({
     }
   };
 
+  const completedTheorySet = React.useMemo(
+    () => new Set(completedTheoryWeeks),
+    [completedTheoryWeeks],
+  );
+
   return (
     <div className="flex flex-col gap-5">
       <div>
@@ -47,104 +91,111 @@ export function CourseView({
         <p className="mt-0.5 text-sm text-muted-foreground">{copy.course.subtitle}</p>
       </div>
 
-      <Tabs defaultValue="weeks">
-        <TabsList>
-          <TabsTrigger value="weeks">
-            <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-            {copy.course.tabWeeks}
-          </TabsTrigger>
-          <TabsTrigger value="python">
-            <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-            {copy.course.tabPython}
-          </TabsTrigger>
-        </TabsList>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as CourseHubTab)}>
+        <div className="overflow-x-auto pb-1">
+          <TabsList>
+            <TabsTrigger value="mindmap">
+              <Network className="h-3.5 w-3.5" aria-hidden="true" />
+              {copy.course.tabMindmap}
+            </TabsTrigger>
+            <TabsTrigger value="theory">
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              {copy.course.tabTheory}
+            </TabsTrigger>
+            <TabsTrigger value="python">
+              <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {copy.course.tabPython}
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value="weeks" className="mt-4">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {ALL_WEEKS.map((rawWeek) => {
-              const w = localizeWeek(rawWeek, lang);
-              const probs = getProblemsForWeek(w.week);
-              const green = probs.filter((p) => progress[p.id]?.rating === 'green').length;
-              const attempted = probs.filter(
-                (p) => progress[p.id]?.rating && progress[p.id].rating !== 'none',
-              ).length;
-              const csDone = completedCsWeeks.includes(w.week);
-              const firstDayIndex = probs[0]?.dayIndex ?? (w.week - 1) * 7;
-
-              return (
-                <section
-                  key={w.week}
-                  className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-surface p-4"
-                >
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h2 className="text-sm font-semibold text-foreground">
-                          <span className="mr-1.5 font-mono text-xs text-primary">
-                            {copy.timetable.weekPrefix}
-                            {w.week}
-                          </span>
-                          {w.title}
-                        </h2>
-                        <p className="mt-0.5 text-xs text-muted-foreground">{w.subtitle}</p>
-                      </div>
-                      <span className="shrink-0 font-mono text-xs tabular-nums text-foreground">
-                        {green}/{probs.length}
-                      </span>
-                    </div>
-
-                    <ProgressBar
-                      value={green}
-                      max={probs.length}
-                      className="h-1.5"
-                      indicatorClassName="bg-status-green"
-                      label={copy.today.weekPrefix(w.week)}
-                    />
-
-                    <div className="flex flex-wrap gap-1 pt-0.5">
-                      {w.focusPatterns.slice(0, 3).map((pat) => (
-                        <Badge key={pat} variant="neutral" className="text-[11px]">
-                          {pat}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
-                    <button
-                      type="button"
-                      onClick={() => onToggleCoreCsWeek(w.week)}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring"
-                    >
-                      <CheckCircle2
-                        className={
-                          csDone ? 'h-3.5 w-3.5 text-status-green' : 'h-3.5 w-3.5 opacity-45'
-                        }
-                        aria-hidden="true"
-                      />
-                      <span className="max-w-[175px] truncate">CS: {w.coreCs.category}</span>
-                    </button>
-
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                        {copy.course.tried(attempted)}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        className="h-7 px-2.5 text-xs"
-                        onClick={() => onOpenWeek(firstDayIndex)}
-                      >
-                        {copy.course.openBtn}
-                      </Button>
-                    </div>
-                  </div>
-                </section>
-              );
-            })}
-          </div>
+        {/* Tab 1: Interactive Dependency Mindmap */}
+        <TabsContent value="mindmap" className="mt-4">
+          <RoadmapMindmap
+            progress={progress}
+            completedTheoryWeeks={completedTheoryWeeks}
+            activeWeek={initialWeek ?? activeWeek}
+            lang={lang}
+            onReadTheory={(week) => {
+              setSelectedTheoryWeek(week);
+              setTab('theory');
+            }}
+            onStartPractice={onOpenWeekPractice}
+          />
         </TabsContent>
 
+        {/* Tab 2: 12-Week Theory Library */}
+        <TabsContent value="theory" className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {ALL_WEEKS.map((w) => {
+                const isSelected = selectedTheoryWeek === w.week;
+                const isDone = completedTheorySet.has(w.week);
+                return (
+                  <button
+                    key={w.week}
+                    type="button"
+                    onClick={() => setSelectedTheoryWeek(w.week)}
+                    aria-pressed={isSelected}
+                    title={getWeekTheory(w.week).shortLabel[lang]}
+                    className={cn(
+                      'inline-flex min-h-[34px] items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors focus-ring',
+                      isSelected
+                        ? 'border-primary bg-primary-soft text-primary'
+                        : isDone
+                          ? 'border-status-green/40 bg-status-green-soft/50 text-status-green-text hover:border-status-green'
+                          : 'border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground',
+                    )}
+                  >
+                    <span>
+                      {copy.timetable.weekPrefix}
+                      {w.week}
+                    </span>
+                    {isDone ? <BookCheck className="h-3 w-3" aria-hidden="true" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 gap-1 px-2.5 text-xs"
+                disabled={selectedTheoryWeek <= 1}
+                onClick={() => setSelectedTheoryWeek((w) => Math.max(1, w - 1))}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                {copy.theory.prevWeek}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-8 gap-1 px-2.5 text-xs"
+                disabled={selectedTheoryWeek >= 12}
+                onClick={() => setSelectedTheoryWeek((w) => Math.min(12, w + 1))}
+              >
+                {copy.theory.nextWeek}
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+
+          <WeekTheorySection
+            week={selectedTheoryWeek}
+            lang={lang}
+            isCompleted={completedTheorySet.has(selectedTheoryWeek)}
+            mode="library"
+            bookmarkedIds={bookmarkedResourceIds}
+            onToggleBookmark={onToggleBookmark}
+            onOpenResources={onOpenResources}
+            onToggleComplete={onToggleTheoryWeek}
+            onProceedToPractice={() => onOpenWeekPractice(selectedTheoryWeek)}
+            onOpenMindmap={() => setTab('mindmap')}
+          />
+        </TabsContent>
+
+        {/* Tab 3: Python & Big-O Toolkit */}
         <TabsContent value="python" className="mt-4 flex flex-col gap-5">
           <section className="overflow-hidden rounded-lg border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
@@ -179,7 +230,7 @@ export function CourseView({
             </div>
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
             {PYTHON_TOOLKIT_ITEMS.map((rawItem) => {
               const item = localizeToolkitItem(rawItem, lang);
               return (
