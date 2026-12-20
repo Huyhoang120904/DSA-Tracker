@@ -25,6 +25,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { DifficultyBadge, MasteryBadge } from '@/components/ui/Status';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { tabContentVariants } from '@/lib/motion';
 
 interface ProblemWorkbenchProps {
@@ -109,7 +110,9 @@ export function ProblemWorkbench({
             </h2>
             <div className="flex flex-wrap items-center gap-1.5">
               <DifficultyBadge difficulty={problem.difficulty} lang={lang} />
-              <Badge variant="primary">{problem.pattern}</Badge>
+              <Badge variant="primary">
+                <Md text={problem.pattern} />
+              </Badge>
               <Badge variant="mono">
                 {copy.workbench.timePrefix} {problem.timeComplexity}
               </Badge>
@@ -184,7 +187,7 @@ export function ProblemWorkbench({
                     className="flex flex-col gap-3"
                   >
                     <p className="max-w-[70ch] text-sm leading-relaxed text-foreground">
-                      {problem.hint}
+                      <Md text={problem.hint} />
                     </p>
                     <div>
                       <Button
@@ -245,7 +248,9 @@ export function ProblemWorkbench({
                       ) : (
                         <Square className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       )}
-                      <span className={cn(checked && 'line-through opacity-90')}>{edge}</span>
+                      <span className={cn(checked && 'line-through opacity-90')}>
+                        <Md text={edge} />
+                      </span>
                     </button>
                   </li>
                 );

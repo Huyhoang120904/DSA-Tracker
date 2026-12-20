@@ -19,6 +19,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/Controls';
 import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
+import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 interface TimetableStripProps {
@@ -112,7 +114,7 @@ export function TimetableStrip({
           </div>
 
           <span className="truncate text-sm font-semibold text-foreground">
-            {activeWeekMeta.title}
+            <Md text={activeWeekMeta.title} />
           </span>
           <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
             {formatHumanDate(weekStartISO, false, lang)} – {formatHumanDate(weekEndISO, false, lang)}
@@ -178,7 +180,9 @@ export function TimetableStrip({
                 ? copy.timetable.weekendTagSun
                 : null;
 
-          const tooltipText = `${day.weekdayName} ${day.dateISO} — ${day.problems.map((p) => p.title).join(', ')}`;
+          const tooltipText = stripInlineMarkdown(
+            `${day.weekdayName} ${day.dateISO} — ${day.problems.map((p) => p.title).join(', ')}`,
+          );
 
           return (
             <button
@@ -298,7 +302,7 @@ export function TimetableStrip({
                           max={probs.length}
                           className="h-1 flex-1"
                           indicatorClassName="bg-status-green"
-                          label={theory.shortLabel[lang]}
+                          label={stripInlineMarkdown(theory.shortLabel[lang])}
                         />
                         <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
                           {green}/{probs.length}

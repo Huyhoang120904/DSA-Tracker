@@ -30,6 +30,7 @@ import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
+import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 type MasterySliceKey = 'green' | 'yellow' | 'red' | 'none';
@@ -468,21 +469,21 @@ export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
 
   const radarData = React.useMemo(
     () =>
-      axes.map((axis, idx) => ({
-        idx,
-        id: axis.id,
-        domain: axis.label[lang],
-        shortDomain:
-          axis.label[lang].length > 13
-            ? `${axis.label[lang].slice(0, 12)}…`
-            : axis.label[lang],
-        readiness: axis.readinessPct,
-        mastery: axis.masteryPct,
-        mastered: axis.mastered,
-        total: axis.total,
-        theoryDone: axis.theoryDone,
-        theoryTotal: axis.theoryTotal,
-      })),
+      axes.map((axis, idx) => {
+        const domain = stripInlineMarkdown(axis.label[lang]);
+        return {
+          idx,
+          id: axis.id,
+          domain,
+          shortDomain: domain.length > 13 ? `${domain.slice(0, 12)}…` : domain,
+          readiness: axis.readinessPct,
+          mastery: axis.masteryPct,
+          mastered: axis.mastered,
+          total: axis.total,
+          theoryDone: axis.theoryDone,
+          theoryTotal: axis.theoryTotal,
+        };
+      }),
     [axes, lang],
   );
 
@@ -572,7 +573,7 @@ export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
                   : 'border-border bg-background text-muted-foreground hover:border-border-strong hover:text-foreground',
               )}
             >
-              {axis.label[lang]}
+              {stripInlineMarkdown(axis.label[lang])}
             </button>
           );
         })}
@@ -582,7 +583,9 @@ export function SkillRadarChartCard({ axes, lang }: SkillRadarChartCardProps) {
       <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
         {activeAxis ? (
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-xs">
-            <span className="font-semibold text-foreground">{activeAxis.label[lang]}</span>
+            <span className="font-semibold text-foreground">
+              {stripInlineMarkdown(activeAxis.label[lang])}
+            </span>
             <span className="font-mono tabular-nums text-muted-foreground">
               {copy.dashboard.charts.radarAxisDetail(
                 activeAxis.mastered,

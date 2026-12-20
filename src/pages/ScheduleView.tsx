@@ -44,6 +44,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/Drawer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 interface ScheduleViewProps {
@@ -234,7 +235,9 @@ export function ScheduleView({
               <span className="font-semibold text-foreground">
                 {trackCopy.capsuleLabel} ({inspectedDay.coreCs.category}):
               </span>{' '}
-              <span className="text-muted-foreground">{inspectedDay.coreCs.title}</span>
+              <span className="text-muted-foreground">
+                <Md text={inspectedDay.coreCs.title} />
+              </span>
             </div>
           ) : null}
         </div>
@@ -486,7 +489,7 @@ export function ScheduleView({
                                   <DifficultyBadge difficulty={problem.difficulty} lang={lang} />
                                   <MasteryBadge rating={prog?.rating ?? 'none'} lang={lang} />
                                   <span className="text-xs text-muted-foreground">
-                                    · {problem.pattern}
+                                    · <Md text={problem.pattern} />
                                   </span>
                                 </div>
 
@@ -587,7 +590,7 @@ export function ScheduleView({
                                       <DifficultyBadge difficulty={problem.difficulty} lang={lang} />
                                     </td>
                                     <td className="px-3 py-2.5 text-xs text-muted-foreground">
-                                      {problem.pattern}
+                                      <Md text={problem.pattern} />
                                     </td>
                                     <td className="whitespace-nowrap px-3 py-2.5">
                                       <MasteryBadge rating={prog?.rating ?? 'none'} lang={lang} />

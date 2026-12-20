@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 import { TheoryDiagram } from './TheoryDiagram';
 
@@ -254,10 +255,12 @@ export function WeekTheorySection({
               <Lightbulb className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               {copy.theory.mentalModelTitle}
             </h3>
-            <p className="text-sm leading-7 text-foreground">{theory.mentalModel[lang]}</p>
+            <p className="text-sm leading-7 text-foreground">
+              <Md text={theory.mentalModel[lang]} />
+            </p>
             <p className="rounded-md border border-primary/25 bg-primary-soft/45 px-4 py-3 text-sm leading-relaxed text-foreground">
               <span className="font-semibold text-primary">{copy.theory.analogyLabel} </span>
-              {theory.analogy[lang]}
+              <Md text={theory.analogy[lang]} />
             </p>
           </div>
 
@@ -277,7 +280,7 @@ export function WeekTheorySection({
               <TheoryDiagram week={week} lang={lang} />
             )}
             <figcaption className="text-xs leading-relaxed text-muted-foreground">
-              {theory.diagramCaption[lang]}
+              <Md text={theory.diagramCaption[lang]} />
             </figcaption>
           </figure>
         </section>
@@ -310,14 +313,14 @@ export function WeekTheorySection({
                       <span className="font-mono text-sm font-semibold tabular-nums text-primary">
                         {index + 1}.
                       </span>
-                      <span>{chapter.title[lang]}</span>
+                      <Md text={chapter.title[lang]} />
                     </h4>
 
                     {hasSideMedia ? (
                       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:items-start">
                         <div className="flex min-w-0 flex-col gap-3.5">
                           <p className="whitespace-pre-line text-sm leading-7 text-foreground">
-                            {chapter.explanation[lang]}
+                            <Md text={chapter.explanation[lang]} />
                           </p>
 
                           {chapter.bullets.length > 0 ? (
@@ -328,7 +331,7 @@ export function WeekTheorySection({
                                     className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
                                     aria-hidden="true"
                                   />
-                                  <span>{bullet[lang]}</span>
+                                  <Md text={bullet[lang]} />
                                 </li>
                               ))}
                             </ul>
@@ -343,7 +346,7 @@ export function WeekTheorySection({
                               <span className="font-semibold text-primary">
                                 {copy.theory.keyInsightLabel}{' '}
                               </span>
-                              {chapter.keyInsight[lang]}
+                              <Md text={chapter.keyInsight[lang]} />
                             </p>
                           </div>
                         </div>
@@ -354,7 +357,7 @@ export function WeekTheorySection({
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="text-xs font-semibold text-foreground">
-                                    {chapter.codeExample.title[lang]}
+                                    <Md text={chapter.codeExample.title[lang]} />
                                   </span>
                                   <Badge variant="mono" className="text-[11px]">
                                     {chapter.codeExample.complexity}
@@ -405,16 +408,16 @@ export function WeekTheorySection({
                                   {chapter.complexityTable.map((row, rowIdx) => (
                                     <tr key={rowIdx} className="align-top">
                                       <td className="px-4 py-2.5 font-mono font-medium text-foreground">
-                                        {row.operation}
+                                        <Md text={row.operation} />
                                       </td>
                                       <td className="whitespace-nowrap px-4 py-2.5 font-mono tabular-nums text-status-green-text">
-                                        {row.average}
+                                        <Md text={row.average} />
                                       </td>
                                       <td className="whitespace-nowrap px-4 py-2.5 font-mono tabular-nums text-foreground">
-                                        {row.worst}
+                                        <Md text={row.worst} />
                                       </td>
                                       <td className="px-4 py-2.5 leading-relaxed text-muted-foreground">
-                                        {row.note[lang]}
+                                        <Md text={row.note[lang]} />
                                       </td>
                                     </tr>
                                   ))}
@@ -428,7 +431,7 @@ export function WeekTheorySection({
                       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:items-start">
                         <div className="flex min-w-0 flex-col gap-3.5">
                           <p className="whitespace-pre-line text-sm leading-7 text-foreground">
-                            {chapter.explanation[lang]}
+                            <Md text={chapter.explanation[lang]} />
                           </p>
                           <div className="flex items-start gap-2.5 rounded-md border border-primary/25 bg-primary-soft/40 px-4 py-3 text-sm leading-relaxed text-foreground">
                             <Lightbulb
@@ -439,7 +442,7 @@ export function WeekTheorySection({
                               <span className="font-semibold text-primary">
                                 {copy.theory.keyInsightLabel}{' '}
                               </span>
-                              {chapter.keyInsight[lang]}
+                              <Md text={chapter.keyInsight[lang]} />
                             </p>
                           </div>
                         </div>
@@ -452,7 +455,7 @@ export function WeekTheorySection({
                                   className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
                                   aria-hidden="true"
                                 />
-                                <span>{bullet[lang]}</span>
+                                <Md text={bullet[lang]} />
                               </li>
                             ))}
                           </ul>
@@ -495,7 +498,7 @@ export function WeekTheorySection({
                         aria-hidden="true"
                       />
                       <blockquote className="text-sm leading-7 text-foreground">
-                        {item.quote[lang]}
+                        <Md text={item.quote[lang]} />
                       </blockquote>
                     </div>
 
@@ -503,7 +506,7 @@ export function WeekTheorySection({
                       <span className="font-semibold text-primary">
                         {copy.theory.quoteApplyLabel}{' '}
                       </span>
-                      {item.takeaway[lang]}
+                      <Md text={item.takeaway[lang]} />
                     </p>
                   </div>
 
@@ -548,13 +551,19 @@ export function WeekTheorySection({
                 <tbody className="divide-y divide-border">
                   {theory.whenToUse.map((row, idx) => (
                     <tr key={idx} className="align-top">
-                      <td className="px-4 py-3 text-foreground">{row.signal[lang]}</td>
+                      <td className="px-4 py-3 text-foreground">
+                        <Md text={row.signal[lang]} />
+                      </td>
                       <td className="px-4 py-3">
-                        <div className="font-medium text-primary">{row.pattern}</div>
-                        <div className="mt-0.5 text-xs text-muted-foreground">{row.why[lang]}</div>
+                        <div className="font-medium text-primary">
+                          <Md text={row.pattern} />
+                        </div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          <Md text={row.why[lang]} />
+                        </div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-xs tabular-nums text-foreground">
-                        {row.complexity}
+                        <Md text={row.complexity} />
                       </td>
                     </tr>
                   ))}
@@ -569,7 +578,7 @@ export function WeekTheorySection({
               <div className="flex items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-semibold text-foreground">
-                    {theory.coreTemplate.title[lang]}
+                    <Md text={theory.coreTemplate.title[lang]} />
                   </h3>
                   {track.id === 'sysdesign' ? (
                     <Badge variant="neutral" className="text-[11px]">
@@ -616,7 +625,9 @@ export function WeekTheorySection({
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-surface-elevated font-mono text-[11px] font-medium tabular-nums text-foreground">
                         {idx + 1}
                       </span>
-                      <span className="pt-0.5">{step[lang]}</span>
+                      <span className="pt-0.5">
+                        <Md text={step[lang]} />
+                      </span>
                     </li>
                   ))}
                 </ol>
@@ -648,7 +659,9 @@ export function WeekTheorySection({
                     className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-status-yellow"
                     aria-hidden="true"
                   />
-                  <span className="text-foreground">{pitfall[lang]}</span>
+                  <span className="text-foreground">
+                    <Md text={pitfall[lang]} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -706,7 +719,7 @@ export function WeekTheorySection({
                         </Button>
                       </div>
                       <p className="text-sm font-medium leading-relaxed text-foreground">
-                        {quiz.question[lang]}
+                        <Md text={quiz.question[lang]} />
                       </p>
                     </div>
 
@@ -716,7 +729,9 @@ export function WeekTheorySection({
                           className="mt-0.5 h-4 w-4 shrink-0"
                           aria-hidden="true"
                         />
-                        <p>{quiz.answer[lang]}</p>
+                        <p>
+                          <Md text={quiz.answer[lang]} />
+                        </p>
                       </div>
                     </CollapsibleMotion>
                   </div>
@@ -813,7 +828,9 @@ export function WeekTheorySection({
                         </span>
                       </div>
 
-                      <p className="text-xs leading-relaxed text-muted-foreground">{res.summary}</p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        <Md text={res.summary} />
+                      </p>
                     </div>
                   </div>
                 );

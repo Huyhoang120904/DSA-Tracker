@@ -150,6 +150,15 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
 
               expect(html.length).toBeGreaterThan(100);
 
+              if (dayIndex === 0 && studyStep === 'theory') {
+                const mod = track.getWeekTheory(1);
+                if (mod.mentalModel[lang].includes('**')) {
+                  expect(html).not.toContain('**');
+                }
+                expect(html).toContain('<strong');
+                expect(html).toContain('<code class="rounded');
+              }
+
               if (dayIndex === 0 && studyStep === 'practice') {
                 const firstItem = day.problems[0];
                 expect(html).toContain(escapeHtml(firstItem.title));

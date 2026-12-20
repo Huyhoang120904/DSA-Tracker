@@ -20,6 +20,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { RoadmapMindmap } from '@/components/roadmap/RoadmapMindmap';
 import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
+import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 export type CourseHubTab = 'mindmap' | 'theory' | 'python';
@@ -138,7 +140,7 @@ export function CourseView({
                     type="button"
                     onClick={() => setSelectedTheoryWeek(w.week)}
                     aria-pressed={isSelected}
-                    title={track.getWeekTheory(w.week).shortLabel[lang]}
+                    title={stripInlineMarkdown(track.getWeekTheory(w.week).shortLabel[lang])}
                     className={cn(
                       'relative inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-md border px-2.5 py-1 font-mono text-xs font-medium tabular-nums transition-colors focus-ring',
                       isSelected
@@ -234,12 +236,14 @@ export function CourseView({
                     return (
                       <tr key={row.constraint}>
                         <td className="whitespace-nowrap px-4 py-2 font-mono tabular-nums text-foreground">
-                          {row.constraint}
+                          <Md text={row.constraint} />
                         </td>
                         <td className="whitespace-nowrap px-4 py-2 font-mono text-primary">
-                          {row.maxComplexity}
+                          <Md text={row.maxComplexity} />
                         </td>
-                        <td className="px-4 py-2 text-muted-foreground">{row.typicalPattern}</td>
+                        <td className="px-4 py-2 text-muted-foreground">
+                          <Md text={row.typicalPattern} />
+                        </td>
                       </tr>
                     );
                   })}
@@ -263,7 +267,7 @@ export function CourseView({
                         <Badge variant="mono">{item.module}</Badge>
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                        {item.summary}
+                        <Md text={item.summary} />
                       </p>
                     </div>
                     <a
@@ -285,7 +289,9 @@ export function CourseView({
                       >
                         <code className="text-foreground">{op.op}</code>
                         <div className="flex items-center gap-2 text-right">
-                          <span className="hidden text-muted-foreground sm:inline">{op.note}</span>
+                          <span className="hidden text-muted-foreground sm:inline">
+                            <Md text={op.note} />
+                          </span>
                           <Badge variant="primary" className="font-mono">
                             {op.complexity}
                           </Badge>

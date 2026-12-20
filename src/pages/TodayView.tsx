@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { DifficultyBadge } from '@/components/ui/Status';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { TimetableStrip } from '@/components/workbench/TimetableStrip';
 import { StudyPhaseStepper } from '@/components/workbench/StudyPhaseStepper';
 import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
@@ -159,7 +160,8 @@ export function TodayView({
           </div>
           <p className="text-sm text-muted-foreground">
             {copy.today.weekPrefix(day.week)}:{' '}
-            <span className="text-foreground">{weekMeta.title}</span> — {weekMeta.subtitle}
+            <span className="text-foreground">{weekMeta.title}</span> —{' '}
+            <Md text={weekMeta.subtitle} />
           </p>
         </div>
 
@@ -392,18 +394,20 @@ export function TodayView({
                         {csDone ? copy.today.done : copy.today.markDone}
                       </Button>
                     </div>
-                    <p className="mb-2 text-sm font-medium text-foreground">{day.coreCs.title}</p>
+                    <p className="mb-2 text-sm font-medium text-foreground">
+                      <Md text={day.coreCs.title} />
+                    </p>
                     <ul className="mb-3 flex flex-col gap-1.5 text-xs leading-relaxed text-muted-foreground">
                       {day.coreCs.keyPoints.map((pt, idx) => (
                         <li key={idx} className="flex gap-2">
                           <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                          <span>{pt}</span>
+                          <Md text={pt} />
                         </li>
                       ))}
                     </ul>
                     <p className="mb-3 rounded-md border border-border bg-background px-3 py-2 text-xs text-foreground">
                       <span className="font-semibold">{copy.today.practicePrompt}</span>
-                      {day.coreCs.interviewPrompt}
+                      <Md text={day.coreCs.interviewPrompt} />
                     </p>
                     {csResources.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">

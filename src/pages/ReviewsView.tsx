@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { DifficultyBadge, EmptyState, MasteryBadge } from '@/components/ui/Status';
 import { AnimatedNumber, CollapsibleMotion } from '@/components/ui/MotionPrimitives';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 interface ReviewsViewProps {
@@ -88,7 +89,7 @@ const ReviewRow = React.forwardRef<HTMLDivElement, ReviewRowProps>(function Revi
         </div>
 
         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span>{item.problem.pattern}</span>
+          <Md text={item.problem.pattern} />
           {item.dueDate ? (
             <span className="font-mono tabular-nums">
               {copy.reviews.dueLabel(formatHumanDate(item.dueDate, true, lang), item.daysUntilDue)}

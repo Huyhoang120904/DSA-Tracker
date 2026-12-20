@@ -29,6 +29,8 @@ import {
   DrawerTitle,
 } from '@/components/ui/Drawer';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 interface RoadmapMindmapProps {
@@ -234,7 +236,7 @@ export function RoadmapMindmap({
         <div className="flex flex-wrap gap-1.5">
           {inspectedMeta.focusPatterns.map((pat) => (
             <Badge key={pat} variant="neutral" className="text-[11px]">
-              {pat}
+              <Md text={pat} />
             </Badge>
           ))}
         </div>
@@ -521,7 +523,8 @@ export function RoadmapMindmap({
                         ? Math.min(trackW, Math.max(4, Math.round((stats.green / stats.total) * trackW)))
                         : 0;
 
-                    const labelText = `${copy.timetable.weekPrefix}${node.week}: ${theory.shortLabel[lang]} — ${stats.green}/${stats.total}`;
+                    const shortPlain = stripInlineMarkdown(theory.shortLabel[lang]);
+                    const labelText = `${copy.timetable.weekPrefix}${node.week}: ${shortPlain} — ${stats.green}/${stats.total}`;
 
                     return (
                       <motion.g
@@ -659,9 +662,9 @@ export function RoadmapMindmap({
                           fontFamily="var(--font-sans)"
                           fontWeight="600"
                         >
-                          {theory.shortLabel[lang].length > 20
-                            ? `${theory.shortLabel[lang].slice(0, 19)}…`
-                            : theory.shortLabel[lang]}
+                          {shortPlain.length > 20
+                            ? `${shortPlain.slice(0, 19)}…`
+                            : shortPlain}
                         </text>
 
                         {/* Progress track + numeric count */}
@@ -721,7 +724,7 @@ export function RoadmapMindmap({
                       {inspectedMeta.title}
                     </h2>
                     <p className="text-xs leading-relaxed text-muted-foreground">
-                      {inspectedMeta.subtitle}
+                      <Md text={inspectedMeta.subtitle} />
                     </p>
                   </div>
 
@@ -741,7 +744,9 @@ export function RoadmapMindmap({
                     <Badge variant="neutral">{inspectedPhase.title[lang]}</Badge>
                   </div>
                   <DrawerTitle className="mt-1">{inspectedMeta.title}</DrawerTitle>
-                  <DrawerDescription>{inspectedMeta.subtitle}</DrawerDescription>
+                  <DrawerDescription>
+                    <Md text={inspectedMeta.subtitle} />
+                  </DrawerDescription>
                 </DrawerHeader>
                 <div className="overflow-y-auto px-4 py-4">{inspectorBody}</div>
               </DrawerContent>
@@ -763,7 +768,9 @@ export function RoadmapMindmap({
               >
                 <div className="border-b border-border bg-background/60 px-4 py-3 sm:px-5">
                   <h2 className="text-sm font-semibold text-foreground">{phase.title[lang]}</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{phase.subtitle[lang]}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    <Md text={phase.subtitle[lang]} />
+                  </p>
                 </div>
                 <div className="divide-y divide-border">
                   {phase.weeks.map((weekNum) => {

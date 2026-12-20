@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input, SelectField } from '@/components/ui/Input';
 import { EmptyState } from '@/components/ui/Status';
 import { SPRING_INDICATOR, SPRING_LAYOUT } from '@/lib/motion';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 interface ResourcesViewProps {
@@ -231,7 +232,9 @@ export function ResourcesView({
                   <h2 className="text-sm font-semibold leading-snug text-foreground">
                     {res.title}
                   </h2>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{res.summary}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    <Md text={res.summary} />
+                  </p>
                 </div>
 
                 <div className="flex items-center justify-between gap-2 border-t border-border pt-3">

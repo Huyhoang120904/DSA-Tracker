@@ -35,6 +35,7 @@ import {
   WeeklyProgressChartCard,
 } from '@/components/dashboard/DashboardCharts';
 import { AnimatedNumber } from '@/components/ui/MotionPrimitives';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
 interface DashboardViewProps {
@@ -230,7 +231,7 @@ export function DashboardView({
                 <Badge variant="neutral">{copy.dashboard.nextActionTitle}</Badge>
               </div>
               <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {actionContent.description}
+                <Md text={actionContent.description} />
               </p>
             </div>
           </div>
@@ -335,7 +336,7 @@ export function DashboardView({
                     </span>
                     <span className="hidden text-xs text-muted-foreground sm:inline">
                       {' '}
-                      — {phase.subtitle[lang]}
+                      — <Md text={phase.subtitle[lang]} />
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-3 font-mono text-xs tabular-nums text-muted-foreground">

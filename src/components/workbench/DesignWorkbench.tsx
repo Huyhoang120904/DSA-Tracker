@@ -40,6 +40,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { DifficultyBadge, MasteryBadge } from '@/components/ui/Status';
+import { Md } from '@/components/ui/InlineMarkdown';
 import { CollapsibleMotion } from '@/components/ui/MotionPrimitives';
 import { tabContentVariants } from '@/lib/motion';
 
@@ -196,7 +197,7 @@ export function DesignWorkbench({
                 {dcopy.timeboxLabel(problem.timeboxMinutes)}
               </Badge>
               <Badge variant="primary" className="max-w-full whitespace-normal break-words">
-                {problem.pattern}
+                <Md text={problem.pattern} />
               </Badge>
               <MasteryBadge rating={rating} lang={lang} />
             </div>
@@ -276,7 +277,7 @@ export function DesignWorkbench({
                 {dcopy.promptTab.promptHeading}
               </h3>
               <p className="max-w-[70ch] text-sm leading-relaxed text-foreground">
-                {problem.prompt}
+                <Md text={problem.prompt} />
               </p>
             </section>
 
@@ -292,7 +293,9 @@ export function DesignWorkbench({
                         className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 break-words">{req}</span>
+                      <span className="min-w-0 break-words">
+                        <Md text={req} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -309,7 +312,9 @@ export function DesignWorkbench({
                         className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-status-yellow"
                         aria-hidden="true"
                       />
-                      <span className="min-w-0 break-words">{req}</span>
+                      <span className="min-w-0 break-words">
+                        <Md text={req} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -326,7 +331,7 @@ export function DesignWorkbench({
                 <Badge variant="primary">{dcopy.promptTab.estimationBadge}</Badge>
               </div>
               <p className="whitespace-pre-line break-words font-mono text-xs leading-relaxed text-foreground tabular-nums">
-                {problem.estimation}
+                <Md text={problem.estimation} />
               </p>
             </section>
 
@@ -347,7 +352,7 @@ export function DesignWorkbench({
                         className="mt-0.5 h-4 w-4 shrink-0 text-status-yellow"
                         aria-hidden="true"
                       />
-                      <span>{problem.hint}</span>
+                      <Md text={problem.hint} />
                     </p>
                     <div>
                       <Button
@@ -455,7 +460,7 @@ export function DesignWorkbench({
                         key={idx}
                         className="inline-flex items-center rounded-md border border-border bg-surface px-2.5 py-1.5 font-mono text-xs text-foreground"
                       >
-                        {entity}
+                        <Md text={entity} />
                       </span>
                     ))}
                   </div>
@@ -567,7 +572,9 @@ export function DesignWorkbench({
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-surface-elevated font-mono text-[11px] font-semibold tabular-nums text-foreground">
                           {idx + 1}
                         </span>
-                        <span className="min-w-0 break-words">{step}</span>
+                        <span className="min-w-0 break-words">
+                          <Md text={step} />
+                        </span>
                       </li>
                     ))}
                   </ol>
@@ -635,7 +642,7 @@ export function DesignWorkbench({
                       </Button>
                     </div>
                     <p className="max-w-[72ch] text-sm font-medium leading-relaxed text-foreground">
-                      {dive.question}
+                      <Md text={dive.question} />
                     </p>
                   </div>
 
@@ -645,7 +652,7 @@ export function DesignWorkbench({
                         {dcopy.deepDivesTab.answerLabel}
                       </span>
                       <p className="max-w-[72ch] whitespace-pre-line text-sm leading-relaxed text-foreground">
-                        {dive.answer}
+                        <Md text={dive.answer} />
                       </p>
                     </div>
                   </CollapsibleMotion>
@@ -682,7 +689,7 @@ export function DesignWorkbench({
                           />
                         )}
                         <span className={cn('min-w-0 break-words', checked && 'line-through opacity-90')}>
-                          {edge}
+                          <Md text={edge} />
                         </span>
                       </button>
                     </li>
