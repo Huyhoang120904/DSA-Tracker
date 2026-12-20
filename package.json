@@ -15,6 +15,7 @@
     "test": "bun --bun vitest run",
     "test:watch": "bun --bun vitest",
     "content:validate": "bun scripts/validate-content.ts",
+    "check:hygiene": "bun scripts/check-hygiene.ts",
     "generate:schedule": "bun scripts/generate-schedule-md.ts"
   },
   "dependencies": {

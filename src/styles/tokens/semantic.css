@@ -90,9 +90,9 @@
   --accent: var(--p-obsidian-850);
   --accent-foreground: var(--p-obsidian-50);
 
-  --destructive: var(--p-crimson-500);
+  --destructive: var(--p-crimson-400);
   --destructive-soft: var(--p-crimson-soft-dark);
-  --destructive-foreground: var(--p-obsidian-50);
+  --destructive-foreground: var(--p-obsidian-950);
 
   --status-green: var(--p-emerald-400);
   --status-green-soft: var(--p-emerald-soft-dark);
