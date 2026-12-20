@@ -46,6 +46,9 @@ jobs:
       - name: Run unit tests (Vitest on Bun)
         run: bun run test
 
+      - name: Validate unified content schema
+        run: bun run content:validate
+
       - name: Build production bundle
         run: bun run build
 

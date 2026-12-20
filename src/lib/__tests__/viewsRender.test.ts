@@ -12,6 +12,7 @@ import { SYSTEM_DESIGN_TRACK } from '@/tracks/systemDesign';
 import type { TrackRuntime } from '@/tracks/types';
 import { AppShell } from '@/components/layout/AppShell';
 import { SystemDesignDiagram } from '@/components/theory/SystemDesignDiagram';
+import { TheoryDiagram } from '@/components/theory/TheoryDiagram';
 import { TodayView } from '@/pages/TodayView';
 import { DashboardView } from '@/pages/DashboardView';
 import { ScheduleView } from '@/pages/ScheduleView';
@@ -74,8 +75,8 @@ function makeFixture(track: TrackRuntime, lang: Language) {
 describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => {
   const tracks: TrackRuntime[] = [DSA_TRACK, SYSTEM_DESIGN_TRACK];
   const langs: Language[] = ['vi', 'en'];
-  const sampleDays = [0, 40, 80];
-  const courseTabs: CourseHubTab[] = ['mindmap', 'theory', 'python'];
+  const sampleDays = [0, 40, 80, 104];
+  const courseTabs: CourseHubTab[] = ['foundations', 'mindmap', 'theory', 'python'];
 
   for (const track of tracks) {
     for (const lang of langs) {
@@ -134,6 +135,8 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
                   onToggleTheoryWeek: noop,
                   onCompleteTheoryAndPractice: noop,
                   onOpenMindmap: noop,
+                  completedFoundationIds: [],
+                  onOpenFoundations: noop,
                   onToggleBookmark: noop,
                   onOpenResources: noop,
                   onSelectDay: noop,
@@ -154,9 +157,19 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
                 const mod = track.getWeekTheory(1);
                 if (mod.mentalModel[lang].includes('**')) {
                   expect(html).not.toContain('**');
+                  expect(html).toContain('<strong');
                 }
-                expect(html).toContain('<strong');
-                expect(html).toContain('<code class="rounded');
+                if (mod.mentalModel[lang].includes('`')) {
+                  expect(html).toContain('<code class="rounded');
+                }
+              }
+
+              if (dayIndex === 0) {
+                const expectedBannerTitle =
+                  lang === 'vi' ? 'Trước khi bắt đầu' : 'Before You Start';
+                expect(html, `${track.id}/${lang} should show onboarding banner`).toContain(
+                  expectedBannerTitle,
+                );
               }
 
               if (dayIndex === 0 && studyStep === 'practice') {
@@ -171,6 +184,47 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
             });
           }
         }
+
+        it('hides Foundations onboarding banner once all foundations are completed', () => {
+          const day = schedule.days[0];
+          const html = renderWithTrack(
+            track,
+            React.createElement(TodayView, {
+              schedule,
+              settings: state.settings,
+              progress: state.progress,
+              reviewBuckets,
+              todayISO: track.defaultStartDate,
+              lang,
+              selectedDayIndex: 0,
+              selectedProblemId: day.problems[0]?.id ?? null,
+              completedCsWeeks: [],
+              completedTheoryWeeks: [],
+              completedFoundationIds: track.foundations.map((f) => f.id),
+              bookmarkedResourceIds: state.bookmarkedResourceIds,
+              studyStep: 'theory',
+              onChangeStudyStep: noop,
+              onToggleTheoryWeek: noop,
+              onCompleteTheoryAndPractice: noop,
+              onOpenMindmap: noop,
+              onOpenFoundations: noop,
+              onToggleBookmark: noop,
+              onOpenResources: noop,
+              onSelectDay: noop,
+              onSelectProblem: noop,
+              onJumpToToday: noop,
+              onOpenReviews: noop,
+              onRateProblem: noop,
+              onUpdateNotes: noop,
+              onToggleEdgeCase: noop,
+              onLogSeconds: noop,
+              onToggleCoreCsWeek: noop,
+            }),
+          );
+          const expectedBannerTitle =
+            lang === 'vi' ? 'Trước khi bắt đầu' : 'Before You Start';
+          expect(html).not.toContain(expectedBannerTitle);
+        });
 
         it('renders DashboardView, ScheduleView, ReviewsView, ResourcesView, SettingsExportsView', () => {
           const dashboardHtml = renderWithTrack(
@@ -256,18 +310,43 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
               React.createElement(CourseView, {
                 progress: state.progress,
                 completedTheoryWeeks: [],
+                completedFoundationIds: [],
                 bookmarkedResourceIds: state.bookmarkedResourceIds,
                 activeWeek: 1,
                 initialTab: tab,
                 initialWeek: 1,
                 lang,
                 onToggleTheoryWeek: noop,
+                onToggleFoundationTopic: noop,
+                onMarkAllFoundationsDone: noop,
+                onOpenWeekTheory: noop,
                 onOpenWeekPractice: noop,
                 onToggleBookmark: noop,
                 onOpenResources: noop,
               }),
             );
             expect(html.length).toBeGreaterThan(100);
+
+            if (tab === 'foundations' && track.foundations.length > 0) {
+              const first = track.foundations[0];
+              expect(html, `Missing first foundation title for ${track.id}/${lang}`).toContain(
+                escapeHtml(first.title[lang]),
+              );
+              expect(html, `Missing deepReadings anchor for ${track.id}/${lang}`).toContain(
+                'id="foundation-deep-readings"',
+              );
+              expect(html, `Missing first deepReading title for ${track.id}/${lang}`).toContain(
+                escapeHtml(first.deepReadings[0].title),
+              );
+              expect(html, `Missing first deepReading URL for ${track.id}/${lang}`).toContain(
+                escapeHtml(first.deepReadings[0].url),
+              );
+              if (first.shortTitle) {
+                expect(html, `Missing shortTitle pill for ${track.id}/${lang}`).toContain(
+                  escapeHtml(first.shortTitle[lang]),
+                );
+              }
+            }
 
             if (track.id === 'sysdesign' && tab === 'mindmap') {
               for (const mod of track.theoryModules) {
@@ -282,17 +361,44 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
     }
   }
 
-  it('renders SystemDesignDiagram with role="img" for all 12 weeks × VI & EN', () => {
-    for (let week = 1; week <= 12; week++) {
+  it('renders SystemDesignDiagram with role="img" for all 15 SD weeks (with diagramKey) × VI & EN', () => {
+    for (const mod of SYSTEM_DESIGN_TRACK.theoryModules) {
       for (const lang of langs) {
         const html = renderToString(
           React.createElement(
             MotionConfig,
             { reducedMotion: 'user' },
-            React.createElement(SystemDesignDiagram, { week, lang }),
+            React.createElement(SystemDesignDiagram, {
+              week: mod.week,
+              diagramKey: mod.diagramKey,
+              lang,
+            }),
           ),
         );
-        expect(html, `W${week} ${lang} role="img"`).toContain('role="img"');
+        expect(html, `SD W${mod.week} (${String(mod.diagramKey)}) ${lang} role="img"`).toContain(
+          'role="img"',
+        );
+      }
+    }
+  });
+
+  it('renders TheoryDiagram with role="img" for all 15 DSA weeks (with diagramKey) × VI & EN', () => {
+    for (const mod of DSA_TRACK.theoryModules) {
+      for (const lang of langs) {
+        const html = renderToString(
+          React.createElement(
+            MotionConfig,
+            { reducedMotion: 'user' },
+            React.createElement(TheoryDiagram, {
+              week: mod.week,
+              diagramKey: mod.diagramKey,
+              lang,
+            }),
+          ),
+        );
+        expect(html, `DSA W${mod.week} (${String(mod.diagramKey)}) ${lang} role="img"`).toContain(
+          'role="img"',
+        );
       }
     }
   });

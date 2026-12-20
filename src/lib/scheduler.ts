@@ -1,4 +1,4 @@
-import { HolidayPreset, Language, ScheduleResult, ScheduledDay, SlotType } from '@/data/types';
+import { HolidayPreset, Language, ScheduleResult, ScheduledDay } from '@/data/types';
 import { DSA_TRACK } from '@/tracks/dsa';
 import { TrackRuntime } from '@/tracks/types';
 import { addDays, getWeekdayName, isValidISODate } from './dateUtils';
@@ -55,10 +55,11 @@ export function getHolidayPresets(lang: Language = 'en'): HolidayPreset[] {
 export function generateSchedule(
   startDate: string,
   skippedDates: string[] = [],
-  totalDays: number = DSA_TRACK.totalDays,
+  totalDays?: number,
   lang: Language = 'en',
   track: TrackRuntime = DSA_TRACK,
 ): ScheduleResult {
+  const resolvedTotalDays = totalDays ?? track.totalDays;
   const safeStart = isValidISODate(startDate) ? startDate : track.defaultStartDate;
   const skippedDateSet = new Set(skippedDates.filter(isValidISODate));
   const days: ScheduledDay[] = [];
@@ -66,29 +67,27 @@ export function generateSchedule(
   let cursor = safeStart;
   let safetyCounter = 0;
 
-  for (let dayIndex = 0; dayIndex < totalDays; dayIndex++) {
+  for (let dayIndex = 0; dayIndex < resolvedTotalDays; dayIndex++) {
     while (skippedDateSet.has(cursor) && safetyCounter < 1000) {
       cursor = addDays(cursor, 1);
       safetyCounter++;
     }
 
-    const week = Math.floor(dayIndex / 7) + 1;
-    const dayInWeek = dayIndex % 7;
-    const slotType: SlotType = dayInWeek === 5 ? 'saturday' : dayInWeek === 6 ? 'sunday' : 'weekday';
-    const rawMeta = track.weeks[week - 1];
+    const slot = track.getDaySlot(dayIndex);
+    const rawMeta = track.weeks.find((w) => w.week === slot.week);
     const weekMeta = rawMeta ? track.localizeWeek(rawMeta, lang) : undefined;
 
     days.push({
       dayIndex,
-      week,
-      dayInWeek,
+      week: slot.week,
+      dayInWeek: slot.dayInWeek,
       dateISO: cursor,
       weekdayName: getWeekdayName(cursor, lang),
-      slotType,
+      slotType: slot.slotType,
       problems: track.getItemsForDay(dayIndex),
-      hasSaturdayReview: slotType === 'saturday',
-      hasSundayCoreCs: slotType === 'sunday',
-      coreCs: slotType === 'sunday' && weekMeta ? weekMeta.coreCs : undefined,
+      hasSaturdayReview: slot.hasSaturdayReview,
+      hasSundayCoreCs: slot.hasSundayCoreCs,
+      coreCs: slot.hasSundayCoreCs && weekMeta ? weekMeta.coreCs : undefined,
     });
 
     cursor = addDays(cursor, 1);

@@ -21,7 +21,45 @@ export type RouteKey = 'today' | 'dashboard' | 'schedule' | 'reviews' | 'course'
 
 export type StudyStep = 'theory' | 'practice';
 
-export type CurriculumPhaseId = 1 | 2 | 3 | 4;
+export type CurriculumPhaseId = number;
+
+export interface ReviewIntervalPolicy {
+  yellow: number[];
+  red: number[];
+  reviewDayOfWeek?: number;
+}
+
+export interface StudySessionDefaults {
+  weekdayTime: string;
+  weekdayDurationMin: number;
+  weekendTime: string;
+  weekendDurationMin: number;
+}
+
+export interface TrackScheduleConfig {
+  defaultStartDate: string;
+  daysPerWeek: number;
+  reviewDayOffsets?: number[];
+  capsuleDayOffsets?: number[];
+  defaultSession: StudySessionDefaults;
+  timerPresets: { practice: number; mock: number };
+  reviewIntervals: ReviewIntervalPolicy;
+}
+
+export interface RadarDomainConfig {
+  id: string;
+  label: BilingualText;
+  weeks: number[];
+}
+
+export interface DaySlotMeta {
+  dayIndex: number;
+  week: number;
+  dayInWeek: number;
+  slotType: SlotType;
+  hasSaturdayReview: boolean;
+  hasSundayCoreCs: boolean;
+}
 
 export interface BilingualText {
   vi: string;
@@ -84,6 +122,7 @@ export interface WeekTheoryModule {
   phase: CurriculumPhaseId;
   prerequisites: number[];
   readMinutes: number;
+  diagramKey?: number | string;
   shortLabel: BilingualText;
   mentalModel: BilingualText;
   analogy: BilingualText;
@@ -103,6 +142,60 @@ export interface WeekTheoryModule {
   blogQuotes: TheoryBlogQuote[];
   miniQuiz: TheoryCheckQuestion[];
   resourceIds: string[];
+}
+
+export interface FoundationConceptBlock {
+  heading: BilingualText;
+  explanation: BilingualText;
+  bullets: BilingualText[];
+}
+
+export interface FoundationCodeExample {
+  title: BilingualText;
+  code: string;
+  complexity?: string;
+  explanation?: BilingualText;
+}
+
+export interface FoundationComparisonRow {
+  label: string;
+  metric: string;
+  note: BilingualText;
+}
+
+export type DeepReadingKind = 'book' | 'blog' | 'paper' | 'docs' | 'course' | 'visualizer';
+
+export interface FoundationDeepReading {
+  title: string;
+  authorOrSource: string;
+  kind: DeepReadingKind;
+  url: string;
+  sectionHint?: BilingualText;
+  whyRead: BilingualText;
+  estimatedTime?: string;
+  level?: 'core' | 'deep' | 'reference';
+}
+
+export interface FoundationTopic {
+  id: string;
+  order: number;
+  readMinutes: number;
+  badge: BilingualText;
+  shortTitle?: BilingualText;
+  title: BilingualText;
+  summary: BilingualText;
+  whyItMatters: BilingualText;
+  concepts: FoundationConceptBlock[];
+  rulesOfThumb: BilingualText[];
+  comparisonTable?: {
+    columns: [BilingualText, BilingualText, BilingualText];
+    rows: FoundationComparisonRow[];
+  };
+  codeExamples?: FoundationCodeExample[];
+  pitfalls: BilingualText[];
+  quickCheck: TheoryCheckQuestion[];
+  deepReadings: FoundationDeepReading[];
+  resourceIds?: string[];
 }
 
 export interface MindmapNodeLayout {
@@ -297,6 +390,7 @@ export interface CourseSettings {
   weekendTime: string; // HH:mm
   weekendDurationMin: number;
   skippedDates: string[]; // YYYY-MM-DD[]
+  reviewIntervals?: Partial<ReviewIntervalPolicy>;
 }
 
 export interface CourseStoreState {
@@ -307,6 +401,7 @@ export interface CourseStoreState {
   bookmarkedResourceIds: string[];
   completedCsWeeks: number[];
   completedTheoryWeeks: number[];
+  completedFoundationIds?: string[];
 }
 
 export interface ReviewBucketItem {

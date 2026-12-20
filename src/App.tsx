@@ -239,12 +239,17 @@ function CourseApp({ track, activeTrackId, onSwitchTrack, auth, isDesktop }: Cou
               selectedProblemId={selectedProblemId}
               completedCsWeeks={store.state.completedCsWeeks}
               completedTheoryWeeks={store.state.completedTheoryWeeks}
+              completedFoundationIds={store.state.completedFoundationIds ?? []}
               bookmarkedResourceIds={store.state.bookmarkedResourceIds}
               studyStep={studyStep}
               onChangeStudyStep={setStudyStep}
               onToggleTheoryWeek={store.toggleTheoryWeek}
               onCompleteTheoryAndPractice={handleCompleteTheoryAndPractice}
               onOpenMindmap={handleOpenMindmap}
+              onOpenFoundations={() => {
+                setCourseTab('foundations');
+                setActiveRoute('course');
+              }}
               onToggleBookmark={store.toggleBookmark}
               onOpenResources={() => setActiveRoute('resources')}
               onSelectDay={(dayIdx) => {
@@ -363,13 +368,17 @@ function CourseApp({ track, activeTrackId, onSwitchTrack, auth, isDesktop }: Cou
               <CourseView
                 progress={store.state.progress}
                 completedTheoryWeeks={store.state.completedTheoryWeeks}
+                completedFoundationIds={store.state.completedFoundationIds ?? []}
                 bookmarkedResourceIds={store.state.bookmarkedResourceIds}
                 activeWeek={activeDay?.week ?? 1}
                 initialTab={courseTab}
                 initialWeek={courseFocusWeek}
                 lang={store.lang}
                 onToggleTheoryWeek={store.toggleTheoryWeek}
+                onToggleFoundationTopic={store.toggleFoundationTopic}
+                onMarkAllFoundationsDone={store.markAllFoundationsDone}
                 onOpenWeekPractice={handleOpenWeekPractice}
+                onOpenWeekTheory={handleOpenWeekTheory}
                 onToggleBookmark={store.toggleBookmark}
                 onOpenResources={() => setActiveRoute('resources')}
               />

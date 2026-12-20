@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_PROBLEMS } from '@/data/curriculum';
 import { ProblemProgress } from '@/data/types';
+import { DSA_TRACK } from '@/tracks/dsa';
 import { addDays } from '@/lib/dateUtils';
 import { computeDashboardMetrics } from '@/lib/dashboardMetrics';
 import { generateSchedule } from '@/lib/scheduler';
 import { applyRating, createEmptyProgress, getReviewBuckets } from '@/lib/spacedRepetition';
+
+const ALL_PROBLEMS = DSA_TRACK.items;
 
 const START = '2026-12-21';
 
@@ -33,28 +35,28 @@ describe('computeDashboardMetrics', () => {
   it('handles empty initial state cleanly', () => {
     const m = makeMetrics({ todayISO: START });
 
-    expect(m.overall.totalProblems).toBe(96);
+    expect(m.overall.totalProblems).toBe(120);
     expect(m.overall.mastered).toBe(0);
     expect(m.overall.yellow).toBe(0);
     expect(m.overall.red).toBe(0);
-    expect(m.overall.unstarted).toBe(96);
+    expect(m.overall.unstarted).toBe(120);
     expect(m.overall.attempted).toBe(0);
     expect(m.overall.masteryPct).toBe(0);
     expect(m.overall.theoryDone).toBe(0);
-    expect(m.overall.theoryTotal).toBe(12);
+    expect(m.overall.theoryTotal).toBe(15);
     expect(m.overall.csDone).toBe(0);
-    expect(m.overall.csTotal).toBe(12);
+    expect(m.overall.csTotal).toBe(15);
     expect(m.overall.loggedMinutes).toBe(0);
     expect(m.overall.skippedDaysCount).toBe(0);
     expect(m.overall.currentCourseDay).toBe(1);
-    expect(m.overall.totalCourseDays).toBe(84);
+    expect(m.overall.totalCourseDays).toBe(105);
 
     expect(m.byDifficulty.map((d) => d.difficulty)).toEqual(['Easy', 'Medium', 'Hard']);
-    expect(m.byDifficulty.reduce((s, d) => s + d.total, 0)).toBe(96);
+    expect(m.byDifficulty.reduce((s, d) => s + d.total, 0)).toBe(120);
 
-    expect(m.byPhase).toHaveLength(4);
-    expect(m.byPhase.reduce((s, p) => s + p.total, 0)).toBe(96);
-    expect(m.byPhase.flatMap((p) => p.weeks)).toHaveLength(12);
+    expect(m.byPhase).toHaveLength(5);
+    expect(m.byPhase.reduce((s, p) => s + p.total, 0)).toBe(120);
+    expect(m.byPhase.flatMap((p) => p.weeks)).toHaveLength(15);
 
     expect(m.attentionQueue).toEqual([]);
     expect(m.recentActivity).toHaveLength(14);
@@ -84,9 +86,9 @@ describe('computeDashboardMetrics', () => {
     expect(m.overall.mastered).toBe(1);
     expect(m.overall.yellow).toBe(1);
     expect(m.overall.red).toBe(1);
-    expect(m.overall.unstarted).toBe(93);
+    expect(m.overall.unstarted).toBe(117);
     expect(m.overall.attempted).toBe(3);
-    expect(m.overall.masteryPct).toBe(Math.round((1 / 96) * 100));
+    expect(m.overall.masteryPct).toBe(Math.round((1 / 120) * 100));
     expect(m.overall.theoryDone).toBe(2);
     expect(m.overall.csDone).toBe(1);
     expect(m.overall.loggedMinutes).toBe(Math.round((600 + 900 + 360 + 60) / 60));
@@ -95,8 +97,8 @@ describe('computeDashboardMetrics', () => {
     expect(m.byDifficulty.reduce((s, d) => s + d.mastered, 0)).toBe(1);
     expect(m.byDifficulty.reduce((s, d) => s + d.yellow, 0)).toBe(1);
     expect(m.byDifficulty.reduce((s, d) => s + d.red, 0)).toBe(1);
-    expect(m.byDifficulty.reduce((s, d) => s + d.unstarted, 0)).toBe(93);
-    expect(m.byDifficulty.reduce((s, d) => s + d.total, 0)).toBe(96);
+    expect(m.byDifficulty.reduce((s, d) => s + d.unstarted, 0)).toBe(117);
+    expect(m.byDifficulty.reduce((s, d) => s + d.total, 0)).toBe(120);
 
     const w1 = m.byPhase[0].weeks[0];
     expect(w1.week).toBe(1);
@@ -106,7 +108,7 @@ describe('computeDashboardMetrics', () => {
     expect(m.byPhase[0].theoryDone).toBe(2);
     expect(m.byPhase[0].csDone).toBe(1);
     expect(m.byPhase.reduce((s, p) => s + p.mastered, 0)).toBe(1);
-    expect(m.byPhase.reduce((s, p) => s + p.unstarted, 0)).toBe(93);
+    expect(m.byPhase.reduce((s, p) => s + p.unstarted, 0)).toBe(117);
   });
 
   it('orders and deduplicates attentionQueue: overdue -> dueToday -> remaining red -> remaining yellow (max 5)', () => {
@@ -209,7 +211,7 @@ describe('computeDashboardMetrics', () => {
       count: 2,
     });
 
-    // 2. Completed when all 96 problems are green and no due reviews
+    // 2. Completed when all 120 problems are green and no due reviews
     const allGreen: Record<string, ProblemProgress> = {};
     for (const p of ALL_PROBLEMS) {
       allGreen[p.id] = applyRating(undefined, 'green', START);
@@ -281,8 +283,10 @@ describe('computeDashboardMetrics', () => {
       todayISO: START,
     });
 
-    expect(m.weeklyCumulative).toHaveLength(12);
-    expect(m.weeklyCumulative.map((pt) => pt.week)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(m.weeklyCumulative).toHaveLength(15);
+    expect(m.weeklyCumulative.map((pt) => pt.week)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    ]);
 
     for (let i = 0; i < m.weeklyCumulative.length; i++) {
       const pt = m.weeklyCumulative[i];
@@ -303,35 +307,35 @@ describe('computeDashboardMetrics', () => {
     expect(m.weeklyCumulative[0].weekYellow).toBe(1);
     expect(m.weeklyCumulative[2].weekRed).toBe(1);
 
-    const last = m.weeklyCumulative[11];
-    expect(last.plannedTotal).toBe(96);
+    const last = m.weeklyCumulative[14];
+    expect(last.plannedTotal).toBe(120);
     expect(last.attemptedTotal).toBe(m.overall.attempted);
     expect(last.masteredTotal).toBe(m.overall.mastered);
   });
 
-  it('computes 8-domain skillRadar covering weeks 1..12 with accurate mastery and readiness', () => {
+  it('computes 8-domain skillRadar covering weeks 1..15 with accurate mastery and readiness', () => {
     const progress: Record<string, ProblemProgress> = {};
-    const w7Problems = ALL_PROBLEMS.filter((p) => p.week === 7);
-    const w11Problems = ALL_PROBLEMS.filter((p) => p.week === 11);
+    const w8Problems = ALL_PROBLEMS.filter((p) => p.week === 8);
+    const dpProblems = ALL_PROBLEMS.filter((p) => [12, 13, 14].includes(p.week));
 
-    // W7 (heaps, single week): master half (floor) and attempt 1 more as yellow, theory NOT done
-    const halfW7 = Math.floor(w7Problems.length / 2);
-    for (let i = 0; i < halfW7; i++) {
-      progress[w7Problems[i].id] = applyRating(undefined, 'green', START);
+    // W8 (heaps, single week): master half (floor) and attempt 1 more as yellow, theory NOT done
+    const halfW8 = Math.floor(w8Problems.length / 2);
+    for (let i = 0; i < halfW8; i++) {
+      progress[w8Problems[i].id] = applyRating(undefined, 'green', START);
     }
-    progress[w7Problems[halfW7].id] = applyRating(undefined, 'yellow', START);
+    progress[w8Problems[halfW8].id] = applyRating(undefined, 'yellow', START);
 
-    // W11 (dp, single week): theory done only (0 attempted)
-    // W1, W2 (arrays, 2 weeks): theory done for W1 only, 0 attempted
+    // W12 (dp, 3 weeks: 12, 13, 14): theory done for W12 only (0 attempted)
+    // W1, W2, W3 (foundations, 3 weeks): theory done for W1 only, 0 attempted
     const m = makeMetrics({
       progress,
-      completedTheoryWeeks: [1, 11],
+      completedTheoryWeeks: [1, 12],
       todayISO: START,
     });
 
     expect(m.skillRadar).toHaveLength(8);
     expect(m.skillRadar.map((a) => a.id)).toEqual([
-      'arrays',
+      'foundations',
       'linear',
       'trees',
       'heaps',
@@ -342,8 +346,8 @@ describe('computeDashboardMetrics', () => {
     ]);
 
     const coveredWeeks = m.skillRadar.flatMap((a) => a.weeks).sort((a, b) => a - b);
-    expect(coveredWeeks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(m.skillRadar.reduce((s, a) => s + a.total, 0)).toBe(96);
+    expect(coveredWeeks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+    expect(m.skillRadar.reduce((s, a) => s + a.total, 0)).toBe(120);
 
     for (const axis of m.skillRadar) {
       expect(axis.masteryPct).toBeGreaterThanOrEqual(0);
@@ -354,23 +358,23 @@ describe('computeDashboardMetrics', () => {
       expect(axis.label.en.trim().length).toBeGreaterThan(0);
     }
 
-    const arrays = m.skillRadar.find((a) => a.id === 'arrays')!;
-    expect(arrays.theoryDone).toBe(1);
-    expect(arrays.theoryTotal).toBe(2);
-    expect(arrays.attempted).toBe(0);
-    expect(arrays.masteryPct).toBe(0);
-    expect(arrays.readinessPct).toBe(15); // 30% * 1/2
+    const foundations = m.skillRadar.find((a) => a.id === 'foundations')!;
+    expect(foundations.theoryDone).toBe(1);
+    expect(foundations.theoryTotal).toBe(3);
+    expect(foundations.attempted).toBe(0);
+    expect(foundations.masteryPct).toBe(0);
+    expect(foundations.readinessPct).toBe(10); // 30% * 1/3
 
     const heaps = m.skillRadar.find((a) => a.id === 'heaps')!;
-    expect(heaps.mastered).toBe(halfW7);
-    expect(heaps.attempted).toBe(halfW7 + 1);
+    expect(heaps.mastered).toBe(halfW8);
+    expect(heaps.attempted).toBe(halfW8 + 1);
     expect(heaps.theoryDone).toBe(0);
-    expect(heaps.masteryPct).toBe(Math.round((halfW7 / w7Problems.length) * 100));
-    expect(heaps.readinessPct).toBe(Math.round(70 * ((halfW7 + 1) / w7Problems.length)));
+    expect(heaps.masteryPct).toBe(Math.round((halfW8 / w8Problems.length) * 100));
+    expect(heaps.readinessPct).toBe(Math.round(70 * ((halfW8 + 1) / w8Problems.length)));
 
     const dp = m.skillRadar.find((a) => a.id === 'dp')!;
-    expect(dp.total).toBe(w11Problems.length);
+    expect(dp.total).toBe(dpProblems.length);
     expect(dp.masteryPct).toBe(0);
-    expect(dp.readinessPct).toBe(30); // 30% * 1/1
+    expect(dp.readinessPct).toBe(10); // 30% * 1/3
   });
 });

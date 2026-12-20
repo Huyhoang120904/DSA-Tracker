@@ -1,27 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_PROBLEMS, ALL_WEEKS, TOTAL_COURSE_DAYS } from '@/data/curriculum';
-import { TECH_RESOURCES } from '@/data/resources';
-import { PYTHON_TOOLKIT_ITEMS } from '@/data/pythonToolkit';
-import { ALL_PROBLEMS_VI } from '@/lib/localize';
-import { RESOURCES_VI, TOOLKIT_VI, WEEKS_VI } from '@/data/translationsWeeks.vi';
+import { DSA_TRACK } from '@/tracks/dsa';
+
+const ALL_PROBLEMS = DSA_TRACK.items;
+const ALL_WEEKS = DSA_TRACK.weeks;
+const TOTAL_COURSE_DAYS = DSA_TRACK.totalDays;
+const TECH_RESOURCES = DSA_TRACK.resources;
+const PYTHON_TOOLKIT_ITEMS = DSA_TRACK.toolkitItems;
+const {
+  items: ALL_PROBLEMS_VI,
+  weeks: WEEKS_VI,
+  resources: RESOURCES_VI,
+  toolkit: TOOLKIT_VI,
+} = DSA_TRACK.translations;
 
 describe('curriculum integrity', () => {
-  it('contains 12 complete weeks with unique Core CS capsules', () => {
-    expect(ALL_WEEKS).toHaveLength(12);
+  it('contains 15 complete weeks with unique Core CS capsules', () => {
+    expect(ALL_WEEKS).toHaveLength(15);
     const weekNums = ALL_WEEKS.map((w) => w.week);
-    expect(weekNums).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(weekNums).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
     for (const w of ALL_WEEKS) {
       expect(w.coreCs.title.length).toBeGreaterThan(3);
       expect(w.coreCs.keyPoints.length).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it('contains 96 unique problems with valid LeetCode URLs, hints, templates, and edge cases', () => {
-    expect(ALL_PROBLEMS.length).toBe(96);
+  it('contains 120 unique problems with valid LeetCode URLs, hints, templates, and edge cases', () => {
+    expect(ALL_PROBLEMS.length).toBe(120);
     const ids = new Set<string>();
     const nums = new Set<number>();
 
     for (const p of ALL_PROBLEMS) {
+      if (p.kind === 'design') throw new Error(`Unexpected design item in DSA track: ${p.id}`);
       expect(ids.has(p.id)).toBe(false);
       ids.add(p.id);
       expect(nums.has(p.leetcodeNum)).toBe(false);
@@ -36,9 +45,34 @@ describe('curriculum integrity', () => {
   });
 
   it('populates every single week with at least 7 problems', () => {
-    for (let w = 1; w <= 12; w++) {
+    for (let w = 1; w <= 15; w++) {
       const count = ALL_PROBLEMS.filter((p) => p.week === w).length;
       expect(count).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('contains 10 deep bilingual DSA Foundation modules with canonical deepReadings and valid resource refs', () => {
+    expect(DSA_TRACK.foundations).toHaveLength(10);
+    const totalMinutes = DSA_TRACK.foundations.reduce((s, t) => s + t.readMinutes, 0);
+    const totalReadings = DSA_TRACK.foundations.reduce((s, t) => s + t.deepReadings.length, 0);
+    expect(totalMinutes).toBeGreaterThanOrEqual(240);
+    expect(totalReadings).toBeGreaterThanOrEqual(40);
+    const resourceIdSet = new Set(TECH_RESOURCES.map((r) => r.id));
+    for (const topic of DSA_TRACK.foundations) {
+      expect(topic.shortTitle?.vi.trim().length).toBeGreaterThan(0);
+      expect(topic.shortTitle?.en.trim().length).toBeGreaterThan(0);
+      expect(topic.readMinutes).toBeGreaterThanOrEqual(20);
+      expect(topic.concepts.length).toBeGreaterThanOrEqual(4);
+      expect(topic.quickCheck.length).toBeGreaterThanOrEqual(3);
+      expect(topic.deepReadings.length).toBeGreaterThanOrEqual(3);
+      for (const dr of topic.deepReadings) {
+        expect(dr.url).toMatch(/^https:\/\//);
+        expect(dr.whyRead.vi.trim().length).toBeGreaterThan(0);
+        expect(dr.whyRead.en.trim().length).toBeGreaterThan(0);
+      }
+      for (const rid of topic.resourceIds ?? []) {
+        expect(resourceIdSet.has(rid), `Unknown foundation resourceId ${rid}`).toBe(true);
+      }
     }
   });
 

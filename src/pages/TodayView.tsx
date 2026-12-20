@@ -2,12 +2,14 @@ import * as React from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
+  ArrowRight,
   CalendarDays,
   CheckCircle2,
   Circle,
   ChevronLeft,
   ChevronRight,
   Cpu,
+  GraduationCap,
   MessageSquare,
   ExternalLink,
   RotateCcw,
@@ -52,12 +54,14 @@ interface TodayViewProps {
   selectedProblemId: string | null;
   completedCsWeeks: number[];
   completedTheoryWeeks: number[];
+  completedFoundationIds?: string[];
   bookmarkedResourceIds?: string[];
   studyStep: StudyStep;
   onChangeStudyStep: (step: StudyStep) => void;
   onToggleTheoryWeek: (week: number) => void;
   onCompleteTheoryAndPractice: (week: number) => void;
   onOpenMindmap: (week: number) => void;
+  onOpenFoundations?: () => void;
   onToggleBookmark?: (resourceId: string) => void;
   onOpenResources?: () => void;
   onSelectDay: (dayIndex: number) => void;
@@ -83,12 +87,14 @@ export function TodayView({
   selectedProblemId,
   completedCsWeeks,
   completedTheoryWeeks,
+  completedFoundationIds = [],
   bookmarkedResourceIds,
   studyStep,
   onChangeStudyStep,
   onToggleTheoryWeek,
   onCompleteTheoryAndPractice,
   onOpenMindmap,
+  onOpenFoundations,
   onToggleBookmark,
   onOpenResources,
   onSelectDay,
@@ -117,6 +123,13 @@ export function TodayView({
   const theoryCompleted = completedTheoryWeeks.includes(day.week);
   const dayMasteredCount = day.problems.filter((p) => progress[p.id]?.rating === 'green').length;
   const dueNowCount = reviewBuckets.overdue.length + reviewBuckets.dueToday.length;
+  const foundationsTotal = track.foundations.length;
+  const foundationsDoneCount = React.useMemo(() => {
+    const doneSet = new Set(completedFoundationIds);
+    return track.foundations.filter((f) => doneSet.has(f.id)).length;
+  }, [track.foundations, completedFoundationIds]);
+  const showFoundationsBanner =
+    foundationsTotal > 0 && foundationsDoneCount < foundationsTotal && Boolean(onOpenFoundations);
 
   const activeProblem =
     day.problems.find((p) => p.id === selectedProblemId) ?? day.problems[0];
@@ -154,7 +167,9 @@ export function TodayView({
               {formatFullDate(day.dateISO, lang)}
             </h1>
             <Badge variant={isSelectedToday ? 'primary' : 'neutral'}>
-              {isSelectedToday ? copy.today.todayBadge : copy.today.dayOf(day.dayIndex + 1)}
+              {isSelectedToday
+                ? copy.today.todayBadge
+                : copy.today.dayOf(day.dayIndex + 1, schedule.days.length)}
             </Badge>
             <Badge variant="mono">{slotTime}</Badge>
           </div>
@@ -206,6 +221,37 @@ export function TodayView({
             {copy.today.openReviewQueue}
           </Button>
         </div>
+      ) : null}
+
+      {/* Onboarding Primer Callout (auto-hides once all foundations understood) */}
+      {showFoundationsBanner ? (
+        <section
+          aria-label={copy.foundations.bannerTitle}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-primary/30 bg-primary-soft/45 px-4 py-3"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-primary/30 bg-surface text-primary">
+              <GraduationCap className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {copy.foundations.bannerTitle}
+                </h2>
+                <Badge variant="primary" className="font-mono text-[11px] tabular-nums">
+                  {foundationsDoneCount}/{foundationsTotal}
+                </Badge>
+              </div>
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                {copy.foundations.bannerDesc(foundationsDoneCount, foundationsTotal)}
+              </p>
+            </div>
+          </div>
+          <Button size="sm" onClick={onOpenFoundations} className="shrink-0">
+            <span>{copy.foundations.bannerCta}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+        </section>
       ) : null}
 
       {/* 2-Step Learning Flow: Theory First -> LeetCode Practice */}

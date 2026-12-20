@@ -9,6 +9,7 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  GraduationCap,
   Network,
 } from 'lucide-react';
 import { Language, ProblemProgress } from '@/data/types';
@@ -18,24 +19,29 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { RoadmapMindmap } from '@/components/roadmap/RoadmapMindmap';
+import { FoundationsSection } from '@/components/theory/FoundationsSection';
 import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
 import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
 
-export type CourseHubTab = 'mindmap' | 'theory' | 'python';
+export type CourseHubTab = 'foundations' | 'mindmap' | 'theory' | 'python';
 
 interface CourseViewProps {
   progress: Record<string, ProblemProgress>;
   completedTheoryWeeks: number[];
+  completedFoundationIds?: string[];
   bookmarkedResourceIds?: string[];
   activeWeek: number;
   initialTab?: CourseHubTab;
   initialWeek?: number;
   lang: Language;
   onToggleTheoryWeek: (week: number) => void;
+  onToggleFoundationTopic?: (topicId: string) => void;
+  onMarkAllFoundationsDone?: () => void;
   onOpenWeekPractice: (week: number) => void;
+  onOpenWeekTheory?: (week: number) => void;
   onToggleBookmark?: (resourceId: string) => void;
   onOpenResources?: () => void;
 }
@@ -43,13 +49,17 @@ interface CourseViewProps {
 export function CourseView({
   progress,
   completedTheoryWeeks,
+  completedFoundationIds = [],
   bookmarkedResourceIds,
   activeWeek,
   initialTab = 'mindmap',
   initialWeek,
   lang,
   onToggleTheoryWeek,
+  onToggleFoundationTopic,
+  onMarkAllFoundationsDone,
   onOpenWeekPractice,
+  onOpenWeekTheory,
   onToggleBookmark,
   onOpenResources,
 }: CourseViewProps) {
@@ -84,6 +94,23 @@ export function CourseView({
     () => new Set(completedTheoryWeeks),
     [completedTheoryWeeks],
   );
+  const completedFoundationSet = React.useMemo(
+    () => new Set(completedFoundationIds),
+    [completedFoundationIds],
+  );
+  const foundationsDoneCount = React.useMemo(
+    () => track.foundations.filter((f) => completedFoundationSet.has(f.id)).length,
+    [track.foundations, completedFoundationSet],
+  );
+
+  const handleGoToWeek1Theory = () => {
+    if (onOpenWeekTheory) {
+      onOpenWeekTheory(1);
+    } else {
+      setSelectedTheoryWeek(1);
+      setTab('theory');
+    }
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -97,6 +124,22 @@ export function CourseView({
       <Tabs value={tab} onValueChange={(v) => setTab(v as CourseHubTab)}>
         <div className="no-scrollbar overflow-x-auto pb-1">
           <TabsList>
+            <TabsTrigger value="foundations" className="min-h-[34px]">
+              <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{copy.foundations.tabLabel}</span>
+              {track.foundations.length > 0 ? (
+                <span
+                  className={cn(
+                    'ml-1 rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums',
+                    foundationsDoneCount === track.foundations.length
+                      ? 'bg-status-green-soft text-status-green-text'
+                      : 'bg-surface-elevated text-muted-foreground',
+                  )}
+                >
+                  {foundationsDoneCount}/{track.foundations.length}
+                </span>
+              ) : null}
+            </TabsTrigger>
             <TabsTrigger value="mindmap" className="min-h-[34px]">
               <Network className="h-3.5 w-3.5" aria-hidden="true" />
               {copy.course.tabMindmap}
@@ -112,7 +155,21 @@ export function CourseView({
           </TabsList>
         </div>
 
-        {/* Tab 1: Interactive Dependency Mindmap */}
+        {/* Tab 1: Core Foundations Primer */}
+        <TabsContent value="foundations" className="mt-4">
+          <FoundationsSection
+            lang={lang}
+            completedIds={completedFoundationIds}
+            bookmarkedIds={bookmarkedResourceIds}
+            onToggleComplete={(id) => onToggleFoundationTopic?.(id)}
+            onMarkAllDone={() => onMarkAllFoundationsDone?.()}
+            onToggleBookmark={onToggleBookmark}
+            onOpenResources={onOpenResources}
+            onGoToWeek1Theory={handleGoToWeek1Theory}
+          />
+        </TabsContent>
+
+        {/* Tab 2: Interactive Dependency Mindmap */}
         <TabsContent value="mindmap" className="mt-4">
           <RoadmapMindmap
             progress={progress}
@@ -127,7 +184,7 @@ export function CourseView({
           />
         </TabsContent>
 
-        {/* Tab 2: 12-Week Theory Library */}
+        {/* Tab 3: Weekly Theory Library */}
         <TabsContent value="theory" className="mt-4 flex flex-col gap-4">
           <div className="flex flex-col gap-2.5 rounded-lg border border-border bg-surface p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
@@ -185,8 +242,8 @@ export function CourseView({
                 variant="secondary"
                 size="sm"
                 className="h-8 gap-1 px-2.5 text-xs"
-                disabled={selectedTheoryWeek >= 12}
-                onClick={() => setSelectedTheoryWeek((w) => Math.min(12, w + 1))}
+                disabled={selectedTheoryWeek >= track.totalWeeks}
+                onClick={() => setSelectedTheoryWeek((w) => Math.min(track.totalWeeks, w + 1))}
               >
                 {copy.theory.nextWeek}
                 <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

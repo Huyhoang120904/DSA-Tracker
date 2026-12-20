@@ -6,6 +6,7 @@ import { EASE_OUT_EXPO, svgDrawVariants } from '@/lib/motion';
 
 interface SystemDesignDiagramProps {
   week: number;
+  diagramKey?: number | string;
   lang: Language;
 }
 
@@ -105,16 +106,40 @@ const diagramRevealVariants: Variants = {
   }),
 };
 
-export function SystemDesignDiagram({ week, lang }: SystemDesignDiagramProps) {
+const SCENE_TITLES: Record<string, { en: string; vi: string }> = {
+  'sd-foundations': {
+    en: 'End-to-End Request Path & Hardware Latency Ladder',
+    vi: 'Đường đi Web Request & Thang độ trễ phần cứng',
+  },
+  'sd-search-analytics': {
+    en: 'Inverted Index Search & Real-Time Streaming Pipeline',
+    vi: 'Tìm kiếm Inverted Index & Pipeline Streaming thời gian thực',
+  },
+  'sd-multiregion-ai': {
+    en: 'Active-Active Multi-Region Failover, OIDC & Hybrid RAG',
+    vi: 'Đa vùng Active-Active, OIDC Auth & Pipeline Hybrid RAG',
+  },
+};
+
+export function SystemDesignDiagram({ week, diagramKey, lang }: SystemDesignDiagramProps) {
   const isVi = lang === 'vi';
   const prefersReduced = Boolean(useReducedMotion());
   const [replayKey, setReplayKey] = React.useState(0);
-  const normalizedWeek = WEEK_TITLES[week] ? week : 1;
-  const titleObj = WEEK_TITLES[normalizedWeek];
+  const rawKey = diagramKey ?? week;
+  const sceneKey: number | string =
+    typeof rawKey === 'string' && SCENE_TITLES[rawKey]
+      ? rawKey
+      : typeof rawKey === 'number' && WEEK_TITLES[rawKey]
+        ? rawKey
+        : WEEK_TITLES[week]
+          ? week
+          : 1;
+  const titleObj =
+    typeof sceneKey === 'string' ? SCENE_TITLES[sceneKey] : WEEK_TITLES[sceneKey];
   const labelText = isVi
-    ? `Sơ đồ kiến trúc Tuần ${normalizedWeek}: ${titleObj.vi}`
-    : `Week ${normalizedWeek} architecture diagram: ${titleObj.en}`;
-  const id = `sd-w${normalizedWeek}`;
+    ? `Sơ đồ kiến trúc Tuần ${week}: ${titleObj.vi}`
+    : `Week ${week} architecture diagram: ${titleObj.en}`;
+  const id = `sd-${typeof sceneKey === 'string' ? sceneKey : `w${sceneKey}`}`;
 
   const drawPath = (delay = 0.2, duration = 0.45) =>
     prefersReduced
@@ -137,7 +162,310 @@ export function SystemDesignDiagram({ week, lang }: SystemDesignDiagramProps) {
         };
 
   const renderScene = () => {
-    switch (normalizedWeek) {
+    switch (sceneKey) {
+      case 'sd-foundations': {
+        // End-to-end web request path + hardware latency ladder
+        const hops = [
+          { x: 16, w: 62, top: 'Client', sub: 'Web/App', fill: C.elevated, stroke: C.border },
+          { x: 94, w: 54, top: 'DNS', sub: 'A/AAAA', fill: C.elevated, stroke: C.border },
+          { x: 164, w: 58, top: 'CDN', sub: 'Edge', fill: C.yellowSoft, stroke: C.yellow },
+          { x: 238, w: 56, top: 'LB', sub: 'L4/L7', fill: C.primarySoft, stroke: C.primary },
+          { x: 310, w: 112, top: isVi ? 'Stateless App' : 'Stateless App', sub: isVi ? 'Tự co giãn' : 'Auto-scale', fill: C.primarySoft, stroke: C.primary },
+        ];
+        const stores = [
+          { y: 34, label: 'Redis Cache', sub: '<1 ms RAM', fill: C.greenSoft, stroke: C.green, text: C.greenText },
+          { y: 66, label: 'Primary DB', sub: '1–10 ms ACID', fill: C.elevated, stroke: C.border, text: C.fg },
+          { y: 98, label: 'Async Queue', sub: 'SQS / Kafka', fill: C.yellowSoft, stroke: C.yellow, text: C.yellowText },
+        ];
+        const latencyBars = [
+          { label: 'L1 / RAM', val: '100 ns', w: 56, fill: C.green, text: C.greenText },
+          { label: 'SSD (4 KB)', val: '100 µs', w: 160, fill: C.primary, text: C.primary },
+          { label: isVi ? 'AZ LAN RTT' : 'AZ LAN RTT', val: '0.5 ms', w: 235, fill: C.yellow, text: C.yellowText },
+          { label: isVi ? 'Liên vùng / Cross-DC' : 'Cross-DC / Region', val: '50 ms', w: 390, fill: C.red, text: C.redText },
+        ];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="220" y="21" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Đường đi Web Request chuẩn (End-to-End)' : 'Canonical Web Request Path (End-to-End)'}
+            </text>
+            {hops.map((h, i) => (
+              <motion.g key={h.top} {...revealGroup(i * 0.05)}>
+                <rect x={h.x} y="54" width={h.w} height="48" rx="6" fill={h.fill} stroke={h.stroke} strokeWidth="1.45" />
+                <text x={h.x + h.w / 2} y="75" textAnchor="middle" fill={C.fg} fontSize="10.5" fontFamily={FONT_MONO} fontWeight="600">
+                  {h.top}
+                </text>
+                <text x={h.x + h.w / 2} y="91" textAnchor="middle" fill={C.muted} fontSize="8.5" fontFamily={FONT_SANS}>
+                  {h.sub}
+                </text>
+                {i < hops.length - 1 ? (
+                  <motion.line
+                    x1={h.x + h.w + 1}
+                    y1="78"
+                    x2={hops[i + 1].x - 2}
+                    y2="78"
+                    stroke={i >= 2 ? C.primary : C.border}
+                    strokeWidth="1.6"
+                    markerEnd={`url(#${id}-${i >= 2 ? 'primary' : 'muted'})`}
+                    {...drawPath(0.14 + i * 0.05, 0.22)}
+                  />
+                ) : null}
+              </motion.g>
+            ))}
+
+            {/* Fan out from Stateless App -> Cache / DB / Queue */}
+            {stores.map((s, idx) => (
+              <motion.g key={s.label} {...revealGroup(0.26 + idx * 0.05)}>
+                <motion.line
+                  x1="422"
+                  y1={66 + idx * 12}
+                  x2="458"
+                  y2={s.y + 13}
+                  stroke={s.stroke}
+                  strokeWidth="1.4"
+                  markerEnd={`url(#${id}-${idx === 0 ? 'green' : idx === 2 ? 'yellow' : 'muted'})`}
+                  {...drawPath(0.32 + idx * 0.04, 0.22)}
+                />
+                <rect x="462" y={s.y} width="160" height="26" rx="5" fill={s.fill} stroke={s.stroke} strokeWidth="1.3" />
+                <text x="474" y={s.y + 16.5} fill={s.text} fontSize="9.8" fontFamily={FONT_MONO} fontWeight="600">
+                  {s.label}
+                </text>
+                <text x="612" y={s.y + 16.5} textAnchor="end" fill={C.muted} fontSize="8.5" fontFamily={FONT_MONO}>
+                  {s.sub}
+                </text>
+              </motion.g>
+            ))}
+
+            {/* Hardware latency ladder */}
+            <line x1="16" y1="133" x2="624" y2="133" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+            <text x="320" y="148" textAnchor="middle" fill={C.muted} fontSize="10.5" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Thang độ trễ phần cứng (tỉ lệ logarit xấp xỉ)' : 'Hardware Latency Scale (approx. log scale)'}
+            </text>
+            {latencyBars.map((b, i) => {
+              const y = 156 + i * 15;
+              return (
+                <motion.g key={b.label} {...revealGroup(0.36 + i * 0.05, 2)}>
+                  <text x="150" y={y + 9.5} textAnchor="end" fill={C.fg} fontSize="9.2" fontFamily={FONT_SANS}>
+                    {b.label}
+                  </text>
+                  <rect x="160" y={y + 1} width="390" height="10" rx="3" fill={C.elevated} stroke={C.borderSoft} strokeWidth="0.7" />
+                  <motion.rect
+                    x="160"
+                    y={y + 1}
+                    width={b.w}
+                    height="10"
+                    rx="3"
+                    fill={b.fill}
+                    opacity="0.88"
+                    initial={prefersReduced ? undefined : { scaleX: 0 }}
+                    animate={prefersReduced ? undefined : { scaleX: 1 }}
+                    style={{ transformOrigin: '160px center' }}
+                    transition={{ duration: 0.4, delay: 0.4 + i * 0.06, ease: EASE_OUT_EXPO }}
+                  />
+                  <text x="560" y={y + 9.5} fill={b.text} fontSize="9.2" fontFamily={FONT_MONO} fontWeight="600">
+                    {b.val}
+                  </text>
+                </motion.g>
+              );
+            })}
+          </>
+        );
+      }
+
+      case 'sd-search-analytics': {
+        // Inverted index scatter-gather + Kafka -> Flink -> ClickHouse streaming pipeline
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="320" y="21" textAnchor="middle" fill={C.muted} fontSize="11.2" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Inverted Index & Truy vấn Scatter-Gather (Elasticsearch)' : 'Inverted Index & Scatter-Gather Search (Elasticsearch)'}
+            </text>
+
+            {/* Mini Inverted Index card */}
+            <motion.g {...revealGroup(0.05)}>
+              <rect x="18" y="34" width="166" height="82" rx="7" fill={C.elevated} stroke={C.border} strokeWidth="1.4" />
+              <text x="101" y="50" textAnchor="middle" fill={C.primary} fontSize="9.5" fontFamily={FONT_MONO} fontWeight="700">
+                Inverted Index
+              </text>
+              <line x1="28" y1="57" x2="174" y2="57" stroke={C.borderSoft} strokeWidth="0.9" />
+              <text x="28" y="72" fill={C.fg} fontSize="8.8" fontFamily={FONT_MONO}>&quot;raft&quot;  → [12, 49, 88]</text>
+              <text x="28" y="88" fill={C.fg} fontSize="8.8" fontFamily={FONT_MONO}>&quot;bm25&quot;  → [4, 12, 71]</text>
+              <text x="28" y="104" fill={C.greenText} fontSize="8.5" fontFamily={FONT_MONO} fontWeight="600">
+                {isVi ? 'giao cắt → doc [12]' : 'intersect → doc [12]'}
+              </text>
+            </motion.g>
+
+            {/* Query -> Coordinator -> Shards -> Merge Top-K */}
+            <motion.g {...revealGroup(0.12)}>
+              <rect x="206" y="54" width="96" height="42" rx="6" fill={C.primarySoft} stroke={C.primary} strokeWidth="1.5" />
+              <text x="254" y="72" textAnchor="middle" fill={C.primary} fontSize="10" fontFamily={FONT_MONO} fontWeight="700">Coordinator</text>
+              <text x="254" y="86" textAnchor="middle" fill={C.fg} fontSize="8.5" fontFamily={FONT_SANS}>
+                {isVi ? 'Scatter / Gather' : 'Scatter / Gather'}
+              </text>
+            </motion.g>
+            <motion.line x1="184" y1="75" x2="203" y2="75" stroke={C.border} strokeWidth="1.2" strokeDasharray="3 2" markerEnd={`url(#${id}-muted)`} {...drawPath(0.18, 0.2)} />
+
+            {[
+              { label: 'Shard 0 (BM25)', y: 34, delay: 0.18 },
+              { label: 'Shard 1 (BM25)', y: 63, delay: 0.23 },
+              { label: 'Shard 2 (BM25)', y: 92, delay: 0.28 },
+            ].map((sh, i) => (
+              <motion.g key={sh.label} {...revealGroup(sh.delay)}>
+                <motion.line
+                  x1="302"
+                  y1={68 + i * 7}
+                  x2="346"
+                  y2={sh.y + 11.5}
+                  stroke={C.primary}
+                  strokeWidth="1.4"
+                  markerEnd={`url(#${id}-primary)`}
+                  {...drawPath(0.24 + i * 0.04, 0.2)}
+                />
+                <rect x="350" y={sh.y} width="128" height="23" rx="5" fill={C.greenSoft} stroke={C.green} strokeWidth="1.25" />
+                <text x="414" y={sh.y + 14.5} textAnchor="middle" fill={C.greenText} fontSize="9.2" fontFamily={FONT_MONO} fontWeight="600">
+                  {sh.label}
+                </text>
+                <motion.line
+                  x1="478"
+                  y1={sh.y + 11.5}
+                  x2="516"
+                  y2={68 + i * 7}
+                  stroke={C.green}
+                  strokeWidth="1.35"
+                  markerEnd={`url(#${id}-green)`}
+                  {...drawPath(0.32 + i * 0.04, 0.2)}
+                />
+              </motion.g>
+            ))}
+
+            <motion.g {...revealGroup(0.32)}>
+              <rect x="520" y="54" width="102" height="42" rx="6" fill={C.yellowSoft} stroke={C.yellow} strokeWidth="1.5" />
+              <text x="571" y="72" textAnchor="middle" fill={C.yellowText} fontSize="10" fontFamily={FONT_MONO} fontWeight="700">Top-K Merge</text>
+              <text x="571" y="86" textAnchor="middle" fill={C.fg} fontSize="8.5" fontFamily={FONT_SANS}>search_after</text>
+            </motion.g>
+
+            {/* Bottom: Streaming Pipeline */}
+            <line x1="18" y1="129" x2="622" y2="129" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+            <text x="320" y="146" textAnchor="middle" fill={C.muted} fontSize="10.8" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Pipeline Phân tích Thời gian thực (Kappa Streaming)' : 'Real-Time Analytics Pipeline (Kappa Streaming)'}
+            </text>
+            {[
+              { x: 18, w: 120, title: 'OLTP / Apps', sub: 'CDC + Events', fill: C.elevated, stroke: C.border, text: C.fg },
+              { x: 168, w: 132, title: 'Apache Kafka', sub: 'Partitioned Log', fill: C.primarySoft, stroke: C.primary, text: C.primary },
+              { x: 330, w: 144, title: 'Apache Flink', sub: 'Watermark · Window', fill: C.yellowSoft, stroke: C.yellow, text: C.yellowText },
+              { x: 504, w: 118, title: 'ClickHouse', sub: 'Columnar OLAP', fill: C.greenSoft, stroke: C.green, text: C.greenText },
+            ].map((node, i, arr) => (
+              <motion.g key={node.title} {...revealGroup(0.36 + i * 0.06)}>
+                <rect x={node.x} y="156" width={node.w} height="48" rx="6" fill={node.fill} stroke={node.stroke} strokeWidth="1.45" />
+                <text x={node.x + node.w / 2} y="177" textAnchor="middle" fill={node.text} fontSize="10.5" fontFamily={FONT_MONO} fontWeight="700">
+                  {node.title}
+                </text>
+                <text x={node.x + node.w / 2} y="193" textAnchor="middle" fill={C.muted} fontSize="8.8" fontFamily={FONT_SANS}>
+                  {node.sub}
+                </text>
+                {i < arr.length - 1 ? (
+                  <motion.line
+                    x1={node.x + node.w + 2}
+                    y1="180"
+                    x2={arr[i + 1].x - 3}
+                    y2="180"
+                    stroke={C.primary}
+                    strokeWidth="1.7"
+                    markerEnd={`url(#${id}-primary)`}
+                    {...drawPath(0.42 + i * 0.05, 0.22)}
+                  />
+                ) : null}
+              </motion.g>
+            ))}
+          </>
+        );
+      }
+
+      case 'sd-multiregion-ai': {
+        // Active-Active Multi-Region Failover + OIDC Auth & Hybrid RAG Retrieval
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="320" y="21" textAnchor="middle" fill={C.muted} fontSize="11.2" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Multi-Region Active-Active & Cô lập lỗi vùng' : 'Active-Active Multi-Region Failover & Cell Isolation'}
+            </text>
+
+            {/* Geo-DNS */}
+            <motion.g {...revealGroup(0.05)}>
+              <rect x="20" y="48" width="112" height="52" rx="7" fill={C.primarySoft} stroke={C.primary} strokeWidth="1.6" />
+              <text x="76" y="71" textAnchor="middle" fill={C.primary} fontSize="10.5" fontFamily={FONT_MONO} fontWeight="700">Geo-DNS</text>
+              <text x="76" y="87" textAnchor="middle" fill={C.fg} fontSize="8.8" fontFamily={FONT_SANS}>Anycast · HC</text>
+            </motion.g>
+
+            {/* Region A */}
+            <motion.g {...revealGroup(0.14)}>
+              <rect x="176" y="32" width="194" height="82" rx="8" fill={C.surface} stroke={C.green} strokeWidth="1.5" />
+              <circle cx="192" cy="48" r="4" fill={C.green} />
+              <text x="202" y="51.5" fill={C.greenText} fontSize="10" fontFamily={FONT_MONO} fontWeight="700">Region A (US-East)</text>
+              <rect x="188" y="60" width="80" height="42" rx="5" fill={C.primarySoft} stroke={C.primary} strokeWidth="1.1" />
+              <text x="228" y="79" textAnchor="middle" fill={C.fg} fontSize="9.2" fontFamily={FONT_MONO} fontWeight="600">App + Cache</text>
+              <text x="228" y="93" textAnchor="middle" fill={C.muted} fontSize="8.2" fontFamily={FONT_MONO}>&lt;50% load</text>
+              <rect x="278" y="60" width="80" height="42" rx="5" fill={C.greenSoft} stroke={C.green} strokeWidth="1.1" />
+              <text x="318" y="79" textAnchor="middle" fill={C.fg} fontSize="9.2" fontFamily={FONT_MONO} fontWeight="600">Primary DB</text>
+              <text x="318" y="93" textAnchor="middle" fill={C.muted} fontSize="8.2" fontFamily={FONT_MONO}>Multi-AZ</text>
+            </motion.g>
+
+            {/* Region B */}
+            <motion.g {...revealGroup(0.22)}>
+              <rect x="426" y="32" width="194" height="82" rx="8" fill={C.surface} stroke={C.yellow} strokeWidth="1.5" />
+              <circle cx="442" cy="48" r="4" fill={C.green} />
+              <text x="452" y="51.5" fill={C.yellowText} fontSize="10" fontFamily={FONT_MONO} fontWeight="700">Region B (EU-West)</text>
+              <rect x="438" y="60" width="80" height="42" rx="5" fill={C.primarySoft} stroke={C.primary} strokeWidth="1.1" />
+              <text x="478" y="79" textAnchor="middle" fill={C.fg} fontSize="9.2" fontFamily={FONT_MONO} fontWeight="600">App + Cache</text>
+              <text x="478" y="93" textAnchor="middle" fill={C.muted} fontSize="8.2" fontFamily={FONT_MONO}>GDPR cell</text>
+              <rect x="528" y="60" width="80" height="42" rx="5" fill={C.yellowSoft} stroke={C.yellow} strokeWidth="1.1" />
+              <text x="568" y="79" textAnchor="middle" fill={C.fg} fontSize="9.2" fontFamily={FONT_MONO} fontWeight="600">Replica/Cell</text>
+              <text x="568" y="93" textAnchor="middle" fill={C.muted} fontSize="8.2" fontFamily={FONT_MONO}>Async rep</text>
+            </motion.g>
+
+            <motion.line x1="132" y1="68" x2="172" y2="68" stroke={C.green} strokeWidth="1.6" markerEnd={`url(#${id}-green)`} {...drawPath(0.2, 0.24)} />
+            <motion.path d="M 132 86 Q 152 122 422 104" fill="none" stroke={C.yellow} strokeWidth="1.35" strokeDasharray="4 3" markerEnd={`url(#${id}-yellow)`} {...drawPath(0.28, 0.35)} />
+            <motion.line x1="372" y1="74" x2="422" y2="74" stroke={C.primary} strokeWidth="1.4" strokeDasharray="3 2" markerStart={`url(#${id}-primary-bi)`} markerEnd={`url(#${id}-primary)`} {...drawPath(0.32, 0.25)} />
+            <text x="398" y="66" textAnchor="middle" fill={C.muted} fontSize="8" fontFamily={FONT_MONO}>sync/async</text>
+
+            {/* Bottom: OIDC Auth & Hybrid RAG Pipeline */}
+            <line x1="18" y1="129" x2="622" y2="129" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+            <text x="320" y="145" textAnchor="middle" fill={C.muted} fontSize="10.8" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Xác thực OIDC/JWT & Pipeline Hybrid RAG' : 'OIDC Auth Guard & Hybrid RAG Retrieval Pipeline'}
+            </text>
+            {[
+              { x: 18, w: 96, title: 'OIDC + JWT', sub: 'PKCE · ACL', fill: C.redSoft, stroke: C.red, text: C.redText },
+              { x: 138, w: 120, title: 'BM25 + HNSW', sub: 'ACL Pre-filter', fill: C.primarySoft, stroke: C.primary, text: C.primary },
+              { x: 282, w: 112, title: 'RRF + Rerank', sub: 'Top 40 → 6', fill: C.yellowSoft, stroke: C.yellow, text: C.yellowText },
+              { x: 418, w: 102, title: 'LLM Guard', sub: 'Grounded Prompt', fill: C.elevated, stroke: C.border, text: C.fg },
+              { x: 542, w: 80, title: 'SSE Out', sub: 'Citations', fill: C.greenSoft, stroke: C.green, text: C.greenText },
+            ].map((st, i, arr) => (
+              <motion.g key={st.title} {...revealGroup(0.36 + i * 0.05)}>
+                <rect x={st.x} y="155" width={st.w} height="48" rx="6" fill={st.fill} stroke={st.stroke} strokeWidth="1.4" />
+                <text x={st.x + st.w / 2} y="176" textAnchor="middle" fill={st.text} fontSize="9.8" fontFamily={FONT_MONO} fontWeight="700">
+                  {st.title}
+                </text>
+                <text x={st.x + st.w / 2} y="192" textAnchor="middle" fill={C.muted} fontSize="8.5" fontFamily={FONT_SANS}>
+                  {st.sub}
+                </text>
+                {i < arr.length - 1 ? (
+                  <motion.line
+                    x1={st.x + st.w + 1}
+                    y1="179"
+                    x2={arr[i + 1].x - 2}
+                    y2="179"
+                    stroke={C.primary}
+                    strokeWidth="1.6"
+                    markerEnd={`url(#${id}-primary)`}
+                    {...drawPath(0.42 + i * 0.05, 0.2)}
+                  />
+                ) : null}
+              </motion.g>
+            ))}
+          </>
+        );
+      }
+
       case 2: {
         // Request lifecycle: Client -> DNS -> TCP/TLS -> LB -> App -> DB + HTTP/WS/SSE strip
         const steps = [
@@ -1216,7 +1544,7 @@ export function SystemDesignDiagram({ week, lang }: SystemDesignDiagramProps) {
   return (
     <div className="relative w-full">
       <svg
-        key={`${normalizedWeek}-${replayKey}`}
+        key={`${sceneKey}-${replayKey}`}
         viewBox="0 0 640 220"
         className="h-auto w-full rounded-md border border-border bg-background"
         role="img"
@@ -1225,8 +1553,8 @@ export function SystemDesignDiagram({ week, lang }: SystemDesignDiagramProps) {
         <title>{labelText}</title>
         <desc>
           {isVi
-            ? `Sơ đồ trực quan hóa kiến trúc và luồng xử lý cốt lõi của Tuần ${normalizedWeek}`
-            : `Visual schematic illustrating the core system design architecture for Week ${normalizedWeek}`}
+            ? `Sơ đồ trực quan hóa kiến trúc và luồng xử lý cốt lõi của Tuần ${week}`
+            : `Visual schematic illustrating the core system design architecture for Week ${week}`}
         </desc>
         {renderScene()}
       </svg>
