@@ -1,0 +1,633 @@
+import { Language } from '@/data/types';
+
+interface TheoryDiagramProps {
+  week: number;
+  lang: Language;
+}
+
+const FONT_MONO = 'var(--font-mono)';
+const FONT_SANS = 'var(--font-sans)';
+
+const C = {
+  surface: 'hsl(var(--surface))',
+  elevated: 'hsl(var(--surface-elevated))',
+  bg: 'hsl(var(--background))',
+  fg: 'hsl(var(--foreground))',
+  muted: 'hsl(var(--muted-foreground))',
+  border: 'hsl(var(--border-strong))',
+  borderSoft: 'hsl(var(--border))',
+  primary: 'hsl(var(--primary))',
+  primarySoft: 'hsl(var(--primary-soft))',
+  green: 'hsl(var(--status-green))',
+  greenSoft: 'hsl(var(--status-green-soft))',
+  greenText: 'hsl(var(--status-green-text))',
+  yellow: 'hsl(var(--status-yellow))',
+  yellowSoft: 'hsl(var(--status-yellow-soft))',
+  yellowText: 'hsl(var(--status-yellow-text))',
+  red: 'hsl(var(--status-red))',
+  redSoft: 'hsl(var(--status-red-soft))',
+  redText: 'hsl(var(--status-red-text))',
+};
+
+function ArrowDefs({ idPrefix }: { idPrefix: string }) {
+  return (
+    <defs>
+      <marker id={`${idPrefix}-primary`} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,1 L7,4 L0,7 Z" fill={C.primary} />
+      </marker>
+      <marker id={`${idPrefix}-muted`} markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+        <path d="M0,1 L6,3.5 L0,6 Z" fill={C.border} />
+      </marker>
+      <marker id={`${idPrefix}-green`} markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+        <path d="M0,1 L7,4 L0,7 Z" fill={C.green} />
+      </marker>
+    </defs>
+  );
+}
+
+export function TheoryDiagram({ week, lang }: TheoryDiagramProps) {
+  const isVi = lang === 'vi';
+  const id = `td-w${week}`;
+
+  const renderScene = () => {
+    switch (week) {
+      case 1: {
+        // Arrays & Hashing: Complement lookup O(1)
+        const nums = [2, 7, 11, 15];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="32" y="34" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Mảng nums (target = 9)' : 'Array nums (target = 9)'}
+            </text>
+            {nums.map((n, i) => {
+              const x = 32 + i * 74;
+              const isHit = i === 0 || i === 1;
+              return (
+                <g key={n}>
+                  <rect
+                    x={x}
+                    y="48"
+                    width="64"
+                    height="50"
+                    rx="6"
+                    fill={i === 1 ? C.primarySoft : i === 0 ? C.greenSoft : C.elevated}
+                    stroke={i === 1 ? C.primary : i === 0 ? C.green : C.border}
+                    strokeWidth={isHit ? 2 : 1.25}
+                  />
+                  <text x={x + 32} y="79" textAnchor="middle" fill={C.fg} fontSize="16" fontFamily={FONT_MONO} fontWeight="600">
+                    {n}
+                  </text>
+                  <text x={x + 32} y="116" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>
+                    i={i}
+                  </text>
+                </g>
+              );
+            })}
+            <path d="M 138 124 C 138 164, 380 164, 412 108" fill="none" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            <text x="275" y="172" textAnchor="middle" fill={C.primary} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">
+              need = 9 - 7 = 2
+            </text>
+            <rect x="380" y="34" width="228" height="128" rx="8" fill={C.elevated} stroke={C.border} strokeWidth="1.25" />
+            <text x="400" y="58" fill={C.fg} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              dict seen (O(1))
+            </text>
+            <line x1="396" y1="68" x2="592" y2="68" stroke={C.borderSoft} strokeWidth="1" />
+            <rect x="400" y="80" width="188" height="36" rx="5" fill={C.greenSoft} stroke={C.green} strokeWidth="1.5" />
+            <text x="414" y="103" fill={C.greenText} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">
+              2  →  index 0  ✓
+            </text>
+            <text x="400" y="142" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>
+              return [0, 1]
+            </text>
+          </>
+        );
+      }
+
+      case 2: {
+        // Two Pointers & Sliding Window
+        const chars = ['a', 'b', 'c', 'a', 'd', 'e'];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="32" y="32" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? '1. Hai con trỏ ngược chiều (Sorted / Đối xứng)' : '1. Opposite-end pointers (Sorted / Palindrome)'}
+            </text>
+            <line x1="56" y1="62" x2="584" y2="62" stroke={C.border} strokeWidth="3" strokeLinecap="round" />
+            <circle cx="96" cy="62" r="10" fill={C.primary} />
+            <text x="96" y="47" textAnchor="middle" fill={C.primary} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">L →</text>
+            <circle cx="544" cy="62" r="10" fill={C.green} />
+            <text x="544" y="47" textAnchor="middle" fill={C.greenText} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">← R</text>
+            <path d="M 116 62 L 260 62" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            <path d="M 524 62 L 380 62" stroke={C.green} strokeWidth="2" markerEnd={`url(#${id}-green)`} />
+
+            <text x="32" y="114" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? '2. Sliding Window co giãn (bất biến không trùng ký tự)' : '2. Variable Sliding Window (no duplicates invariant)'}
+            </text>
+            <rect x="122" y="128" width="234" height="58" rx="8" fill={C.primarySoft} stroke={C.primary} strokeWidth="2" strokeDasharray="6 3" />
+            {chars.map((ch, idx) => {
+              const x = 44 + idx * 78;
+              const inWin = idx >= 1 && idx <= 3;
+              return (
+                <g key={idx}>
+                  <rect
+                    x={x + 12}
+                    y="136"
+                    width="54"
+                    height="42"
+                    rx="5"
+                    fill={inWin ? C.surface : C.elevated}
+                    stroke={inWin ? C.primary : C.border}
+                    strokeWidth={inWin ? 1.75 : 1}
+                  />
+                  <text x={x + 39} y="162" textAnchor="middle" fill={C.fg} fontSize="15" fontFamily={FONT_MONO} fontWeight="600">
+                    {ch}
+                  </text>
+                </g>
+              );
+            })}
+            <text x="160" y="205" textAnchor="middle" fill={C.primary} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">l=1</text>
+            <text x="316" y="205" textAnchor="middle" fill={C.primary} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">r=3</text>
+            <text x="488" y="205" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_SANS}>
+              {isVi ? 'pop s[0] để giữ hợp lệ' : 'shrink l when duplicate'}
+            </text>
+          </>
+        );
+      }
+
+      case 3: {
+        // Stack + Binary Search
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="36" y="34" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Monotonic Stack (LIFO)' : 'Monotonic Stack (LIFO)'}
+            </text>
+            <path d="M 60 56 L 60 184 L 210 184 L 210 56" fill="none" stroke={C.border} strokeWidth="2.5" strokeLinecap="round" />
+            {[
+              { label: '73° (i=0)', y: 146, active: false },
+              { label: '71° (i=2)', y: 108, active: false },
+              { label: '75° pop!', y: 70, active: true },
+            ].map((item) => (
+              <g key={item.label}>
+                <rect
+                  x="72"
+                  y={item.y}
+                  width="126"
+                  height="30"
+                  rx="5"
+                  fill={item.active ? C.yellowSoft : C.elevated}
+                  stroke={item.active ? C.yellow : C.border}
+                  strokeWidth="1.5"
+                />
+                <text x="135" y={item.y + 19} textAnchor="middle" fill={item.active ? C.yellowText : C.fg} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">
+                  {item.label}
+                </text>
+              </g>
+            ))}
+
+            <text x="278" y="34" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Binary Search (loại 50% mỗi bước)' : 'Binary Search (halve range per step)'}
+            </text>
+            <rect x="278" y="62" width="326" height="34" rx="6" fill={C.elevated} stroke={C.border} strokeWidth="1.25" />
+            <rect x="278" y="62" width="163" height="34" rx="6" fill={C.redSoft} stroke={C.red} strokeWidth="1" opacity="0.7" />
+            <text x="359" y="84" textAnchor="middle" fill={C.redText} fontSize="12" fontFamily={FONT_MONO}>False (drop)</text>
+            <text x="522" y="84" textAnchor="middle" fill={C.greenText} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">True (keep)</text>
+
+            <rect x="441" y="122" width="163" height="34" rx="6" fill={C.primarySoft} stroke={C.primary} strokeWidth="1.75" />
+            <text x="522" y="144" textAnchor="middle" fill={C.primary} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">lo .. mid .. hi</text>
+            <path d="M 441 96 L 441 120" stroke={C.primary} strokeWidth="1.75" markerEnd={`url(#${id}-primary)`} />
+            <text x="441" y="182" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>O(log n)</text>
+          </>
+        );
+      }
+
+      case 4: {
+        // Linked List: Dummy + Reverse arrows
+        const nodes = [
+          { x: 40, label: 'D', sub: 'dummy', style: 'dummy' },
+          { x: 185, label: '1', sub: 'prev', style: 'green' },
+          { x: 330, label: '2', sub: 'curr', style: 'primary' },
+          { x: 475, label: '3', sub: 'nxt', style: 'default' },
+        ];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="40" y="34" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Đảo chiều tại chỗ: lưu nxt trước khi bẻ curr.next = prev' : 'In-place reversal: save nxt before flipping curr.next = prev'}
+            </text>
+            {nodes.map((n) => (
+              <g key={n.label}>
+                <rect
+                  x={n.x}
+                  y="82"
+                  width="82"
+                  height="52"
+                  rx="8"
+                  fill={n.style === 'primary' ? C.primarySoft : n.style === 'green' ? C.greenSoft : C.elevated}
+                  stroke={n.style === 'primary' ? C.primary : n.style === 'green' ? C.green : C.border}
+                  strokeDasharray={n.style === 'dummy' ? '4 3' : undefined}
+                  strokeWidth={n.style === 'default' ? 1.25 : 1.75}
+                />
+                <text x={n.x + 41} y="114" textAnchor="middle" fill={C.fg} fontSize="15" fontFamily={FONT_MONO} fontWeight="600">
+                  {n.label}
+                </text>
+                <text x={n.x + 41} y="156" textAnchor="middle" fill={n.style === 'primary' ? C.primary : n.style === 'green' ? C.greenText : C.muted} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">
+                  {n.sub}
+                </text>
+              </g>
+            ))}
+            <line x1="122" y1="108" x2="181" y2="108" stroke={C.border} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${id}-muted)`} />
+            <path d="M 330 96 C 300 58, 290 58, 268 94" fill="none" stroke={C.primary} strokeWidth="2.2" markerEnd={`url(#${id}-primary)`} />
+            <text x="299" y="60" textAnchor="middle" fill={C.primary} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">2. flip</text>
+            <line x1="412" y1="108" x2="471" y2="108" stroke={C.green} strokeWidth="2" markerEnd={`url(#${id}-green)`} />
+            <text x="441" y="96" textAnchor="middle" fill={C.greenText} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">1. save</text>
+            <text x="580" y="114" fill={C.muted} fontSize="12" fontFamily={FONT_MONO}>→ None</text>
+            <text x="320" y="196" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_SANS}>
+              {isVi ? 'Mẹo Fast/Slow: fast nhảy 2 bước, slow nhảy 1 bước để tìm điểm giữa / chu trình' : 'Fast/Slow tip: fast jumps 2 steps, slow 1 step for midpoint or cycle'}
+            </text>
+          </>
+        );
+      }
+
+      case 5: {
+        // Trees: DFS vertical vs BFS horizontal levels
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <rect x="64" y="34" width="512" height="36" rx="6" fill={C.primarySoft} opacity="0.5" />
+            <rect x="64" y="98" width="512" height="36" rx="6" fill={C.primarySoft} opacity="0.32" />
+            <rect x="64" y="162" width="512" height="36" rx="6" fill={C.primarySoft} opacity="0.2" />
+            <text x="76" y="56" fill={C.primary} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">BFS L0</text>
+            <text x="76" y="120" fill={C.primary} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">BFS L1</text>
+            <text x="76" y="184" fill={C.primary} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">BFS L2</text>
+
+            <line x1="320" y1="52" x2="220" y2="116" stroke={C.border} strokeWidth="2" />
+            <line x1="320" y1="52" x2="420" y2="116" stroke={C.border} strokeWidth="2" />
+            <line x1="220" y1="116" x2="170" y2="180" stroke={C.green} strokeWidth="2.2" />
+            <line x1="420" y1="116" x2="370" y2="180" stroke={C.border} strokeWidth="2" />
+            <line x1="420" y1="116" x2="470" y2="180" stroke={C.border} strokeWidth="2" />
+
+            {[
+              { x: 320, y: 52, v: '3', dfs: true },
+              { x: 220, y: 116, v: '9', dfs: true },
+              { x: 420, y: 116, v: '20', dfs: false },
+              { x: 170, y: 180, v: '4', dfs: true },
+              { x: 370, y: 180, v: '15', dfs: false },
+              { x: 470, y: 180, v: '7', dfs: false },
+            ].map((node) => (
+              <g key={node.v}>
+                <circle
+                  cx={node.x}
+                  cy={node.y}
+                  r="19"
+                  fill={node.dfs ? C.greenSoft : C.surface}
+                  stroke={node.dfs ? C.green : C.primary}
+                  strokeWidth="2"
+                />
+                <text x={node.x} y={node.y + 5} textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">
+                  {node.v}
+                </text>
+              </g>
+            ))}
+            <text x="562" y="120" textAnchor="end" fill={C.greenText} fontSize="11" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'DFS: sâu trước' : 'DFS: depth first'}
+            </text>
+          </>
+        );
+      }
+
+      case 6: {
+        // BST range bounds + Trie shared prefix
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="160" y="28" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'BST: kiểm tra biên (lo, hi)' : 'BST: strict bounds (lo, hi)'}
+            </text>
+            <line x1="160" y1="68" x2="88" y2="136" stroke={C.border} strokeWidth="2" />
+            <line x1="160" y1="68" x2="232" y2="136" stroke={C.border} strokeWidth="2" />
+            <circle cx="160" cy="68" r="20" fill={C.primarySoft} stroke={C.primary} strokeWidth="2" />
+            <text x="160" y="73" textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">8</text>
+            <text x="160" y="102" textAnchor="middle" fill={C.muted} fontSize="10" fontFamily={FONT_MONO}>(-∞, +∞)</text>
+            <circle cx="88" cy="136" r="19" fill={C.greenSoft} stroke={C.green} strokeWidth="1.75" />
+            <text x="88" y="141" textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">3</text>
+            <text x="88" y="172" textAnchor="middle" fill={C.greenText} fontSize="10" fontFamily={FONT_MONO}>(-∞, 8)</text>
+            <circle cx="232" cy="136" r="19" fill={C.greenSoft} stroke={C.green} strokeWidth="1.75" />
+            <text x="232" y="141" textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">12</text>
+            <text x="232" y="172" textAnchor="middle" fill={C.greenText} fontSize="10" fontFamily={FONT_MONO}>(8, +∞)</text>
+
+            <line x1="320" y1="24" x2="320" y2="196" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+
+            <text x="480" y="28" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Trie: chung tiền tố "ca"' : 'Trie: shared prefix "ca"'}
+            </text>
+            <line x1="480" y1="54" x2="480" y2="96" stroke={C.primary} strokeWidth="2" />
+            <line x1="480" y1="96" x2="480" y2="138" stroke={C.primary} strokeWidth="2" />
+            <line x1="480" y1="138" x2="424" y2="180" stroke={C.border} strokeWidth="2" />
+            <line x1="480" y1="138" x2="536" y2="180" stroke={C.border} strokeWidth="2" />
+            {[
+              { x: 480, y: 54, t: '*', end: false },
+              { x: 480, y: 96, t: 'c', end: false },
+              { x: 480, y: 138, t: 'a', end: false },
+              { x: 424, y: 180, t: 't✓', end: true },
+              { x: 536, y: 180, t: 'r✓', end: true },
+            ].map((n) => (
+              <g key={`${n.x}-${n.y}`}>
+                <circle cx={n.x} cy={n.y} r="17" fill={n.end ? C.greenSoft : C.elevated} stroke={n.end ? C.green : C.primary} strokeWidth="1.75" />
+                <text x={n.x} y={n.y + 5} textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">
+                  {n.t}
+                </text>
+              </g>
+            ))}
+          </>
+        );
+      }
+
+      case 7: {
+        // Min-Heap + Merge Intervals
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="150" y="28" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Min-Heap (h[0] luôn nhỏ nhất)' : 'Min-Heap (min at h[0])'}
+            </text>
+            <line x1="150" y1="68" x2="90" y2="134" stroke={C.border} strokeWidth="2" />
+            <line x1="150" y1="68" x2="210" y2="134" stroke={C.border} strokeWidth="2" />
+            <circle cx="150" cy="68" r="21" fill={C.primarySoft} stroke={C.primary} strokeWidth="2.2" />
+            <text x="150" y="73" textAnchor="middle" fill={C.primary} fontSize="14" fontFamily={FONT_MONO} fontWeight="700">2</text>
+            <circle cx="90" cy="134" r="19" fill={C.elevated} stroke={C.border} strokeWidth="1.5" />
+            <text x="90" y="139" textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO}>5</text>
+            <circle cx="210" cy="134" r="19" fill={C.elevated} stroke={C.border} strokeWidth="1.5" />
+            <text x="210" y="139" textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO}>8</text>
+            <text x="150" y="182" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>peek O(1) · push/pop O(log n)</text>
+
+            <line x1="304" y1="24" x2="304" y2="196" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+
+            <text x="470" y="28" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Sort theo start → Gộp đoạn' : 'Sort by start → Merge'}
+            </text>
+            <rect x="336" y="58" width="90" height="24" rx="5" fill={C.primarySoft} stroke={C.primary} strokeWidth="1.5" />
+            <text x="381" y="74" textAnchor="middle" fill={C.fg} fontSize="11" fontFamily={FONT_MONO}>[1, 3]</text>
+            <rect x="384" y="90" width="128" height="24" rx="5" fill={C.yellowSoft} stroke={C.yellow} strokeWidth="1.5" />
+            <text x="448" y="106" textAnchor="middle" fill={C.yellowText} fontSize="11" fontFamily={FONT_MONO}>[2, 6]</text>
+            <rect x="536" y="90" width="70" height="24" rx="5" fill={C.elevated} stroke={C.border} strokeWidth="1.25" />
+            <text x="571" y="106" textAnchor="middle" fill={C.fg} fontSize="11" fontFamily={FONT_MONO}>[8, 10]</text>
+            <path d="M 424 122 L 424 142" stroke={C.green} strokeWidth="2" markerEnd={`url(#${id}-green)`} />
+            <rect x="336" y="148" width="176" height="28" rx="6" fill={C.greenSoft} stroke={C.green} strokeWidth="2" />
+            <text x="424" y="167" textAnchor="middle" fill={C.greenText} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">merged: [1, 6]</text>
+            <rect x="536" y="148" width="70" height="28" rx="6" fill={C.elevated} stroke={C.border} strokeWidth="1.5" />
+            <text x="571" y="167" textAnchor="middle" fill={C.fg} fontSize="11" fontFamily={FONT_MONO}>[8, 10]</text>
+          </>
+        );
+      }
+
+      case 8: {
+        // Backtracking decision tree
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <line x1="320" y1="48" x2="180" y2="108" stroke={C.primary} strokeWidth="2" />
+            <line x1="320" y1="48" x2="460" y2="108" stroke={C.border} strokeWidth="1.75" />
+            <line x1="180" y1="108" x2="106" y2="170" stroke={C.green} strokeWidth="2" />
+            <line x1="180" y1="108" x2="254" y2="170" stroke={C.green} strokeWidth="2" />
+            <line x1="460" y1="108" x2="386" y2="170" stroke={C.border} strokeWidth="1.75" />
+            <line x1="460" y1="108" x2="534" y2="170" stroke={C.red} strokeWidth="1.5" strokeDasharray="4 3" />
+
+            <text x="232" y="74" fill={C.primary} fontSize="11" fontFamily={FONT_MONO}>+1</text>
+            <text x="410" y="74" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>skip 1</text>
+            <text x="128" y="140" fill={C.greenText} fontSize="11" fontFamily={FONT_MONO}>+2</text>
+            <text x="236" y="140" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>pop</text>
+
+            {[
+              { x: 320, y: 48, t: '[]', fill: C.elevated, stroke: C.border },
+              { x: 180, y: 108, t: '[1]', fill: C.primarySoft, stroke: C.primary },
+              { x: 460, y: 108, t: '[]', fill: C.elevated, stroke: C.border },
+              { x: 106, y: 170, t: '[1,2]', fill: C.greenSoft, stroke: C.green },
+              { x: 254, y: 170, t: '[1]', fill: C.greenSoft, stroke: C.green },
+              { x: 386, y: 170, t: '[2]', fill: C.greenSoft, stroke: C.green },
+              { x: 534, y: 170, t: 'prune', fill: C.redSoft, stroke: C.red },
+            ].map((n) => (
+              <g key={`${n.x}-${n.y}`}>
+                <rect x={n.x - 32} y={n.y - 17} width="64" height="34" rx="6" fill={n.fill} stroke={n.stroke} strokeWidth="1.75" />
+                <text x={n.x} y={n.y + 5} textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">
+                  {n.t}
+                </text>
+              </g>
+            ))}
+            <text x="320" y="208" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>
+              Choose (append) → Explore (dfs) → Unchoose (pop)
+            </text>
+          </>
+        );
+      }
+
+      case 9: {
+        // 4x4 Island Grid & 4-dir BFS
+        const grid = [
+          [1, 1, 0, 0],
+          [1, 0, 0, 1],
+          [0, 0, 1, 1],
+          [0, 0, 0, 0],
+        ];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="150" y="26" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Ma trận 4×4 (2 đảo)' : '4×4 Grid (2 islands)'}
+            </text>
+            {grid.map((row, r) =>
+              row.map((val, c) => {
+                const x = 66 + c * 42;
+                const y = 38 + r * 40;
+                const island1 = r <= 1 && c <= 1 && val === 1;
+                const island2 = val === 1 && !island1;
+                return (
+                  <g key={`${r}-${c}`}>
+                    <rect
+                      x={x}
+                      y={y}
+                      width="38"
+                      height="36"
+                      rx="5"
+                      fill={island1 ? C.primarySoft : island2 ? C.greenSoft : C.elevated}
+                      stroke={island1 ? C.primary : island2 ? C.green : C.borderSoft}
+                      strokeWidth={val === 1 ? 1.75 : 1}
+                    />
+                    <text x={x + 19} y={y + 23} textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">
+                      {val}
+                    </text>
+                  </g>
+                );
+              }),
+            )}
+            <text x="456" y="42" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? '4 hướng lan BFS/DFS' : '4-direction BFS/DFS moves'}
+            </text>
+            <rect x="434" y="96" width="44" height="36" rx="6" fill={C.primarySoft} stroke={C.primary} strokeWidth="2" />
+            <text x="456" y="119" textAnchor="middle" fill={C.fg} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">r,c</text>
+            <line x1="456" y1="96" x2="456" y2="68" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            <line x1="456" y1="132" x2="456" y2="160" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            <line x1="434" y1="114" x2="394" y2="114" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            <line x1="478" y1="114" x2="518" y2="114" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            <text x="456" y="186" textAnchor="middle" fill={C.greenText} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">
+              {isVi ? 'visited.add() ngay khi push!' : 'visited.add() ON enqueue!'}
+            </text>
+          </>
+        );
+      }
+
+      case 10: {
+        // Kahn Topo + Dijkstra
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="155" y="28" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? "Kahn's Topo (indegree=0)" : "Kahn's Topo (indegree=0)"}
+            </text>
+            <line x1="94" y1="98" x2="150" y2="98" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            <line x1="192" y1="98" x2="246" y2="98" stroke={C.primary} strokeWidth="2" markerEnd={`url(#${id}-primary)`} />
+            {[
+              { x: 74, label: 'A', deg: 'in:0', ready: true },
+              { x: 171, label: 'B', deg: 'in:1', ready: false },
+              { x: 268, label: 'C', deg: 'in:1', ready: false },
+            ].map((n) => (
+              <g key={n.label}>
+                <circle cx={n.x} cy="98" r="20" fill={n.ready ? C.greenSoft : C.elevated} stroke={n.ready ? C.green : C.border} strokeWidth="2" />
+                <text x={n.x} y="103" textAnchor="middle" fill={C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">{n.label}</text>
+                <text x={n.x} y="138" textAnchor="middle" fill={n.ready ? C.greenText : C.muted} fontSize="11" fontFamily={FONT_MONO}>{n.deg}</text>
+              </g>
+            ))}
+
+            <line x1="320" y1="24" x2="320" y2="196" stroke={C.borderSoft} strokeWidth="1" strokeDasharray="4 4" />
+
+            <text x="480" y="28" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Dijkstra (chọn dist nhỏ nhất)' : 'Dijkstra (min weighted path)'}
+            </text>
+            <line x1="382" y1="112" x2="564" y2="70" stroke={C.border} strokeWidth="1.5" strokeDasharray="4 3" markerEnd={`url(#${id}-muted)`} />
+            <text x="464" y="76" fill={C.muted} fontSize="11" fontFamily={FONT_MONO}>w=4</text>
+            <line x1="382" y1="112" x2="452" y2="152" stroke={C.green} strokeWidth="2.2" markerEnd={`url(#${id}-green)`} />
+            <text x="404" y="148" fill={C.greenText} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">w=1</text>
+            <line x1="490" y1="152" x2="566" y2="82" stroke={C.green} strokeWidth="2.2" markerEnd={`url(#${id}-green)`} />
+            <text x="546" y="132" fill={C.greenText} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">w=2</text>
+
+            <circle cx="364" cy="112" r="18" fill={C.primarySoft} stroke={C.primary} strokeWidth="2" />
+            <text x="364" y="117" textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">0</text>
+            <circle cx="472" cy="158" r="18" fill={C.greenSoft} stroke={C.green} strokeWidth="2" />
+            <text x="472" y="163" textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">2</text>
+            <circle cx="580" cy="68" r="18" fill={C.greenSoft} stroke={C.green} strokeWidth="2" />
+            <text x="580" y="73" textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">1</text>
+            <text x="480" y="198" textAnchor="middle" fill={C.greenText} fontSize="11" fontFamily={FONT_MONO}>dist[1] = min(4, 1+2) = 3</text>
+          </>
+        );
+      }
+
+      case 11: {
+        // DP overlapping subproblems -> dp[] table
+        const dpVals = ['0', '2', '7', '11', '11', '12'];
+        return (
+          <>
+            <ArrowDefs idPrefix={id} />
+            <text x="150" y="28" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Đệ quy thuần (lặp f(3))' : 'Naive recursion (repeats f(3))'}
+            </text>
+            <line x1="150" y1="58" x2="94" y2="108" stroke={C.border} strokeWidth="1.75" />
+            <line x1="150" y1="58" x2="206" y2="108" stroke={C.border} strokeWidth="1.75" />
+            <line x1="94" y1="108" x2="94" y2="160" stroke={C.yellow} strokeWidth="1.75" />
+            <rect x="122" y="42" width="56" height="28" rx="5" fill={C.elevated} stroke={C.border} />
+            <text x="150" y="61" textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO}>f(5)</text>
+            <rect x="66" y="96" width="56" height="28" rx="5" fill={C.elevated} stroke={C.border} />
+            <text x="94" y="115" textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_MONO}>f(4)</text>
+            <rect x="178" y="96" width="56" height="28" rx="5" fill={C.yellowSoft} stroke={C.yellow} strokeWidth="1.75" />
+            <text x="206" y="115" textAnchor="middle" fill={C.yellowText} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">f(3)</text>
+            <rect x="66" y="148" width="56" height="28" rx="5" fill={C.yellowSoft} stroke={C.yellow} strokeWidth="1.75" />
+            <text x="94" y="167" textAnchor="middle" fill={C.yellowText} fontSize="12" fontFamily={FONT_MONO} fontWeight="600">f(3)</text>
+
+            <path d="M 262 110 L 310 110" stroke={C.primary} strokeWidth="2.2" markerEnd={`url(#${id}-primary)`} />
+            <text x="286" y="96" textAnchor="middle" fill={C.primary} fontSize="10" fontFamily={FONT_MONO}>@cache</text>
+
+            <text x="468" y="66" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Bảng dp[] tính đúng 1 lần — O(n)' : 'dp[] computed once — O(n)'}
+            </text>
+            {dpVals.map((val, idx) => {
+              const x = 328 + idx * 47;
+              const isLast = idx === dpVals.length - 1;
+              return (
+                <g key={idx}>
+                  <rect
+                    x={x}
+                    y="88"
+                    width="43"
+                    height="46"
+                    rx="5"
+                    fill={isLast ? C.greenSoft : C.primarySoft}
+                    stroke={isLast ? C.green : C.primary}
+                    strokeWidth={isLast ? 2 : 1.25}
+                  />
+                  <text x={x + 21.5} y="117" textAnchor="middle" fill={isLast ? C.greenText : C.fg} fontSize="13" fontFamily={FONT_MONO} fontWeight="600">
+                    {val}
+                  </text>
+                  <text x={x + 21.5} y="152" textAnchor="middle" fill={C.muted} fontSize="10" fontFamily={FONT_MONO}>
+                    dp[{idx}]
+                  </text>
+                </g>
+              );
+            })}
+          </>
+        );
+      }
+
+      default: {
+        // Week 12: 35-minute 5-stage interview timeline
+        const stages = [
+          { x: 28, w: 96, time: '0–5m', label: isVi ? 'Hỏi rõ đề' : 'Clarify', color: C.elevated, stroke: C.border },
+          { x: 132, w: 108, time: '5–10m', label: isVi ? 'Brute + Pattern' : 'Pattern ID', color: C.primarySoft, stroke: C.primary },
+          { x: 248, w: 158, time: '10–25m', label: isVi ? 'Code Python sạch' : 'Clean Python', color: C.primarySoft, stroke: C.primary },
+          { x: 414, w: 112, time: '25–32m', label: 'Dry-Run', color: C.yellowSoft, stroke: C.yellow },
+          { x: 534, w: 78, time: '32–35m', label: 'Big-O', color: C.greenSoft, stroke: C.green },
+        ];
+        return (
+          <>
+            <text x="320" y="42" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+              {isVi ? 'Nhịp phân bổ chuẩn 35 phút phỏng vấn Medium' : 'Standard 35-minute Medium interview pacing'}
+            </text>
+            {stages.map((st, idx) => (
+              <g key={st.time}>
+                <rect x={st.x} y="76" width={st.w} height="74" rx="8" fill={st.color} stroke={st.stroke} strokeWidth="1.75" />
+                <text x={st.x + st.w / 2} y="106" textAnchor="middle" fill={C.muted} fontSize="11" fontFamily={FONT_MONO} fontWeight="600">
+                  {st.time}
+                </text>
+                <text x={st.x + st.w / 2} y="130" textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_SANS} fontWeight="600">
+                  {st.label}
+                </text>
+                {idx < stages.length - 1 ? (
+                  <text x={st.x + st.w + 4} y="118" textAnchor="middle" fill={C.muted} fontSize="12" fontFamily={FONT_MONO}>›</text>
+                ) : null}
+              </g>
+            ))}
+            <text x="320" y="184" textAnchor="middle" fill={C.fg} fontSize="12" fontFamily={FONT_SANS}>
+              {isVi ? 'Luôn nói to quá trình suy nghĩ — ưu tiên dọn sạch toàn bộ bài Đỏ trước ngày thi' : 'Narrate trade-offs aloud — clear every Red-queue item before interview day'}
+            </text>
+          </>
+        );
+      }
+    }
+  };
+
+  return (
+    <svg
+      viewBox="0 0 640 220"
+      className="h-auto w-full rounded-md border border-border bg-background"
+      role="img"
+      aria-labelledby={`${id}-title ${id}-desc`}
+    >
+      <title id={`${id}-title`}>
+        {isVi ? `Sơ đồ minh họa Tuần ${week}` : `Week ${week} visual schematic`}
+      </title>
+      <desc id={`${id}-desc`}>
+        {isVi ? `Sơ đồ trực quan hóa cấu trúc và thuật toán cốt lõi của Tuần ${week}` : `Visual diagram illustrating the core data structure and algorithm for Week ${week}`}
+      </desc>
+      {renderScene()}
+    </svg>
+  );
+}

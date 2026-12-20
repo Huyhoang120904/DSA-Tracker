@@ -2,7 +2,7 @@ import * as React from 'react';
 import {
   CalendarDays,
   BookOpen,
-  Code2,
+  Network,
   RotateCcw,
   Settings2,
   Sun,
@@ -11,13 +11,14 @@ import {
   X,
   SkipForward,
   Compass,
-  Clock,
+  LayoutDashboard,
   Lock,
 } from 'lucide-react';
 import { Language, RouteKey, ThemeMode } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { BrandIcon } from '@/components/ui/BrandIcon';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/Controls';
 
@@ -49,6 +50,8 @@ interface AppShellProps {
     yellow: number;
     red: number;
     dueCount: number;
+    theoryDone: number;
+    theoryTotal: number;
   };
   toastMessage: string | null;
   children: React.ReactNode;
@@ -77,9 +80,10 @@ export function AppShell({
 
   const navItems: NavItem[] = [
     { key: 'today', label: copy.nav.today, icon: Compass },
+    { key: 'dashboard', label: copy.nav.dashboard, icon: LayoutDashboard },
+    { key: 'course', label: copy.nav.course, icon: Network },
     { key: 'schedule', label: copy.nav.schedule, icon: CalendarDays },
     { key: 'reviews', label: copy.nav.reviews, icon: RotateCcw, badge: stats.dueCount },
-    { key: 'course', label: copy.nav.course, icon: Code2 },
     { key: 'resources', label: copy.nav.resources, icon: BookOpen },
     { key: 'settings', label: copy.nav.settings, icon: Settings2 },
   ];
@@ -94,9 +98,7 @@ export function AppShell({
       {/* Desktop Navigation Rail */}
       <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-rail lg:shrink-0 lg:flex-col border-r border-rail-border bg-rail text-rail-foreground">
         <div className="flex h-header items-center gap-2.5 border-b border-rail-border px-5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <Clock className="h-4 w-4" aria-hidden="true" />
-          </div>
+          <BrandIcon className="h-7 w-7 shrink-0" aria-hidden={true} />
           <span className="text-base font-semibold tracking-tight text-rail-foreground">
             Cadence DSA
           </span>
@@ -133,9 +135,15 @@ export function AppShell({
         </nav>
 
         <div className="border-t border-rail-border p-4">
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-xs text-rail-muted">
-              <span>{copy.nav.mastery}</span>
+              <span>{copy.nav.theoryShort}</span>
+              <span className="font-mono tabular-nums text-rail-foreground">
+                {stats.theoryDone}/{stats.theoryTotal}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs text-rail-muted">
+              <span>{copy.nav.practiceShort}</span>
               <span className="font-mono tabular-nums text-rail-foreground">
                 {stats.green}/{stats.total}
               </span>
@@ -147,7 +155,7 @@ export function AppShell({
               indicatorClassName="bg-status-green"
               label={copy.nav.mastery}
             />
-            <div className="mt-1 flex items-center justify-between font-mono text-xs tabular-nums text-rail-muted">
+            <div className="mt-0.5 flex items-center justify-between font-mono text-xs tabular-nums text-rail-muted">
               <span>{formatHumanDate(startDate, false, lang)}</span>
               <span>→</span>
               <span>{formatHumanDate(endDate, false, lang)}</span>
@@ -167,7 +175,7 @@ export function AppShell({
           <aside className="relative z-10 flex w-64 max-w-[82vw] flex-col border-r border-rail-border bg-rail text-rail-foreground">
             <div className="flex h-header items-center justify-between border-b border-rail-border px-4">
               <span className="flex items-center gap-2 text-base font-semibold">
-                <Clock className="h-4 w-4 text-primary" aria-hidden="true" />
+                <BrandIcon className="h-6 w-6 shrink-0" aria-hidden={true} />
                 Cadence DSA
               </span>
               <button
@@ -232,7 +240,7 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-header items-center justify-between gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur-sm sm:px-4 lg:px-6">
+        <header className="sticky top-0 z-30 flex h-header items-center justify-between gap-2 border-b border-border bg-surface/95 px-3 backdrop-blur-sm sm:px-4 lg:px-6 xl:px-8">
           <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
@@ -279,15 +287,6 @@ export function AppShell({
               </span>
               <span className="sm:hidden">+1d</span>
             </Button>
-
-            <div
-              className="hidden items-center gap-1.5 rounded-md border border-border bg-surface-elevated px-2.5 py-1.5 font-mono text-xs tabular-nums text-foreground md:flex"
-              title={copy.nav.attemptedTitle}
-            >
-              <span>{stats.attempted}</span>
-              <span className="text-muted-foreground">/</span>
-              <span className="text-muted-foreground">{stats.total}</span>
-            </div>
 
             <Button
               variant="outline"
@@ -336,7 +335,7 @@ export function AppShell({
           </div>
         ) : null}
 
-        <main className="mx-auto w-full max-w-[1380px] flex-1 px-4 py-5 lg:px-6 lg:py-6">
+        <main className="w-full flex-1 px-4 py-5 lg:px-6 lg:py-6 xl:px-8">
           {children}
         </main>
       </div>

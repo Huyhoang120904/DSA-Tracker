@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { MotionConfig } from 'framer-motion';
-import { RouteKey } from '@/data/types';
+import { RouteKey, StudyStep } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
 import { findDayIndexForDate } from '@/lib/scheduler';
 import { useCourseStore } from '@/hooks/useCourseStore';
@@ -8,9 +8,10 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { AccessKeyGate } from '@/components/auth/AccessKeyGate';
 import { AppShell } from '@/components/layout/AppShell';
 import { TodayView } from '@/pages/TodayView';
+import { DashboardView } from '@/pages/DashboardView';
 import { ScheduleView } from '@/pages/ScheduleView';
 import { ReviewsView } from '@/pages/ReviewsView';
-import { CourseView } from '@/pages/CourseView';
+import { CourseHubTab, CourseView } from '@/pages/CourseView';
 import { ResourcesView } from '@/pages/ResourcesView';
 import { SettingsExportsView } from '@/pages/SettingsExportsView';
 
@@ -23,6 +24,16 @@ export function App() {
     findDayIndexForDate(store.schedule, store.todayISO),
   );
   const [selectedProblemId, setSelectedProblemId] = React.useState<string | null>(null);
+  const [studyStep, setStudyStep] = React.useState<StudyStep>(() => {
+    const idx = findDayIndexForDate(store.schedule, store.todayISO);
+    const wk = store.schedule.days[idx]?.week ?? 1;
+    return store.state.completedTheoryWeeks.includes(wk) ? 'practice' : 'theory';
+  });
+  const [courseTab, setCourseTab] = React.useState<CourseHubTab>('mindmap');
+  const [courseFocusWeek, setCourseFocusWeek] = React.useState<number>(() => {
+    const idx = findDayIndexForDate(store.schedule, store.todayISO);
+    return store.schedule.days[idx]?.week ?? 1;
+  });
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
   const toastTimerRef = React.useRef<number | null>(null);
 
@@ -40,12 +51,46 @@ export function App() {
 
   const handleOpenDayProblem = (dayIndex: number, problemId?: string) => {
     setSelectedDayIndex(dayIndex);
-    if (problemId) setSelectedProblemId(problemId);
-    else {
-      const first = store.schedule.days[dayIndex]?.problems[0];
-      setSelectedProblemId(first?.id ?? null);
+    if (problemId) {
+      setSelectedProblemId(problemId);
+      setStudyStep('practice');
+    } else {
+      const targetDay = store.schedule.days[dayIndex];
+      setSelectedProblemId(targetDay?.problems[0]?.id ?? null);
+      const wk = targetDay?.week ?? 1;
+      setStudyStep(store.state.completedTheoryWeeks.includes(wk) ? 'practice' : 'theory');
     }
     setActiveRoute('today');
+  };
+
+  const handleOpenWeekPractice = (week: number) => {
+    const first = store.schedule.days.find((d) => d.week === week);
+    if (!first) return;
+    setSelectedDayIndex(first.dayIndex);
+    setSelectedProblemId(first.problems[0]?.id ?? null);
+    setStudyStep('practice');
+    setActiveRoute('today');
+  };
+
+  const handleOpenWeekTheory = (week: number) => {
+    setCourseFocusWeek(week);
+    setCourseTab('theory');
+    setActiveRoute('course');
+  };
+
+  const handleOpenMindmap = (week: number) => {
+    setCourseFocusWeek(week);
+    setCourseTab('mindmap');
+    setActiveRoute('course');
+  };
+
+  const handleCompleteTheoryAndPractice = (week: number) => {
+    const wasDone = store.state.completedTheoryWeeks.includes(week);
+    store.markTheoryWeekDone(week);
+    setStudyStep('practice');
+    if (!wasDone) {
+      notify(copy.toasts.theoryMarkedDone(week));
+    }
   };
 
   const handleSkipToday = () => {
@@ -126,9 +171,26 @@ export function App() {
             selectedDayIndex={selectedDayIndex}
             selectedProblemId={selectedProblemId}
             completedCsWeeks={store.state.completedCsWeeks}
+            completedTheoryWeeks={store.state.completedTheoryWeeks}
+            bookmarkedResourceIds={store.state.bookmarkedResourceIds}
+            studyStep={studyStep}
+            onChangeStudyStep={setStudyStep}
+            onToggleTheoryWeek={store.toggleTheoryWeek}
+            onCompleteTheoryAndPractice={handleCompleteTheoryAndPractice}
+            onOpenMindmap={handleOpenMindmap}
+            onToggleBookmark={store.toggleBookmark}
+            onOpenResources={() => setActiveRoute('resources')}
             onSelectDay={(dayIdx) => {
+              const prevWeek = store.schedule.days[selectedDayIndex]?.week;
+              const nextDay = store.schedule.days[dayIdx];
+              const nextWeek = nextDay?.week ?? 1;
               setSelectedDayIndex(dayIdx);
-              setSelectedProblemId(store.schedule.days[dayIdx]?.problems[0]?.id ?? null);
+              setSelectedProblemId(nextDay?.problems[0]?.id ?? null);
+              if (nextWeek !== prevWeek) {
+                setStudyStep(
+                  store.state.completedTheoryWeeks.includes(nextWeek) ? 'practice' : 'theory',
+                );
+              }
             }}
             onSelectProblem={setSelectedProblemId}
             onJumpToToday={handleJumpToToday}
@@ -143,6 +205,39 @@ export function App() {
             onToggleEdgeCase={store.toggleEdgeCase}
             onLogSeconds={store.logTimerSeconds}
             onToggleCoreCsWeek={store.toggleCoreCsWeek}
+          />
+        ) : null}
+
+        {activeRoute === 'dashboard' ? (
+          <DashboardView
+            schedule={store.schedule}
+            progress={store.state.progress}
+            reviewBuckets={store.reviewBuckets}
+            completedTheoryWeeks={store.state.completedTheoryWeeks}
+            completedCsWeeks={store.state.completedCsWeeks}
+            todayISO={store.todayISO}
+            lang={store.lang}
+            onOpenToday={(dayIndex, problemId, step) => {
+              const targetIndex =
+                dayIndex ?? findDayIndexForDate(store.schedule, store.todayISO);
+              const targetDay = store.schedule.days[targetIndex];
+              setSelectedDayIndex(targetIndex);
+              setSelectedProblemId(problemId ?? targetDay?.problems[0]?.id ?? null);
+              if (step) {
+                setStudyStep(step);
+              } else {
+                const wk = targetDay?.week ?? 1;
+                setStudyStep(
+                  store.state.completedTheoryWeeks.includes(wk) ? 'practice' : 'theory',
+                );
+              }
+              setActiveRoute('today');
+            }}
+            onOpenWeekTheory={handleOpenWeekTheory}
+            onOpenWeekPractice={handleOpenWeekPractice}
+            onOpenProblem={handleOpenDayProblem}
+            onOpenReviews={() => setActiveRoute('reviews')}
+            onOpenMindmap={() => handleOpenMindmap(activeDay?.week ?? 1)}
           />
         ) : null}
 
@@ -189,10 +284,16 @@ export function App() {
         {activeRoute === 'course' ? (
           <CourseView
             progress={store.state.progress}
-            completedCsWeeks={store.state.completedCsWeeks}
+            completedTheoryWeeks={store.state.completedTheoryWeeks}
+            bookmarkedResourceIds={store.state.bookmarkedResourceIds}
+            activeWeek={activeDay?.week ?? 1}
+            initialTab={courseTab}
+            initialWeek={courseFocusWeek}
             lang={store.lang}
-            onOpenWeek={(dayIdx) => handleOpenDayProblem(dayIdx)}
-            onToggleCoreCsWeek={store.toggleCoreCsWeek}
+            onToggleTheoryWeek={store.toggleTheoryWeek}
+            onOpenWeekPractice={handleOpenWeekPractice}
+            onToggleBookmark={store.toggleBookmark}
+            onOpenResources={() => setActiveRoute('resources')}
           />
         ) : null}
 

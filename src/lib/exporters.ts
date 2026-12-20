@@ -366,6 +366,9 @@ export function parseImportedJSON(
       completedCsWeeks: Array.isArray(parsed.completedCsWeeks)
         ? parsed.completedCsWeeks.filter((w): w is number => typeof w === 'number' && w >= 1 && w <= 12)
         : [],
+      completedTheoryWeeks: Array.isArray(parsed.completedTheoryWeeks)
+        ? parsed.completedTheoryWeeks.filter((w): w is number => typeof w === 'number' && w >= 1 && w <= 12)
+        : [],
     };
 
     return { ok: true, state: cleanState };

@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { Lock, Eye, EyeOff, Sun, Moon, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, Sun, Moon, AlertTriangle, ArrowRight } from 'lucide-react';
 import { Language, ThemeMode } from '@/data/types';
 import { AuthErrorCode } from '@/hooks/useAuthSession';
 import { getCopy } from '@/lib/i18n';
+import { BrandIcon } from '@/components/ui/BrandIcon';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 
@@ -82,9 +83,7 @@ export function AccessKeyGate({
           className="w-full max-w-sm rounded-lg border border-border bg-surface p-6"
         >
           <div className="mb-5 flex flex-col gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-soft text-primary">
-              <Lock className="h-5 w-5" aria-hidden="true" />
-            </div>
+            <BrandIcon className="h-10 w-10 shrink-0" aria-hidden={true} />
             <div className="flex flex-col gap-1">
               <h1
                 id="access-gate-title"

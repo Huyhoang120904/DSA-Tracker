@@ -8,7 +8,99 @@ export type ThemeMode = 'dark' | 'light';
 
 export type Language = 'vi' | 'en';
 
-export type RouteKey = 'today' | 'schedule' | 'reviews' | 'course' | 'resources' | 'settings';
+export type RouteKey = 'today' | 'dashboard' | 'schedule' | 'reviews' | 'course' | 'resources' | 'settings';
+
+export type StudyStep = 'theory' | 'practice';
+
+export type CurriculumPhaseId = 1 | 2 | 3 | 4;
+
+export interface BilingualText {
+  vi: string;
+  en: string;
+}
+
+export interface CurriculumPhase {
+  id: CurriculumPhaseId;
+  weeks: number[];
+  title: BilingualText;
+  subtitle: BilingualText;
+}
+
+export interface TheorySignalRow {
+  signal: BilingualText;
+  pattern: string;
+  complexity: string;
+  why: BilingualText;
+}
+
+export interface TheoryComplexityRow {
+  operation: string;
+  average: string;
+  worst: string;
+  note: BilingualText;
+}
+
+export interface TheoryDeepSection {
+  id: string;
+  title: BilingualText;
+  explanation: BilingualText;
+  bullets: BilingualText[];
+  keyInsight: BilingualText;
+  codeExample?: {
+    title: BilingualText;
+    code: string;
+    complexity: string;
+  };
+  complexityTable?: TheoryComplexityRow[];
+}
+
+export interface TheoryBlogQuote {
+  id: string;
+  quote: BilingualText;
+  takeaway: BilingualText;
+  sourceName: string;
+  articleTitle: string;
+  url: string;
+  resourceId?: string;
+}
+
+export interface TheoryCheckQuestion {
+  id: string;
+  question: BilingualText;
+  answer: BilingualText;
+}
+
+export interface WeekTheoryModule {
+  week: number;
+  phase: CurriculumPhaseId;
+  prerequisites: number[];
+  readMinutes: number;
+  shortLabel: BilingualText;
+  mentalModel: BilingualText;
+  analogy: BilingualText;
+  diagramCaption: BilingualText;
+  whenToUse: TheorySignalRow[];
+  coreTemplate: {
+    title: BilingualText;
+    code: string;
+  };
+  dryRun: {
+    input: string;
+    steps: BilingualText[];
+    output: string;
+  };
+  pitfalls: BilingualText[];
+  deepDiveSections: TheoryDeepSection[];
+  blogQuotes: TheoryBlogQuote[];
+  miniQuiz: TheoryCheckQuestion[];
+  resourceIds: string[];
+}
+
+export interface MindmapNodeLayout {
+  week: number;
+  cx: number;
+  y: number;
+}
 
 export type ResourceCategory =
   | 'Official Docs'
@@ -138,6 +230,7 @@ export interface CourseStoreState {
   progress: Record<string, ProblemProgress>;
   bookmarkedResourceIds: string[];
   completedCsWeeks: number[];
+  completedTheoryWeeks: number[];
 }
 
 export interface ReviewBucketItem {

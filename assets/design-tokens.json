@@ -116,6 +116,10 @@
     "buttonHeightMd": { "$value": "2.25rem", "$type": "dimension" },
     "buttonHeightLg": { "$value": "2.5rem", "$type": "dimension" },
     "timerRingSize": { "$value": "7.5rem", "$type": "dimension" },
+    "theoryMeasure": { "$value": "72ch", "$type": "dimension" },
+    "mindmapNodeRadius": { "$value": "0.5rem", "$type": "dimension" },
+    "mindmapEdgeWidth": { "$value": "1.75px", "$type": "dimension" },
+    "mindmapEdgeActiveWidth": { "$value": "2.5px", "$type": "dimension" },
     "focusRingWidth": { "$value": "2px", "$type": "dimension" }
   }
 }

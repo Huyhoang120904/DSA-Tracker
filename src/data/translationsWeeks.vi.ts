@@ -281,4 +281,11 @@ export const RESOURCES_VI: Record<string, string> = {
   'realpython-memory': 'Giải thích reference counting, garbage collection, tính mutable và tác động của GIL.',
   'tih-behavioral': 'Cách kể chuyện thực tập, đồ án và xử lý bất đồng rõ ràng bằng khung STAR.',
   'pramp': 'Luyện phỏng vấn nói to dưới đồng hồ 45 phút thật với lập trình viên khác.',
+  'python-tutor': 'Chạy từng dòng code Python để soi trực tiếp call stack, vùng nhớ heap, tham chiếu và cách con trỏ thay đổi.',
+  'vnoi-wiki': 'Thư viện thuật toán tiếng Việt đầy đủ về tìm kiếm nhị phân, stack, cây, đồ thị, quay lui và quy hoạch động kèm chứng minh rõ ràng.',
+  'tih-array': 'Cẩm nang phỏng vấn trọng tâm cho duyệt mảng, prefix sum, two pointers, sliding window và các lỗi biên thường gặp.',
+  'tih-stack': 'Hướng dẫn ngắn gọn về mô hình LIFO, kiểm tra ngoặc, lưu trạng thái và kỹ thuật monotonic stack trong phỏng vấn.',
+  'tih-tree': 'Tổng hợp thiết yếu về duyệt cây DFS/BFS, tính chất sắp thứ tự của BST, bất biến đệ quy và các trường hợp biên hay bị sót.',
+  'tih-graph': 'Tài liệu thực chiến về danh sách kề, bài toán lưới ma trận, mẫu BFS/DFS, phát hiện chu trình và sắp xếp topo.',
+  'tih-dp': 'Cách nhận diện bài toán con trùng lặp, xác định trạng thái/công thức chuyển và đi mượt mà từ memoization sang tabulation.',
 };

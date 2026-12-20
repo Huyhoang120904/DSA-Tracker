@@ -3,12 +3,15 @@ import { Difficulty, Language, ResourceCategory } from '@/data/types';
 export interface UICopy {
   nav: {
     today: string;
+    dashboard: string;
     schedule: string;
     reviews: string;
     course: string;
     resources: string;
     settings: string;
     mastery: string;
+    theoryShort: string;
+    practiceShort: string;
     openMenu: string;
     closeMenu: string;
     weekLabel: (w: number) => string;
@@ -39,6 +42,92 @@ export interface UICopy {
     legendRedo: string;
     legendWeekend: string;
     weekPrefix: string;
+    prevWeekAria: string;
+    nextWeekAria: string;
+    expand12Weeks: string;
+    collapse12Weeks: string;
+    theoryDoneTag: string;
+    theoryUnreadTag: string;
+    weekProgress: (done: number, total: number) => string;
+    weekendTagSat: string;
+    weekendTagSun: string;
+  };
+  stepper: {
+    ariaLabel: string;
+    step1Title: (w: number) => string;
+    step1Meta: (m: number) => string;
+    step1DoneMeta: string;
+    step2Title: string;
+    step2Meta: (done: number, total: number) => string;
+    reviewTheoryPrompt: (w: number) => string;
+    reviewTheoryBtn: string;
+  };
+  theory: {
+    readMinutes: (m: number) => string;
+    markRead: string;
+    markedRead: string;
+    openMindmap: string;
+    mentalModelTitle: string;
+    analogyLabel: string;
+    diagramTitle: string;
+    signalsTitle: string;
+    colSignal: string;
+    colPattern: string;
+    colComplexity: string;
+    templateTitle: string;
+    dryRunTitle: string;
+    dryRunInput: string;
+    dryRunOutput: string;
+    pitfallsTitle: string;
+    proceedCta: (n: number) => string;
+    proceedCtaWeek: (w: number) => string;
+    alreadyReadHint: string;
+    prevWeek: string;
+    nextWeek: string;
+    prerequisitesLabel: string;
+    navMentalModel: string;
+    navDeepDive: string;
+    navQuotes: string;
+    navPatterns: string;
+    navQuiz: string;
+    navResources: string;
+    deepDiveTitle: string;
+    keyInsightLabel: string;
+    colOperation: string;
+    colAverage: string;
+    colWorst: string;
+    colNote: string;
+    quotesTitle: string;
+    quotesSubtitle: string;
+    quoteApplyLabel: string;
+    readOriginalArticle: string;
+    quizTitle: string;
+    quizSubtitle: string;
+    revealAnswer: string;
+    hideAnswer: string;
+    resourcesTitle: string;
+    resourcesSubtitle: string;
+    openAllResources: (n: number) => string;
+  };
+  mindmap: {
+    viewDiagram: string;
+    viewList: string;
+    legendTheoryDone: string;
+    legendInProgress: string;
+    legendMastered: string;
+    legendPrereq: string;
+    inspectorPrereqs: string;
+    inspectorNoPrereqs: string;
+    inspectorUnlocks: string;
+    inspectorFinalNode: string;
+    inspectorFocusPatterns: string;
+    inspectorTheoryStatus: string;
+    inspectorPracticeStatus: string;
+    inspectorReadTheory: (w: number) => string;
+    inspectorStartPractice: (w: number) => string;
+    diagramHint: string;
+    diagramAria: string;
+    phaseLabel: (id: number) => string;
   };
   timer: {
     ariaLabel: string;
@@ -103,6 +192,70 @@ export interface UICopy {
     practicePrompt: string;
     talkAloudTitle: string;
     talkAloudSteps: string[];
+  };
+  dashboard: {
+    title: string;
+    subtitle: string;
+    nextActionTitle: string;
+    nextReviewTitle: (n: number) => string;
+    nextReviewDesc: string;
+    nextReviewBtn: string;
+    nextTheoryTitle: (w: number, name: string) => string;
+    nextTheoryDesc: string;
+    nextTheoryBtn: string;
+    nextPracticeTitle: (d: number, rem: number) => string;
+    nextPracticeDesc: string;
+    nextPracticeBtn: string;
+    nextDoneTitle: string;
+    nextDoneDesc: string;
+    nextDoneBtn: string;
+    paceCourseDay: (d: number, total: number) => string;
+    paceProjectedEnd: (date: string) => string;
+    paceShifted: (n: number) => string;
+    metricPractice: string;
+    metricTheory: string;
+    metricCoreCs: string;
+    metricStudyTime: string;
+    minutesUnit: (m: number) => string;
+    phasesTitle: string;
+    phasesSubtitle: string;
+    openMindmapBtn: string;
+    openTheoryAria: (w: number) => string;
+    openPracticeAria: (w: number) => string;
+    masteryMixTitle: string;
+    legendMastered: string;
+    legendYellow: string;
+    legendRed: string;
+    legendUnstarted: string;
+    difficultyHeading: string;
+    attentionTitle: string;
+    attentionEmptyTitle: string;
+    attentionEmptyDesc: string;
+    attentionActionBtn: string;
+    viewAllReviewsBtn: string;
+    activityTitle: string;
+    streakLabel: (d: number) => string;
+    activeDaysLabel: (d: number) => string;
+    activityEmptyHint: string;
+    activityCountAria: (date: string, n: number) => string;
+    charts: {
+      paceTitle: string;
+      tabBurnUp: string;
+      tabColumns: string;
+      legendPlanned: string;
+      legendAttempted: string;
+      legendMastered: string;
+      burnUpHint: string;
+      columnsHint: string;
+      radarTitle: string;
+      radarSubtitle: string;
+      radarReadiness: string;
+      radarMastery: string;
+      radarAxisDetail: (mastered: number, total: number, tDone: number, tTotal: number) => string;
+      donutCenterLabel: string;
+      weekTooltip: (w: number, planned: number, attempted: number, mastered: number) => string;
+      activityAxisUnit: string;
+    };
   };
   schedule: {
     title: string;
@@ -179,6 +332,8 @@ export interface UICopy {
   course: {
     title: string;
     subtitle: string;
+    tabMindmap: string;
+    tabTheory: string;
     tabWeeks: string;
     tabPython: string;
     tried: (n: number) => string;
@@ -245,6 +400,7 @@ export interface UICopy {
     ratedGreen: string;
     ratedYellow: string;
     ratedRed: string;
+    theoryMarkedDone: (w: number) => string;
     reviewUpdated: (label: string) => string;
     restoredDate: (iso: string) => string;
     markedOffDate: (iso: string) => string;
@@ -285,12 +441,15 @@ export const UI_COPY: Record<Language, UICopy> = {
   vi: {
     nav: {
       today: 'Hôm nay',
+      dashboard: 'Tổng quan',
       schedule: 'Lịch & Ngày học',
       reviews: 'Ôn tập',
-      course: 'Lộ trình & Python',
+      course: 'Mindmap & Lý thuyết',
       resources: 'Tài liệu & Blog',
       settings: 'Xuất file & Cài đặt',
       mastery: 'Thành thạo',
+      theoryShort: 'Lý thuyết',
+      practiceShort: 'Thực hành',
       openMenu: 'Mở menu điều hướng',
       closeMenu: 'Đóng menu điều hướng',
       weekLabel: (w) => `Tuần ${w} / 12`,
@@ -313,14 +472,100 @@ export const UI_COPY: Record<Language, UICopy> = {
       mock: 'Thi thử',
     },
     timetable: {
-      ariaLabel: 'Thanh nhịp lộ trình 12 tuần',
-      title: 'Nhịp học 12 Tuần',
+      ariaLabel: 'Thanh tiến độ tuần hiện tại',
+      title: 'Nhịp học Tuần',
       shifted: (n) => `dời ${n} ngày`,
       legendMastered: 'Thành thạo',
       legendPlus3: '+3 ngày',
       legendRedo: 'Làm lại',
       legendWeekend: 'T7/CN',
       weekPrefix: 'T',
+      prevWeekAria: 'Chuyển sang tuần trước',
+      nextWeekAria: 'Chuyển sang tuần sau',
+      expand12Weeks: 'Xem cả 12 tuần',
+      collapse12Weeks: 'Thu gọn 12 tuần',
+      theoryDoneTag: 'Lý thuyết xong',
+      theoryUnreadTag: 'Chưa đọc lý thuyết',
+      weekProgress: (done, total) => `${done}/${total} bài`,
+      weekendTagSat: 'T7',
+      weekendTagSun: 'CN',
+    },
+    stepper: {
+      ariaLabel: 'Luồng học 2 bước: Lý thuyết trước, Thực hành sau',
+      step1Title: (w) => `Bước 1 · Lý thuyết Tuần ${w}`,
+      step1Meta: (m) => `~${m} phút · Sơ đồ & Pattern`,
+      step1DoneMeta: 'Đã đọc xong · Xem lại bất cứ lúc nào',
+      step2Title: 'Bước 2 · Thực hành LeetCode',
+      step2Meta: (done, total) => `${done}/${total} bài hôm nay đã xanh`,
+      reviewTheoryPrompt: (w) => `Quên trực giác hoặc khung code Tuần ${w}?`,
+      reviewTheoryBtn: 'Xem Lý thuyết',
+    },
+    theory: {
+      readMinutes: (m) => `~${m} phút đọc`,
+      markRead: 'Đánh dấu đã hiểu',
+      markedRead: 'Đã hiểu lý thuyết',
+      openMindmap: 'Xem Mindmap',
+      mentalModelTitle: 'Hình dung trực giác',
+      analogyLabel: 'Ví dụ đời thực:',
+      diagramTitle: 'Sơ đồ minh họa',
+      signalsTitle: 'Nhận diện tín hiệu đề bài → Chọn Pattern',
+      colSignal: 'Tín hiệu trong đề',
+      colPattern: 'Pattern & Công cụ',
+      colComplexity: 'Time / Space',
+      templateTitle: 'Khung code Python chuẩn',
+      dryRunTitle: 'Chạy tay từng bước (Dry-Run)',
+      dryRunInput: 'Đầu vào:',
+      dryRunOutput: 'Kết quả:',
+      pitfallsTitle: 'Bẫy hay mắc khi phỏng vấn',
+      proceedCta: (n) => `Đã hiểu lý thuyết → Vào Thực hành LeetCode (${n} bài)`,
+      proceedCtaWeek: (w) => `Vào Thực hành LeetCode Tuần ${w}`,
+      alreadyReadHint: 'Bạn có thể quay lại xem sơ đồ & khung code bất cứ lúc nào khi đang luyện bài.',
+      prevWeek: 'Tuần trước',
+      nextWeek: 'Tuần sau',
+      prerequisitesLabel: 'Nền tảng trước:',
+      navMentalModel: 'Trực giác',
+      navDeepDive: 'Kiến thức sâu',
+      navQuotes: 'Trích dẫn Blog',
+      navPatterns: 'Pattern & Code',
+      navQuiz: 'Tự kiểm tra',
+      navResources: 'Tài liệu',
+      deepDiveTitle: 'Giải thích chi tiết từng khái niệm',
+      keyInsightLabel: 'Điểm mấu chốt:',
+      colOperation: 'Thao tác',
+      colAverage: 'Trung bình',
+      colWorst: 'Xấu nhất',
+      colNote: 'Lưu ý',
+      quotesTitle: 'Trích dẫn & Góc nhìn từ Blog kỹ thuật uy tín',
+      quotesSubtitle: 'Các nguyên lý cốt lõi trích chọn từ tài liệu chính thức & blog phỏng vấn hàng đầu giúp bạn hiểu sâu bản chất.',
+      quoteApplyLabel: 'Áp dụng phỏng vấn:',
+      readOriginalArticle: 'Đọc bài gốc',
+      quizTitle: 'Tự kiểm tra nhanh trước khi vào LeetCode',
+      quizSubtitle: 'Tự trả lời trong đầu rồi mới mở đáp án — nắm chắc phần này là bạn đã sẵn sàng code!',
+      revealAnswer: 'Xem đáp án',
+      hideAnswer: 'Ẩn đáp án',
+      resourcesTitle: 'Blog, Tài liệu & Trực quan hóa cho tuần này',
+      resourcesSubtitle: 'Đọc thêm hoặc mở công cụ mô phỏng trực quan nếu bạn muốn đào sâu trước khi thực hành.',
+      openAllResources: (n) => `Xem kho ${n} tài liệu`,
+    },
+    mindmap: {
+      viewDiagram: 'Sơ đồ Phụ thuộc',
+      viewList: 'Danh sách 4 Giai đoạn',
+      legendTheoryDone: 'Lý thuyết xong',
+      legendInProgress: 'Đang học',
+      legendMastered: 'Thành thạo',
+      legendPrereq: 'Chuỗi tiên quyết',
+      inspectorPrereqs: 'Cần biết trước',
+      inspectorNoPrereqs: 'Điểm xuất phát — không cần kiến thức tiên quyết.',
+      inspectorUnlocks: 'Mở khóa tiếp theo',
+      inspectorFinalNode: 'Đích cuối lộ trình 12 tuần.',
+      inspectorFocusPatterns: 'Pattern trọng tâm',
+      inspectorTheoryStatus: 'Lý thuyết',
+      inspectorPracticeStatus: 'Thực hành',
+      inspectorReadTheory: (w) => `Đọc Lý thuyết Tuần ${w}`,
+      inspectorStartPractice: (w) => `Vào Thực hành Tuần ${w}`,
+      diagramHint: 'Chọn hoặc rê chuột lên một tuần để làm sáng chuỗi điều kiện tiên quyết.',
+      diagramAria: 'Mindmap phụ thuộc 12 tuần Cadence DSA',
+      phaseLabel: (id) => `Giai đoạn ${id}`,
     },
     timer: {
       ariaLabel: 'Đồng hồ quy tắc 20 phút',
@@ -391,6 +636,70 @@ export const UI_COPY: Record<Language, UICopy> = {
         'Code Python sạch, đặt tên biến dễ hiểu.',
         'Chạy tay các edge cases trước khi nói xong.',
       ],
+    },
+    dashboard: {
+      title: 'Tổng quan tiến độ',
+      subtitle: 'Nhìn nhanh nhịp học 12 tuần, độ phủ lý thuyết, phân bố bài tập và các điểm cần ưu tiên.',
+      nextActionTitle: 'Bước tiếp theo gợi ý',
+      nextReviewTitle: (n) => `Dọn ${n} bài ôn tập đến hạn`,
+      nextReviewDesc: 'Gợi nhớ lại các bài Vàng/Đỏ trước để giữ trí nhớ pattern bền vững.',
+      nextReviewBtn: 'Mở hàng đợi ôn tập',
+      nextTheoryTitle: (w, name) => `Đọc Lý thuyết Tuần ${w}: ${name}`,
+      nextTheoryDesc: 'Xem sơ đồ trực quan, trích dẫn blog và tự kiểm tra nhanh trước khi vào LeetCode.',
+      nextTheoryBtn: 'Vào Bước 1 · Lý thuyết',
+      nextPracticeTitle: (d, rem) => `Ngày ${d}/84 · Còn ${rem} bài hôm nay`,
+      nextPracticeDesc: 'Bật đồng hồ quy tắc 20 phút, nói to từng bước và ghi 1 dòng dấu hiệu pattern.',
+      nextPracticeBtn: 'Vào Thực hành Hôm nay',
+      nextDoneTitle: 'Hoàn thành xuất sắc lộ trình 12 tuần!',
+      nextDoneDesc: 'Bạn đã phủ xanh toàn bộ 96 bài. Duy trì ôn tập bài Đỏ/Vàng và luyện nói mock 35 phút.',
+      nextDoneBtn: 'Xem lại Mindmap',
+      paceCourseDay: (d, total) => `Ngày ${d}/${total}`,
+      paceProjectedEnd: (date) => `Dự kiến xong ${date}`,
+      paceShifted: (n) => `dời ${n} ngày`,
+      metricPractice: 'Thực hành xanh',
+      metricTheory: 'Lý thuyết',
+      metricCoreCs: 'Core CS',
+      metricStudyTime: 'Thời gian bấm giờ',
+      minutesUnit: (m) => `${m} phút`,
+      phasesTitle: 'Tiến độ 4 Giai đoạn & 12 Tuần',
+      phasesSubtitle: 'Bấm vào trạng thái Lý thuyết hoặc từng tuần để nhảy thẳng vào học.',
+      openMindmapBtn: 'Mở Mindmap',
+      openTheoryAria: (w) => `Đọc lý thuyết Tuần ${w}`,
+      openPracticeAria: (w) => `Vào thực hành Tuần ${w}`,
+      masteryMixTitle: 'Phân bố trạng thái & Độ khó',
+      legendMastered: 'Thành thạo',
+      legendYellow: 'Ôn +3d',
+      legendRed: 'Làm lại',
+      legendUnstarted: 'Chưa làm',
+      difficultyHeading: 'Theo độ khó',
+      attentionTitle: 'Cần ưu tiên ôn tập',
+      attentionEmptyTitle: 'Chưa có bài Vàng/Đỏ nào',
+      attentionEmptyDesc: 'Các bài cần ôn lại hoặc quá hạn sẽ tự hiện ở đây để bạn xử lý nhanh.',
+      attentionActionBtn: 'Luyện',
+      viewAllReviewsBtn: 'Tất cả ôn tập',
+      activityTitle: 'Nhịp học 14 ngày gần nhất',
+      streakLabel: (d) => `Chuỗi ${d} ngày`,
+      activeDaysLabel: (d) => `${d}/14 ngày có học`,
+      activityEmptyHint: 'Chấm bài đầu tiên trong mục Hôm nay để bắt đầu ghi nhận nhịp học.',
+      activityCountAria: (date, n) => `${date}: ${n} bài đã chấm`,
+      charts: {
+        paceTitle: 'Biểu đồ tiến độ 12 Tuần',
+        tabBurnUp: 'Tích lũy (Burn-Up)',
+        tabColumns: 'Cột chồng theo tuần',
+        legendPlanned: 'Kế hoạch',
+        legendAttempted: 'Đã làm',
+        legendMastered: 'Thành thạo',
+        burnUpHint: 'Rê chuột hoặc bấm vào từng tuần (T1–T12) để xem đối chiếu kế hoạch.',
+        columnsHint: 'Bấm vào cột bất kỳ để mở tuần đó; chấm xanh dưới trục là đã xong Lý thuyết.',
+        radarTitle: 'Biểu đồ Năng lực 8 Nhóm DSA',
+        radarSubtitle: 'So sánh độ phủ Lý thuyết + Đã làm với mức Thành thạo thực tế.',
+        radarReadiness: 'Sẵn sàng (LT + Thử)',
+        radarMastery: 'Thành thạo xanh',
+        radarAxisDetail: (mastered, total, tDone, tTotal) => `Xanh ${mastered}/${total} · Lý thuyết ${tDone}/${tTotal}`,
+        donutCenterLabel: 'thành thạo',
+        weekTooltip: (w, planned, attempted, mastered) => `T${w}: Kế hoạch ${planned} · Đã làm ${attempted} · Xanh ${mastered}`,
+        activityAxisUnit: 'bài',
+      },
     },
     schedule: {
       title: 'Lịch học & Danh sách ngày',
@@ -470,10 +779,12 @@ export const UI_COPY: Record<Language, UICopy> = {
       emptyMastDesc: 'Chấm Xanh sau khi tự giải trôi chảy không nhìn lời giải để lưu vào kho này.',
     },
     course: {
-      title: 'Lộ trình & Bộ công cụ Python',
-      subtitle: 'Theo dõi tiến độ cả 12 tuần và ôn nhanh các cấu trúc có sẵn trong Python cho phỏng vấn.',
+      title: 'Mindmap & Lý thuyết',
+      subtitle: 'Nhìn toàn cảnh phụ thuộc 12 tuần, nắm chắc trực giác từng chủ đề trước khi luyện LeetCode.',
+      tabMindmap: 'Mindmap Phụ thuộc',
+      tabTheory: 'Lý thuyết 12 Tuần',
       tabWeeks: 'Chương trình 12 Tuần',
-      tabPython: 'Bộ công cụ Python Ngày 0',
+      tabPython: 'Python & Big-O',
       tried: (n) => `${n} đã thử`,
       openBtn: 'Mở',
       bigOTitle: 'Kích thước input (n) → Độ phức tạp mong đợi',
@@ -546,6 +857,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       ratedGreen: 'Đã chấm Xanh — xóa khỏi hàng đợi ôn tập.',
       ratedYellow: 'Đã chấm Vàng — tự xếp lịch ôn lại sau +3 ngày.',
       ratedRed: 'Đã chấm Đỏ — xếp lịch làm lại sau +3 ngày & +7 ngày.',
+      theoryMarkedDone: (w) => `Đã hoàn thành Lý thuyết Tuần ${w} — chuyển sang Thực hành LeetCode.`,
       reviewUpdated: (l) => `Đã cập nhật trạng thái ôn tập: ${l}.`,
       restoredDate: (iso) => `Đã khôi phục ngày ${iso} — lịch học đã tính lại.`,
       markedOffDate: (iso) => `Đã đánh dấu nghỉ ${iso} — các buổi sau tự dời +1 ngày.`,
@@ -584,12 +896,15 @@ export const UI_COPY: Record<Language, UICopy> = {
   en: {
     nav: {
       today: 'Today',
+      dashboard: 'Dashboard',
       schedule: 'Schedule & Dates',
       reviews: 'Reviews',
-      course: 'Course & Python',
+      course: 'Mindmap & Theory',
       resources: 'Docs & Blogs',
       settings: 'Exports & Settings',
       mastery: 'Mastery',
+      theoryShort: 'Theory',
+      practiceShort: 'Practice',
       openMenu: 'Open navigation menu',
       closeMenu: 'Close navigation menu',
       weekLabel: (w) => `Week ${w} / 12`,
@@ -612,14 +927,100 @@ export const UI_COPY: Record<Language, UICopy> = {
       mock: 'Mock',
     },
     timetable: {
-      ariaLabel: '12-Week Timetable Rhythm Strip',
-      title: '12-Week Cadence',
+      ariaLabel: 'Current week cadence strip',
+      title: 'Current Week',
       shifted: (n) => `${n} shifted`,
       legendMastered: 'Mastered',
       legendPlus3: '+3d',
       legendRedo: 'Redo',
       legendWeekend: 'Sat/Sun',
       weekPrefix: 'W',
+      prevWeekAria: 'Go to previous week',
+      nextWeekAria: 'Go to next week',
+      expand12Weeks: 'View all 12 weeks',
+      collapse12Weeks: 'Hide 12 weeks',
+      theoryDoneTag: 'Theory done',
+      theoryUnreadTag: 'Theory unread',
+      weekProgress: (done, total) => `${done}/${total} solved`,
+      weekendTagSat: 'Sat',
+      weekendTagSun: 'Sun',
+    },
+    stepper: {
+      ariaLabel: 'Two-step flow: Theory first, Practice second',
+      step1Title: (w) => `Step 1 · Week ${w} Theory`,
+      step1Meta: (m) => `~${m} min · Diagram & Patterns`,
+      step1DoneMeta: 'Completed · Revisit anytime',
+      step2Title: 'Step 2 · LeetCode Practice',
+      step2Meta: (done, total) => `${done}/${total} mastered today`,
+      reviewTheoryPrompt: (w) => `Need a refresher on Week ${w} intuition or template?`,
+      reviewTheoryBtn: 'View Theory',
+    },
+    theory: {
+      readMinutes: (m) => `~${m} min read`,
+      markRead: 'Mark theory understood',
+      markedRead: 'Theory completed',
+      openMindmap: 'Open Mindmap',
+      mentalModelTitle: 'Mental Model',
+      analogyLabel: 'Real-world analogy:',
+      diagramTitle: 'Visual Schematic',
+      signalsTitle: 'Problem Signals → Pattern Decision Table',
+      colSignal: 'Prompt Signal',
+      colPattern: 'Pattern & Tool',
+      colComplexity: 'Time / Space',
+      templateTitle: 'Canonical Python Template',
+      dryRunTitle: 'Step-by-Step Dry-Run',
+      dryRunInput: 'Input:',
+      dryRunOutput: 'Output:',
+      pitfallsTitle: 'Common Interview Pitfalls',
+      proceedCta: (n) => `Got the theory → Start LeetCode Practice (${n} ${n === 1 ? 'problem' : 'problems'})`,
+      proceedCtaWeek: (w) => `Start Week ${w} LeetCode Practice`,
+      alreadyReadHint: 'You can always reopen this diagram and skeleton while solving problems.',
+      prevWeek: 'Previous week',
+      nextWeek: 'Next week',
+      prerequisitesLabel: 'Builds on:',
+      navMentalModel: 'Intuition',
+      navDeepDive: 'Deep Dive',
+      navQuotes: 'Blog Quotes',
+      navPatterns: 'Patterns & Code',
+      navQuiz: 'Self-Check',
+      navResources: 'Resources',
+      deepDiveTitle: 'In-Depth Concept Breakdown',
+      keyInsightLabel: 'Key insight:',
+      colOperation: 'Operation',
+      colAverage: 'Average',
+      colWorst: 'Worst',
+      colNote: 'Notes',
+      quotesTitle: 'Quotes & Insights from Authoritative Engineering Blogs',
+      quotesSubtitle: 'Core principles curated from official docs and trusted interview guides to build lasting intuition.',
+      quoteApplyLabel: 'Interview takeaway:',
+      readOriginalArticle: 'Read original',
+      quizTitle: 'Quick Comprehension Check Before LeetCode',
+      quizSubtitle: 'Answer mentally before revealing — once these click, you are ready to code!',
+      revealAnswer: 'Show answer',
+      hideAnswer: 'Hide answer',
+      resourcesTitle: 'Recommended Blogs, Docs & Visualizers',
+      resourcesSubtitle: 'Curated reads and interactive visualizers to cement intuition before LeetCode.',
+      openAllResources: (n) => `Browse all ${n} resources`,
+    },
+    mindmap: {
+      viewDiagram: 'Dependency Graph',
+      viewList: '4-Phase List',
+      legendTheoryDone: 'Theory read',
+      legendInProgress: 'In progress',
+      legendMastered: 'Mastered',
+      legendPrereq: 'Prerequisite chain',
+      inspectorPrereqs: 'Prerequisites',
+      inspectorNoPrereqs: 'Starting point — no prior weeks required.',
+      inspectorUnlocks: 'Unlocks next',
+      inspectorFinalNode: 'Final week of the 12-week roadmap.',
+      inspectorFocusPatterns: 'Focus Patterns',
+      inspectorTheoryStatus: 'Theory',
+      inspectorPracticeStatus: 'Practice',
+      inspectorReadTheory: (w) => `Read Week ${w} Theory`,
+      inspectorStartPractice: (w) => `Practice Week ${w}`,
+      diagramHint: 'Click or hover any week node to highlight its full prerequisite chain.',
+      diagramAria: 'Cadence DSA 12-week dependency mindmap',
+      phaseLabel: (id) => `Phase ${id}`,
     },
     timer: {
       ariaLabel: '20-Minute Rule Study Timer',
@@ -690,6 +1091,70 @@ export const UI_COPY: Record<Language, UICopy> = {
         'Write clean Python with clear variable names.',
         'Dry-run edge cases aloud before claiming done.',
       ],
+    },
+    dashboard: {
+      title: 'Progress Dashboard',
+      subtitle: 'Track your 12-week pace, theory coverage, mastery mix, and immediate priorities at a glance.',
+      nextActionTitle: 'Recommended next step',
+      nextReviewTitle: (n) => `Clear ${n} due review ${n === 1 ? 'problem' : 'problems'}`,
+      nextReviewDesc: 'Recall your due Yellow/Red items first to lock in pattern memory.',
+      nextReviewBtn: 'Open Review Queue',
+      nextTheoryTitle: (w, name) => `Read Week ${w} Theory: ${name}`,
+      nextTheoryDesc: 'Study the visual schematic, blog quotes, and self-check before LeetCode.',
+      nextTheoryBtn: 'Start Step 1 · Theory',
+      nextPracticeTitle: (d, rem) => `Day ${d}/84 · ${rem} left today`,
+      nextPracticeDesc: 'Run the 20-minute timer, talk aloud, and log a 1-line Pattern Trigger.',
+      nextPracticeBtn: 'Practice Today',
+      nextDoneTitle: 'All 12 weeks mastered!',
+      nextDoneDesc: 'You cleared all 96 problems. Stay sharp with timed 35-minute mocks.',
+      nextDoneBtn: 'Review Mindmap',
+      paceCourseDay: (d, total) => `Day ${d}/${total}`,
+      paceProjectedEnd: (date) => `Projected finish ${date}`,
+      paceShifted: (n) => `${n}d shifted`,
+      metricPractice: 'Mastered',
+      metricTheory: 'Theory',
+      metricCoreCs: 'Core CS',
+      metricStudyTime: 'Logged time',
+      minutesUnit: (m) => `${m} min`,
+      phasesTitle: '4 Phases & 12-Week Progress',
+      phasesSubtitle: 'Click any week or theory pill to jump straight into study.',
+      openMindmapBtn: 'Open Mindmap',
+      openTheoryAria: (w) => `Read Week ${w} theory`,
+      openPracticeAria: (w) => `Practice Week ${w}`,
+      masteryMixTitle: 'Mastery Mix & Difficulty',
+      legendMastered: 'Mastered',
+      legendYellow: 'Review +3d',
+      legendRed: 'Redo',
+      legendUnstarted: 'Not started',
+      difficultyHeading: 'By difficulty',
+      attentionTitle: 'Needs Attention',
+      attentionEmptyTitle: 'No Yellow/Red items yet',
+      attentionEmptyDesc: 'Overdue or Red/Yellow items appear here automatically for quick drills.',
+      attentionActionBtn: 'Drill',
+      viewAllReviewsBtn: 'All reviews',
+      activityTitle: 'Last 14 Days Activity',
+      streakLabel: (d) => `${d}-day streak`,
+      activeDaysLabel: (d) => `${d}/14 active days`,
+      activityEmptyHint: 'Rate your first problem in Today to start tracking daily rhythm.',
+      activityCountAria: (date, n) => `${date}: ${n} rated`,
+      charts: {
+        paceTitle: '12-Week Progress Charts',
+        tabBurnUp: 'Cumulative Burn-Up',
+        tabColumns: 'Weekly Stacked Bars',
+        legendPlanned: 'Planned',
+        legendAttempted: 'Attempted',
+        legendMastered: 'Mastered',
+        burnUpHint: 'Hover or select any week (W1–W12) to compare actual vs planned pace.',
+        columnsHint: 'Click any week column to open it; green dot marks completed theory.',
+        radarTitle: '8-Domain DSA Skill Radar',
+        radarSubtitle: 'Compare Theory + Attempted readiness against true Mastery.',
+        radarReadiness: 'Readiness (Theory + Tried)',
+        radarMastery: 'Mastered',
+        radarAxisDetail: (mastered, total, tDone, tTotal) => `Mastered ${mastered}/${total} · Theory ${tDone}/${tTotal}`,
+        donutCenterLabel: 'mastered',
+        weekTooltip: (w, planned, attempted, mastered) => `W${w}: Plan ${planned} · Tried ${attempted} · Mastered ${mastered}`,
+        activityAxisUnit: 'probs',
+      },
     },
     schedule: {
       title: 'Course Schedule & Dates',
@@ -769,10 +1234,12 @@ export const UI_COPY: Record<Language, UICopy> = {
       emptyMastDesc: 'Rate a problem Green after solving it cleanly without peeking at the solution to archive it here.',
     },
     course: {
-      title: 'Course Map & Python Toolkit',
-      subtitle: 'Track mastery across all 12 weeks and refresh the exact Python built-ins needed for interviews.',
+      title: 'Mindmap & Theory',
+      subtitle: 'See the full 12-week dependency graph and build visual intuition before jumping into LeetCode.',
+      tabMindmap: 'Dependency Mindmap',
+      tabTheory: '12-Week Theory',
       tabWeeks: '12-Week Curriculum',
-      tabPython: 'Day 0 Python Toolkit',
+      tabPython: 'Python & Big-O',
       tried: (n) => `${n} tried`,
       openBtn: 'Open',
       bigOTitle: 'Input Size (n) → Expected Time Complexity',
@@ -845,6 +1312,7 @@ export const UI_COPY: Record<Language, UICopy> = {
       ratedGreen: 'Marked Green — cleared from review queue.',
       ratedYellow: 'Marked Yellow — queued for review in +3 days.',
       ratedRed: 'Marked Red — queued for redo in +3 days & +7 days.',
+      theoryMarkedDone: (w) => `Week ${w} theory marked complete — switching to LeetCode practice.`,
       reviewUpdated: (l) => `Updated review status to ${l.toUpperCase()}.`,
       restoredDate: (iso) => `Restored ${iso} — schedule recalculated.`,
       markedOffDate: (iso) => `Marked ${iso} off — remaining sessions shifted forward.`,

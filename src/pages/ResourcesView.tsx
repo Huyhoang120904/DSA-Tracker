@@ -158,7 +158,7 @@ export function ResourcesView({
           }
         />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {filtered.map((res) => {
             const saved = bookmarkedSet.has(res.id);
             return (

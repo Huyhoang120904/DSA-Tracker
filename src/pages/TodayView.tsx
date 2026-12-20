@@ -10,6 +10,7 @@ import {
   MessageSquare,
   ExternalLink,
   RotateCcw,
+  BookOpen,
 } from 'lucide-react';
 import {
   CourseSettings,
@@ -18,8 +19,10 @@ import {
   ProblemProgress,
   ReviewBuckets,
   ScheduleResult,
+  StudyStep,
 } from '@/data/types';
 import { getWeekMeta } from '@/data/curriculum';
+import { getWeekTheory } from '@/data/theoryCurriculum';
 import { TECH_RESOURCES } from '@/data/resources';
 import { formatFullDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
@@ -30,6 +33,8 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { DifficultyBadge } from '@/components/ui/Status';
 import { TimetableStrip } from '@/components/workbench/TimetableStrip';
+import { StudyPhaseStepper } from '@/components/workbench/StudyPhaseStepper';
+import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
 import { StudyTimer } from '@/components/workbench/StudyTimer';
 import { ProblemWorkbench } from '@/components/workbench/ProblemWorkbench';
 
@@ -43,6 +48,15 @@ interface TodayViewProps {
   selectedDayIndex: number;
   selectedProblemId: string | null;
   completedCsWeeks: number[];
+  completedTheoryWeeks: number[];
+  bookmarkedResourceIds?: string[];
+  studyStep: StudyStep;
+  onChangeStudyStep: (step: StudyStep) => void;
+  onToggleTheoryWeek: (week: number) => void;
+  onCompleteTheoryAndPractice: (week: number) => void;
+  onOpenMindmap: (week: number) => void;
+  onToggleBookmark?: (resourceId: string) => void;
+  onOpenResources?: () => void;
   onSelectDay: (dayIndex: number) => void;
   onSelectProblem: (problemId: string) => void;
   onJumpToToday: () => void;
@@ -64,6 +78,15 @@ export function TodayView({
   selectedDayIndex,
   selectedProblemId,
   completedCsWeeks,
+  completedTheoryWeeks,
+  bookmarkedResourceIds,
+  studyStep,
+  onChangeStudyStep,
+  onToggleTheoryWeek,
+  onCompleteTheoryAndPractice,
+  onOpenMindmap,
+  onToggleBookmark,
+  onOpenResources,
   onSelectDay,
   onSelectProblem,
   onJumpToToday,
@@ -78,6 +101,9 @@ export function TodayView({
   const [workbenchTab, setWorkbenchTab] = React.useState('hint');
   const day = schedule.days[selectedDayIndex] ?? schedule.days[0];
   const weekMeta = React.useMemo(() => localizeWeek(getWeekMeta(day.week), lang), [day.week, lang]);
+  const weekTheory = React.useMemo(() => getWeekTheory(day.week), [day.week]);
+  const theoryCompleted = completedTheoryWeeks.includes(day.week);
+  const dayMasteredCount = day.problems.filter((p) => progress[p.id]?.rating === 'green').length;
   const dueNowCount = reviewBuckets.overdue.length + reviewBuckets.dueToday.length;
 
   const activeProblem =
@@ -96,10 +122,11 @@ export function TodayView({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Signature Move: 12-Week Timetable Rhythm Strip */}
+      {/* Compact Current-Week 7-Day Cadence Strip */}
       <TimetableStrip
         schedule={schedule}
         progress={progress}
+        completedTheoryWeeks={completedTheoryWeeks}
         selectedDayIndex={day.dayIndex}
         todayISO={todayISO}
         lang={lang}
@@ -167,8 +194,52 @@ export function TodayView({
         </div>
       ) : null}
 
-      {/* Main 2-Column Study Workbench */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+      {/* 2-Step Learning Flow: Theory First -> LeetCode Practice */}
+      <StudyPhaseStepper
+        week={day.week}
+        step={studyStep}
+        theoryCompleted={theoryCompleted}
+        theoryReadMinutes={weekTheory.readMinutes}
+        dayProblemCount={day.problems.length}
+        dayMasteredCount={dayMasteredCount}
+        lang={lang}
+        onSelectStep={onChangeStudyStep}
+      />
+
+      {studyStep === 'theory' ? (
+        <WeekTheorySection
+          week={day.week}
+          lang={lang}
+          isCompleted={theoryCompleted}
+          mode="today-step"
+          todayProblemCount={day.problems.length}
+          bookmarkedIds={bookmarkedResourceIds}
+          onToggleBookmark={onToggleBookmark}
+          onOpenResources={onOpenResources}
+          onToggleComplete={onToggleTheoryWeek}
+          onProceedToPractice={() => onCompleteTheoryAndPractice(day.week)}
+          onOpenMindmap={() => onOpenMindmap(day.week)}
+        />
+      ) : (
+        <>
+          {/* Quick 1-Line Theory Recall Shortcut */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface px-4 py-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-2">
+              <BookOpen className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              {copy.stepper.reviewTheoryPrompt(day.week)}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2.5 text-xs text-primary hover:text-primary"
+              onClick={() => onChangeStudyStep('theory')}
+            >
+              {copy.stepper.reviewTheoryBtn}
+            </Button>
+          </div>
+
+          {/* Main 2-Column Study Workbench */}
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1.45fr)_minmax(380px,0.75fr)]">
         {/* Left: Day Problem Selector + Workbench */}
         <div className="flex min-w-0 flex-col gap-4">
           {day.problems.length > 1 || day.hasSaturdayReview ? (
@@ -310,7 +381,9 @@ export function TodayView({
             </ol>
           </section>
         </aside>
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

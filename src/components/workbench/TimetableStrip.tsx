@@ -1,12 +1,30 @@
-import { ALL_WEEKS } from '@/data/curriculum';
+import * as React from 'react';
+import {
+  AlertTriangle,
+  BookCheck,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Circle,
+  RotateCcw,
+} from 'lucide-react';
+import { getProblemsForWeek, getWeekMeta } from '@/data/curriculum';
+import { CURRICULUM_PHASES, getWeekTheory } from '@/data/theoryCurriculum';
 import { Language, ProblemProgress, ScheduleResult, ScheduledDay } from '@/data/types';
-import { formatHumanDate, getShortMonthLabel } from '@/lib/dateUtils';
+import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
+import { localizeWeek } from '@/lib/localize';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/Button';
+import { ProgressBar } from '@/components/ui/Controls';
 
 interface TimetableStripProps {
   schedule: ScheduleResult;
   progress: Record<string, ProblemProgress>;
+  completedTheoryWeeks?: number[];
   selectedDayIndex: number;
   todayISO: string;
   lang: Language;
@@ -26,123 +44,259 @@ function getDayState(day: ScheduledDay, progress: Record<string, ProblemProgress
 export function TimetableStrip({
   schedule,
   progress,
+  completedTheoryWeeks = [],
   selectedDayIndex,
   todayISO,
   lang,
   onSelectDay,
 }: TimetableStripProps) {
   const copy = getCopy(lang);
+  const [expanded, setExpanded] = React.useState(false);
+
+  const selectedDay = schedule.days[selectedDayIndex] ?? schedule.days[0];
+  const activeWeek = selectedDay?.week ?? 1;
+  const activeWeekMeta = localizeWeek(getWeekMeta(activeWeek), lang);
+  const weekDays = schedule.days.filter((d) => d.week === activeWeek);
+  const weekProblems = getProblemsForWeek(activeWeek);
+  const weekGreen = weekProblems.filter((p) => progress[p.id]?.rating === 'green').length;
+  const theoryDoneSet = new Set(completedTheoryWeeks);
+  const activeTheoryDone = theoryDoneSet.has(activeWeek);
   const skippedCount = schedule.skippedDateSet.size;
+
+  const weekStartISO = weekDays[0]?.dateISO ?? schedule.startDate;
+  const weekEndISO = weekDays[weekDays.length - 1]?.dateISO ?? schedule.endDate;
+
+  const jumpToWeek = (targetWeek: number) => {
+    const first = schedule.days.find((d) => d.week === targetWeek);
+    if (first) {
+      onSelectDay(first.dayIndex);
+      setExpanded(false);
+    }
+  };
 
   return (
     <section
       aria-label={copy.timetable.ariaLabel}
-      className="rounded-lg border border-border bg-surface px-4 py-3"
+      className="rounded-lg border border-border bg-surface px-4 py-3.5"
     >
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold text-foreground">
-            {copy.timetable.title}
-          </span>
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
-            {formatHumanDate(schedule.startDate, false, lang)} → {formatHumanDate(schedule.endDate, true, lang)}
+      {/* Top 1-Line Clean Header */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              disabled={activeWeek <= 1}
+              aria-label={copy.timetable.prevWeekAria}
+              onClick={() => jumpToWeek(activeWeek - 1)}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="font-mono text-xs font-semibold tabular-nums text-primary">
+              {copy.timetable.weekPrefix}
+              {activeWeek}/12
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              disabled={activeWeek >= 12}
+              aria-label={copy.timetable.nextWeekAria}
+              onClick={() => jumpToWeek(activeWeek + 1)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <span className="text-sm font-semibold text-foreground">{activeWeekMeta.title}</span>
+          <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+            {formatHumanDate(weekStartISO, false, lang)} – {formatHumanDate(weekEndISO, false, lang)}
           </span>
           {skippedCount > 0 ? (
-            <span className="rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-xs tabular-nums text-muted-foreground">
+            <span className="rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
               {copy.timetable.shifted(skippedCount)}
             </span>
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-status-green" aria-hidden="true" />
-            {copy.timetable.legendMastered}
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            className={cn(
+              'inline-flex items-center gap-1 text-xs font-medium',
+              activeTheoryDone ? 'text-status-green-text' : 'text-muted-foreground',
+            )}
+          >
+            {activeTheoryDone ? (
+              <BookCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {activeTheoryDone ? copy.timetable.theoryDoneTag : copy.timetable.theoryUnreadTag}
+            </span>
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-status-yellow" aria-hidden="true" />
-            {copy.timetable.legendPlus3}
+
+          <span className="font-mono text-xs tabular-nums text-foreground">
+            {copy.timetable.weekProgress(weekGreen, weekProblems.length)}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-status-red" aria-hidden="true" />
-            {copy.timetable.legendRedo}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-[2px] border border-border-strong bg-surface-elevated" aria-hidden="true" />
-            {copy.timetable.legendWeekend}
-          </span>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+            className="h-8 gap-1 px-2.5 text-xs"
+          >
+            <span>{expanded ? copy.timetable.collapse12Weeks : copy.timetable.expand12Weeks}</span>
+            {expanded ? (
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </Button>
         </div>
       </div>
 
-      <div className="overflow-x-auto pb-1">
-        <div className="flex min-w-[780px] items-end gap-2">
-          {ALL_WEEKS.map((w, weekIdx) => {
-            const weekDays = schedule.days.filter((d) => d.week === w.week);
-            const activeInWeek = weekDays.some((d) => d.dayIndex === selectedDayIndex);
-            const firstMonth = getShortMonthLabel(weekDays[0]?.dateISO ?? schedule.startDate, lang);
-            const prevWeekFirstDate =
-              weekIdx > 0
-                ? schedule.days.find((d) => d.week === w.week - 1)?.dateISO ?? schedule.startDate
-                : '';
-            const prevMonth = prevWeekFirstDate ? getShortMonthLabel(prevWeekFirstDate, lang) : '';
-            const showMonth = weekIdx === 0 || firstMonth !== prevMonth;
+      {/* Default View: 7 Crisp Days of the Active Week */}
+      <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+        {weekDays.map((day) => {
+          const state = getDayState(day, progress);
+          const isSelected = day.dayIndex === selectedDayIndex;
+          const isToday = day.dateISO === todayISO;
+          const dayNum = day.dateISO.slice(8, 10);
+          const weekendLabel =
+            day.slotType === 'saturday'
+              ? copy.timetable.weekendTagSat
+              : day.slotType === 'sunday'
+                ? copy.timetable.weekendTagSun
+                : null;
 
-            return (
-              <div key={w.week} className="flex flex-1 flex-col gap-1">
-                <div
-                  className={cn(
-                    'flex items-center gap-1 whitespace-nowrap font-mono text-[11px] tabular-nums',
-                    activeInWeek ? 'font-semibold text-primary' : 'text-muted-foreground',
-                  )}
-                >
-                  <span>
-                    {copy.timetable.weekPrefix}
-                    {w.week}
+          const tooltipText = `${day.weekdayName} ${day.dateISO} — ${day.problems.map((p) => p.title).join(', ')}`;
+
+          return (
+            <button
+              key={day.dayIndex}
+              type="button"
+              onClick={() => onSelectDay(day.dayIndex)}
+              title={tooltipText}
+              aria-label={tooltipText}
+              aria-pressed={isSelected}
+              className={cn(
+                'flex min-h-[58px] flex-col items-center justify-between rounded-md border px-1 py-2 text-center transition-colors duration-fast focus-ring sm:px-2',
+                isSelected
+                  ? 'border-primary bg-primary-soft text-foreground'
+                  : state === 'green'
+                    ? 'border-status-green/45 bg-status-green-soft/65 text-status-green-text hover:border-status-green'
+                    : state === 'yellow'
+                      ? 'border-status-yellow/45 bg-status-yellow-soft/65 text-status-yellow-text hover:border-status-yellow'
+                      : state === 'red'
+                        ? 'border-status-red/45 bg-status-red-soft/65 text-status-red-text hover:border-status-red'
+                        : 'border-border bg-background text-foreground hover:border-border-strong',
+                isToday && !isSelected && 'border-primary/80',
+              )}
+            >
+              <span
+                className={cn(
+                  'text-[11px] font-medium leading-none',
+                  isSelected || isToday ? 'text-primary' : 'text-muted-foreground',
+                )}
+              >
+                {day.weekdayName}
+              </span>
+              <span className="font-mono text-xs font-semibold tabular-nums leading-none">
+                {dayNum}
+              </span>
+              <span className="flex items-center justify-center gap-0.5 leading-none">
+                {state === 'green' ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-status-green" aria-hidden="true" />
+                ) : state === 'partial' ? (
+                  <CheckCircle2 className="h-3.5 w-3.5 text-status-green opacity-70" aria-hidden="true" />
+                ) : state === 'yellow' ? (
+                  <AlertTriangle className="h-3.5 w-3.5 text-status-yellow" aria-hidden="true" />
+                ) : state === 'red' ? (
+                  <RotateCcw className="h-3.5 w-3.5 text-status-red" aria-hidden="true" />
+                ) : (
+                  <Circle className="h-2.5 w-2.5 text-muted-foreground/45" aria-hidden="true" />
+                )}
+                {weekendLabel ? (
+                  <span className="hidden font-mono text-[10px] text-muted-foreground sm:inline">
+                    {weekendLabel}
                   </span>
-                  {showMonth ? (
-                    <span className="hidden opacity-75 xl:inline">· {firstMonth}</span>
-                  ) : null}
-                </div>
-                <div className="grid grid-cols-7 gap-[3px]">
-                  {weekDays.map((day) => {
-                    const state = getDayState(day, progress);
-                    const isSelected = day.dayIndex === selectedDayIndex;
-                    const isToday = day.dateISO === todayISO;
-                    const isWeekendSlot = day.slotType !== 'weekday';
-
-                    const tooltipText = `${copy.timetable.weekPrefix}${day.week} · ${day.weekdayName} ${day.dateISO} — ${day.problems.map((p) => p.title).join(', ')}`;
-
-                    return (
-                      <button
-                        key={day.dayIndex}
-                        type="button"
-                        onClick={() => onSelectDay(day.dayIndex)}
-                        title={tooltipText}
-                        aria-label={tooltipText}
-                        aria-pressed={isSelected}
-                        className={cn(
-                          'relative rounded-[3px] border transition-colors duration-fast focus-ring',
-                          isWeekendSlot ? 'h-6' : 'h-4 self-end',
-                          state === 'green' && 'border-status-green bg-status-green',
-                          state === 'partial' && 'border-status-green/60 bg-status-green/45',
-                          state === 'yellow' && 'border-status-yellow bg-status-yellow',
-                          state === 'red' && 'border-status-red bg-status-red',
-                          state === 'none' &&
-                            (isWeekendSlot
-                              ? 'border-border-strong bg-surface-elevated hover:border-primary/60'
-                              : 'border-border bg-background hover:border-primary/60'),
-                          isSelected && 'ring-2 ring-primary ring-offset-1 ring-offset-surface',
-                          isToday && !isSelected && 'border-primary',
-                        )}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                ) : null}
+              </span>
+            </button>
+          );
+        })}
       </div>
+
+      {/* Expandable Progressive-Disclosure 12-Week Overview (4 Phases) */}
+      {expanded ? (
+        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
+          {CURRICULUM_PHASES.map((phase) => (
+            <div key={phase.id} className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                {phase.title[lang]}
+              </span>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {phase.weeks.map((weekNum) => {
+                  const theory = getWeekTheory(weekNum);
+                  const probs = getProblemsForWeek(weekNum);
+                  const green = probs.filter((p) => progress[p.id]?.rating === 'green').length;
+                  const tDone = theoryDoneSet.has(weekNum);
+                  const isCurr = weekNum === activeWeek;
+                  return (
+                    <button
+                      key={weekNum}
+                      type="button"
+                      onClick={() => jumpToWeek(weekNum)}
+                      className={cn(
+                        'flex flex-col gap-2 rounded-md border px-3 py-2.5 text-left transition-colors focus-ring',
+                        isCurr
+                          ? 'border-primary bg-primary-soft'
+                          : 'border-border bg-background hover:border-border-strong',
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-foreground">
+                          <span className="mr-1 font-mono text-primary">
+                            {copy.timetable.weekPrefix}
+                            {weekNum}
+                          </span>
+                          {theory.shortLabel[lang]}
+                        </span>
+                        {tDone ? (
+                          <BookCheck
+                            className="h-3.5 w-3.5 shrink-0 text-status-green"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <BookOpen
+                            className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <ProgressBar
+                          value={green}
+                          max={probs.length}
+                          className="h-1 flex-1"
+                          indicatorClassName="bg-status-green"
+                          label={theory.shortLabel[lang]}
+                        />
+                        <span className="shrink-0 font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {green}/{probs.length}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

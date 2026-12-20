@@ -23,6 +23,7 @@ export function createDefaultState(): CourseStoreState {
     progress: {},
     bookmarkedResourceIds: ['neetcode-roadmap', 'py-collections', 'py-time-complexity', 'tih-coding'],
     completedCsWeeks: [],
+    completedTheoryWeeks: [],
   };
 }
 
@@ -48,6 +49,9 @@ function loadInitialState(): CourseStoreState {
         ? parsed.bookmarkedResourceIds
         : defaults.bookmarkedResourceIds,
       completedCsWeeks: Array.isArray(parsed.completedCsWeeks) ? parsed.completedCsWeeks : [],
+      completedTheoryWeeks: Array.isArray(parsed.completedTheoryWeeks)
+        ? parsed.completedTheoryWeeks.filter((w): w is number => typeof w === 'number' && w >= 1 && w <= 12)
+        : [],
     };
   } catch {
     return createDefaultState();
@@ -111,8 +115,10 @@ export function useCourseStore() {
       red,
       totalMinutes: Math.round(totalSeconds / 60),
       dueCount: reviewBuckets.overdue.length + reviewBuckets.dueToday.length,
+      theoryDone: state.completedTheoryWeeks.length,
+      theoryTotal: 12,
     };
-  }, [state.progress, reviewBuckets]);
+  }, [state.progress, state.completedTheoryWeeks.length, reviewBuckets]);
 
   const setStartDate = useCallback((dateISO: string) => {
     if (!isValidISODate(dateISO)) return;
@@ -286,6 +292,30 @@ export function useCourseStore() {
     });
   }, []);
 
+  const toggleTheoryWeek = useCallback((week: number) => {
+    if (week < 1 || week > 12) return;
+    setState((prev) => {
+      const exists = prev.completedTheoryWeeks.includes(week);
+      return {
+        ...prev,
+        completedTheoryWeeks: exists
+          ? prev.completedTheoryWeeks.filter((w) => w !== week)
+          : [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
+      };
+    });
+  }, []);
+
+  const markTheoryWeekDone = useCallback((week: number) => {
+    if (week < 1 || week > 12) return;
+    setState((prev) => {
+      if (prev.completedTheoryWeeks.includes(week)) return prev;
+      return {
+        ...prev,
+        completedTheoryWeeks: [...prev.completedTheoryWeeks, week].sort((a, b) => a - b),
+      };
+    });
+  }, []);
+
   const importState = useCallback((newState: CourseStoreState) => {
     setState(newState);
   }, []);
@@ -316,6 +346,8 @@ export function useCourseStore() {
     logTimerSeconds,
     toggleBookmark,
     toggleCoreCsWeek,
+    toggleTheoryWeek,
+    markTheoryWeekDone,
     importState,
     resetAllProgress,
   };

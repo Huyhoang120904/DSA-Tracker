@@ -24,6 +24,12 @@
   /* Timer Ring */
   --timer-ring-size: 7.5rem;
 
+  /* Theory Read Column & Mindmap */
+  --theory-measure: 72ch;
+  --mindmap-node-radius: var(--radius-md);
+  --mindmap-edge-width: 1.75px;
+  --mindmap-edge-active-width: 2.5px;
+
   /* Focus Ring */
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
