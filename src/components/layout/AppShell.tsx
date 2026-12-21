@@ -17,6 +17,8 @@ import {
   Map as MapIcon,
 } from 'lucide-react';
 import { Language, RouteKey, ThemeMode, TrackId } from '@/data/types';
+import { BackupReminderStatus } from '@/lib/backup';
+import { CrossTrackSummary } from '@/lib/crossTrackStats';
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { SPRING_INDICATOR } from '@/lib/motion';
@@ -60,6 +62,12 @@ interface AppShellProps {
   todayIsSkipped: boolean;
   stats: HeaderProfileStats;
   streak?: HeaderProfileStreak;
+  crossTrack?: CrossTrackSummary;
+  weeklySolved?: number;
+  weeklyGoal?: number;
+  onChangeWeeklyGoal?: (goal: number) => void;
+  backupReminder?: BackupReminderStatus;
+  onDismissBackupReminder?: () => void;
   children: React.ReactNode;
 }
 
@@ -81,6 +89,12 @@ export function AppShell({
   todayIsSkipped,
   stats,
   streak,
+  crossTrack,
+  weeklySolved,
+  weeklyGoal,
+  onChangeWeeklyGoal,
+  backupReminder,
+  onDismissBackupReminder,
   children,
 }: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
@@ -99,44 +113,44 @@ export function AppShell({
     {
       key: 'dashboard',
       label: copy.nav.dashboard,
-      shortLabel: lang === 'vi' ? 'Tiến độ' : 'Progress',
+      shortLabel: copy.nav.shortDashboard,
       icon: LayoutDashboard,
     },
     {
       key: 'roadmap',
       label: copy.roadmapBoard.navLabel,
-      shortLabel: lang === 'vi' ? 'Lộ trình' : 'Roadmap',
+      shortLabel: copy.nav.shortRoadmap,
       icon: MapIcon,
     },
     {
       key: 'course',
       label: copy.nav.course,
-      shortLabel: lang === 'vi' ? 'Lý thuyết' : 'Theory',
+      shortLabel: copy.nav.shortCourse,
       icon: Network,
     },
     {
       key: 'schedule',
       label: copy.nav.schedule,
-      shortLabel: lang === 'vi' ? 'Lịch học' : 'Schedule',
+      shortLabel: copy.nav.shortSchedule,
       icon: CalendarDays,
     },
     {
       key: 'reviews',
       label: copy.nav.reviews,
-      shortLabel: lang === 'vi' ? 'Ôn tập' : 'Reviews',
+      shortLabel: copy.nav.shortReviews,
       icon: RotateCcw,
       badge: stats.dueCount,
     },
     {
       key: 'resources',
       label: copy.nav.resources,
-      shortLabel: lang === 'vi' ? 'Tài liệu' : 'Docs',
+      shortLabel: copy.nav.shortResources,
       icon: BookOpen,
     },
     {
       key: 'settings',
       label: copy.nav.settings,
-      shortLabel: lang === 'vi' ? 'Cài đặt' : 'Settings',
+      shortLabel: copy.nav.shortSettings,
       icon: Settings2,
     },
   ];
@@ -153,10 +167,10 @@ export function AppShell({
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-background text-foreground">
+    <div className="flex min-h-[100dvh] w-full bg-background text-foreground">
       {/* Desktop Navigation Rail */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-rail lg:shrink-0 lg:flex-col border-r border-rail-border bg-rail text-rail-foreground">
-        <div className="flex h-header items-center gap-2.5 border-b border-rail-border px-5">
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:w-rail lg:shrink-0 lg:flex-col lg:overflow-hidden border-r border-rail-border bg-rail text-rail-foreground">
+        <div className="flex h-header shrink-0 items-center gap-2.5 border-b border-rail-border px-5">
           <BrandIcon className="h-7 w-7 shrink-0" aria-hidden={true} />
           <div className="flex min-w-0 flex-col leading-tight">
             <span className="text-base font-semibold tracking-tight text-rail-foreground">
@@ -168,7 +182,7 @@ export function AppShell({
           </div>
         </div>
 
-        <div className="border-b border-rail-border px-3 py-2.5">
+        <div className="shrink-0 border-b border-rail-border px-3 py-2.5">
           <TrackSwitcher
             activeTrackId={activeTrackId}
             onSwitchTrack={onSwitchTrack}
@@ -178,8 +192,8 @@ export function AppShell({
         </div>
 
         <nav
-          aria-label={lang === 'vi' ? 'Điều hướng chính' : 'Primary navigation'}
-          className="flex flex-1 flex-col gap-1 p-3"
+          aria-label={copy.nav.primaryNavAria}
+          className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-3"
         >
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -219,7 +233,7 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="border-t border-rail-border p-4">
+        <div className="shrink-0 border-t border-rail-border p-4">
           <div className="flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-xs text-rail-muted">
               <span>{copy.nav.theoryShort}</span>
@@ -263,7 +277,7 @@ export function AppShell({
               </span>
             </DrawerTitle>
             <DrawerDescription className="sr-only">
-              {lang === 'vi' ? 'Menu điều hướng chính và tiến độ học tập' : 'Primary navigation menu and study progress'}
+              {copy.nav.mobileDrawerDesc}
             </DrawerDescription>
             <button
               type="button"
@@ -286,7 +300,7 @@ export function AppShell({
             />
           </div>
           <nav
-            aria-label={lang === 'vi' ? 'Menu di động' : 'Mobile navigation'}
+            aria-label={copy.nav.mobileNavAria}
             className="flex flex-1 flex-col gap-1 overflow-y-auto p-3"
           >
             {navItems.map((item) => {
@@ -408,6 +422,12 @@ export function AppShell({
               activeTrackId={activeTrackId}
               lang={lang}
               onNavigate={handleNav}
+              crossTrack={crossTrack}
+              weeklySolved={weeklySolved}
+              weeklyGoal={weeklyGoal}
+              onChangeWeeklyGoal={onChangeWeeklyGoal}
+              backupReminder={backupReminder}
+              onDismissBackupReminder={onDismissBackupReminder}
             />
 
             <Button
@@ -479,7 +499,7 @@ export function AppShell({
 
         {/* Mobile Bottom Navigation Bar (< lg) */}
         <nav
-          aria-label={lang === 'vi' ? 'Điều hướng nhanh' : 'Quick navigation'}
+          aria-label={copy.nav.quickNavAria}
           className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
           <div className="grid grid-cols-5">

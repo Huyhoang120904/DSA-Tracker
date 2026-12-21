@@ -1,6 +1,5 @@
 import * as React from 'react';
-import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
@@ -16,7 +15,6 @@ import {
 } from 'lucide-react';
 import { Language, MasteryRating, ProblemProgress, StudyItem } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
-import { EASE_OUT_EXPO } from '@/lib/motion';
 import {
   BreakdownDimension,
   RoadmapBoardFilter,
@@ -33,6 +31,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
   DrawerDescription,
   DrawerHeader,
@@ -40,6 +39,7 @@ import {
 } from '@/components/ui/Drawer';
 import { Md } from '@/components/ui/InlineMarkdown';
 import { DifficultyBadge, EmptyState, MasteryBadge } from '@/components/ui/Status';
+import { MasteryProgressBar } from './MasteryProgressBar';
 
 export interface RoadmapNodeDrawerProps {
   open: boolean;
@@ -113,8 +113,7 @@ export function RoadmapNodeDrawer({
 
   const phaseTitle = node ? track.getPhaseForWeek(node.week).title[lang] : '';
   const localizedMeta = node ? track.localizeWeek(track.getWeekMeta(node.week), lang) : null;
-
-  const summaryBarDenom = node ? Math.max(1, node.total) : 1;
+  const drawerDirection = isDesktop ? 'right' : 'bottom';
 
   const headerBadges = node ? (
     <div className="flex flex-wrap items-center gap-2">
@@ -145,30 +144,14 @@ export function RoadmapNodeDrawer({
           </span>
         </div>
 
-        <div
-          role="img"
-          aria-label={`${rb.drawer.masteryMixLabel}: ${node.mastered} ${copy.badges.mastered}, ${node.review} ${copy.badges.review3d}, ${node.weak} ${copy.badges.redo37d}, ${node.untouched} ${copy.badges.unrated}`}
-          className="flex h-2 w-full gap-px overflow-hidden rounded-full bg-surface-elevated"
-        >
-          {node.mastered > 0 ? (
-            <span
-              className="h-full bg-status-green"
-              style={{ width: `${(node.mastered / summaryBarDenom) * 100}%` }}
-            />
-          ) : null}
-          {node.review > 0 ? (
-            <span
-              className="h-full bg-status-yellow"
-              style={{ width: `${(node.review / summaryBarDenom) * 100}%` }}
-            />
-          ) : null}
-          {node.weak > 0 ? (
-            <span
-              className="h-full bg-status-red"
-              style={{ width: `${(node.weak / summaryBarDenom) * 100}%` }}
-            />
-          ) : null}
-        </div>
+        <MasteryProgressBar
+          mastered={node.mastered}
+          review={node.review}
+          weak={node.weak}
+          total={node.total}
+          className="h-2"
+          label={`${rb.drawer.masteryMixLabel}: ${node.mastered} ${copy.badges.mastered}, ${node.review} ${copy.badges.review3d}, ${node.weak} ${copy.badges.redo37d}, ${node.untouched} ${copy.badges.unrated}`}
+        />
 
         <div className="flex flex-wrap gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-sm border border-status-green/30 bg-status-green-soft px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-status-green-text">
@@ -413,47 +396,15 @@ export function RoadmapNodeDrawer({
     </div>
   ) : null;
 
-  if (isDesktop) {
-    return (
-      <DialogPrimitive.Root open={open && Boolean(node)} onOpenChange={onOpenChange}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm data-[state=open]:animate-fade-in" />
-          <DialogPrimitive.Content asChild>
-            <motion.div
-              initial={prefersReduced ? { opacity: 0 } : { opacity: 0, x: 28 }}
-              animate={prefersReduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
-              transition={{ duration: prefersReduced ? 0.08 : 0.2, ease: EASE_OUT_EXPO }}
-              className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-[440px] flex-col border-l border-border-strong bg-surface text-foreground shadow-lg outline-none"
-            >
-              <div className="flex items-start justify-between gap-3 border-b border-border px-5 py-4">
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  {headerBadges}
-                  <DialogPrimitive.Title className="mt-0.5 text-md font-semibold tracking-tight text-foreground">
-                    {localizedMeta?.title ?? node?.fullTitle ?? ''}
-                  </DialogPrimitive.Title>
-                  <DialogPrimitive.Description className="text-xs leading-relaxed text-muted-foreground">
-                    {localizedMeta ? <Md text={localizedMeta.subtitle} /> : null}
-                  </DialogPrimitive.Description>
-                </div>
-                <DialogPrimitive.Close
-                  aria-label={rb.drawer.close}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-ring"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </DialogPrimitive.Close>
-              </div>
-              <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
-            </motion.div>
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
-    );
-  }
-
   return (
-    <Drawer open={open && Boolean(node)} onOpenChange={onOpenChange} direction="bottom">
-      <DrawerContent direction="bottom" className="lg:hidden" overlayClassName="lg:hidden">
-        <DrawerHeader className="px-5 pb-3.5 pt-1 text-left">
+    <Drawer
+      open={open && Boolean(node)}
+      onOpenChange={onOpenChange}
+      direction={drawerDirection}
+      handleOnly={isDesktop}
+    >
+      <DrawerContent direction={drawerDirection}>
+        <DrawerHeader className={cn('px-5 pb-3.5 text-left', isDesktop ? 'pt-4' : 'pt-1')}>
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               {headerBadges}
@@ -464,17 +415,18 @@ export function RoadmapNodeDrawer({
                 {localizedMeta ? <Md text={localizedMeta.subtitle} /> : null}
               </DrawerDescription>
             </div>
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              aria-label={rb.drawer.close}
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-ring"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <DrawerClose asChild>
+              <button
+                type="button"
+                aria-label={rb.drawer.close}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-elevated hover:text-foreground focus-ring max-lg:h-11 max-lg:w-11"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </DrawerClose>
           </div>
         </DrawerHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
+        <div className="min-h-0 flex-1 select-text overflow-y-auto">{body}</div>
       </DrawerContent>
     </Drawer>
   );

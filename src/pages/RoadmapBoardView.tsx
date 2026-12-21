@@ -280,7 +280,7 @@ export function RoadmapBoardView({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center justify-between gap-3 rounded-lg border border-status-green/35 bg-status-green-soft px-4 py-2.5 text-sm text-status-green-text"
+          className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-status-green/35 bg-status-green-soft px-4 py-2.5 text-sm text-status-green-text"
         >
           <span className="flex min-w-0 items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />

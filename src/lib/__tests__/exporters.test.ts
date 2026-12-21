@@ -8,6 +8,7 @@ import {
 } from '@/lib/exporters';
 import { generateSchedule } from '@/lib/scheduler';
 import { createDefaultState } from '@/hooks/useCourseStore';
+import { DSA_TRACK } from '@/tracks/dsa';
 
 describe('exporters', () => {
   const settings = {
@@ -20,10 +21,10 @@ describe('exporters', () => {
     weekendDurationMin: 150,
     skippedDates: [] as string[],
   };
-  const schedule = generateSchedule(settings.startDate, settings.skippedDates);
+  const schedule = generateSchedule(settings.startDate, settings.skippedDates, undefined, 'en', DSA_TRACK);
 
   it('generates Markdown covering all 15 weeks and exact start/end dates (EN + VI)', () => {
-    const mdEn = exportToMarkdown(schedule, {}, settings);
+    const mdEn = exportToMarkdown(schedule, {}, settings, DSA_TRACK);
     expect(mdEn).toContain('# Cadence DSA');
     expect(mdEn).toContain('2026-12-21');
     expect(mdEn).toContain('2027-04-04');
@@ -31,15 +32,15 @@ describe('exporters', () => {
       expect(mdEn).toContain(`## Week ${w}:`);
     }
 
-    const viSchedule = generateSchedule(settings.startDate, settings.skippedDates, 105, 'vi');
-    const mdVi = exportToMarkdown(viSchedule, {}, { ...settings, lang: 'vi' });
+    const viSchedule = generateSchedule(settings.startDate, settings.skippedDates, 105, 'vi', DSA_TRACK);
+    const mdVi = exportToMarkdown(viSchedule, {}, { ...settings, lang: 'vi' }, DSA_TRACK);
     expect(mdVi).toContain('Lộ trình 15 Tuần');
     expect(mdVi).toContain('## Tuần 1:');
     expect(mdVi).toContain('| T2 |');
   });
 
   it('generates valid RFC 5545 .ics calendar events with configured times', () => {
-    const ics = exportToICS(schedule, settings);
+    const ics = exportToICS(schedule, settings, DSA_TRACK);
     expect(ics.startsWith('BEGIN:VCALENDAR')).toBe(true);
     expect(ics).toContain('END:VCALENDAR');
     expect(ics).toContain('DTSTART:20261221T200000');
@@ -65,14 +66,14 @@ describe('exporters', () => {
         checkedEdgeCases: [],
         secondsLogged: 900,
       },
-    });
+    }, 'vi', DSA_TRACK);
     const lines = csv.split('\n');
     expect(lines.length).toBe(121); // header + 120 problems
     expect(csv).toContain('"Need pair sum, use ""hash map"""');
   });
 
   it('round-trips JSON backup including completedTheoryWeeks and handles legacy backups', () => {
-    const state = createDefaultState();
+    const state = createDefaultState(DSA_TRACK);
     state.settings.startDate = '2027-01-04';
     state.completedTheoryWeeks = [1, 2, 5];
     const raw = exportToJSON(state);

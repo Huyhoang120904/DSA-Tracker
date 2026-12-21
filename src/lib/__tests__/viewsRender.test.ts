@@ -116,7 +116,26 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
           expect(html).toContain(escapeHtml(getCopy(lang).roadmapBoard.navLabel));
         });
 
-        it('renders AppShell with activeRoute="roadmap" and header profile stats', () => {
+        it('renders AppShell with activeRoute="roadmap" and header profile stats (incl. cross-track/goal/backup)', () => {
+          const crossTrack = {
+            tracksWithData: 2,
+            trackIds: ['dsa', 'sysdesign'] as const,
+            mastered: 12,
+            attempted: 20,
+            green: 12,
+            yellow: 5,
+            red: 3,
+            totalKnownItems: 225,
+            activeDaysMerged: 10,
+            currentStreak: 4,
+            bestStreak: 9,
+            activeToday: true,
+            weeklySolved: 6,
+            perTrack: [
+              { id: 'dsa' as const, mastered: 5, attempted: 8, green: 5, yellow: 2, red: 1, activeDays: 6 },
+              { id: 'sysdesign' as const, mastered: 7, attempted: 12, green: 7, yellow: 3, red: 2, activeDays: 4 },
+            ],
+          };
           const html = renderWithTrack(
             track,
             React.createElement(
@@ -139,6 +158,12 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
                 todayIsSkipped: false,
                 stats: { ...stats, green: 5, attempted: 8 },
                 streak: { current: 4, best: 9, activeToday: true },
+                crossTrack: { ...crossTrack, trackIds: [...crossTrack.trackIds] },
+                weeklySolved: 6,
+                weeklyGoal: 7,
+                onChangeWeeklyGoal: noop,
+                backupReminder: { shouldRemind: true, daysSinceExport: null, neverExported: true },
+                onDismissBackupReminder: noop,
                 children: React.createElement('div', null, 'roadmap-content'),
               },
             ),
@@ -148,6 +173,7 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
           expect(html).toContain(`5/${stats.total}`);
           expect(html).toContain('4d');
           expect(html).toContain('aria-haspopup="dialog"');
+          expect(html).toContain(escapeHtml(getCopy(lang).profileCard.backupNudgeTitle));
         });
 
         for (const variant of ['empty', 'populated'] as const) {
@@ -434,6 +460,9 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
               state,
               schedule,
               lang,
+              todayISO: track.defaultStartDate,
+              lastExportISO: null,
+              onBackupExported: noop,
               onSetStartDate: noop,
               onUpdateStudyTimes: noop,
               onToggleSkipDate: noop,
@@ -444,6 +473,29 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
             }),
           );
           expect(settingsHtml.length).toBeGreaterThan(100);
+          expect(settingsHtml).toContain(escapeHtml(getCopy(lang).backup.neverBackedUp));
+
+          const backedUpSettingsHtml = renderWithTrack(
+            track,
+            React.createElement(SettingsExportsView, {
+              state,
+              schedule,
+              lang,
+              todayISO: track.defaultStartDate,
+              lastExportISO: track.defaultStartDate,
+              onBackupExported: noop,
+              onSetStartDate: noop,
+              onUpdateStudyTimes: noop,
+              onToggleSkipDate: noop,
+              onApplyHolidayPreset: noop,
+              onImportState: noop,
+              onResetAll: noop,
+              onNotify: noop,
+            }),
+          );
+          expect(backedUpSettingsHtml).toContain(
+            escapeHtml(getCopy(lang).backup.lastBackupLabel(track.defaultStartDate, 0)),
+          );
         });
 
         for (const tab of courseTabs) {

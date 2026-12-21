@@ -29,8 +29,16 @@ describe('multi-track engine & runtime', () => {
     expect(DSA_TRACK.timerPresets).toEqual({ practice: 20, mock: 35 });
     expect(SYSTEM_DESIGN_TRACK.timerPresets).toEqual({ practice: 30, mock: 45 });
 
-    expect(await loadTrack('dsa')).toBe(DSA_TRACK);
-    expect(await loadTrack('sysdesign')).toBe(SYSTEM_DESIGN_TRACK);
+    const [dsaA, dsaB, sdA, sdB] = await Promise.all([
+      loadTrack('dsa'),
+      loadTrack('dsa'),
+      loadTrack('sysdesign'),
+      loadTrack('sysdesign'),
+    ]);
+    expect(dsaA).toBe(DSA_TRACK);
+    expect(dsaB).toBe(dsaA);
+    expect(sdA).toBe(SYSTEM_DESIGN_TRACK);
+    expect(sdB).toBe(sdA);
   });
 
   it('provides accurate lookups and localization through buildTrackRuntime', () => {

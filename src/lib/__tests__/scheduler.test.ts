@@ -70,7 +70,7 @@ function makeCustomTrack(overrides: {
 
 describe('scheduler', () => {
   it('maps default 2026-12-21 start date to 105 consecutive days ending 2027-04-04', () => {
-    const res = generateSchedule(DEFAULT_START_DATE, []);
+    const res = generateSchedule(DEFAULT_START_DATE, [], undefined, 'en', DSA_TRACK);
     expect(res.days).toHaveLength(105);
     expect(res.startDate).toBe('2026-12-21');
     expect(res.endDate).toBe('2027-04-04');
@@ -79,13 +79,13 @@ describe('scheduler', () => {
   });
 
   it('recalculates all dates cleanly when user changes start date', () => {
-    const res = generateSchedule('2027-01-04', []);
+    const res = generateSchedule('2027-01-04', [], undefined, 'en', DSA_TRACK);
     expect(res.startDate).toBe('2027-01-04');
     expect(res.endDate).toBe(addDays('2027-01-04', 104));
   });
 
   it('shifts subsequent days forward by +1 when a single workday is skipped', () => {
-    const res = generateSchedule('2026-12-21', ['2026-12-23']);
+    const res = generateSchedule('2026-12-21', ['2026-12-23'], undefined, 'en', DSA_TRACK);
     expect(res.days).toHaveLength(105);
     const assignedDates = res.days.map((d) => d.dateISO);
     expect(assignedDates).not.toContain('2026-12-23');
@@ -96,7 +96,7 @@ describe('scheduler', () => {
 
   it('skips multi-day Tet holiday preset with zero duplicate dates and preserves all 105 days', () => {
     const tet = HOLIDAY_PRESETS.find((h) => h.id === 'tet-2027')!;
-    const res = generateSchedule('2026-12-21', tet.dates);
+    const res = generateSchedule('2026-12-21', tet.dates, undefined, 'en', DSA_TRACK);
     expect(res.days).toHaveLength(105);
     const uniqueDates = new Set(res.days.map((d) => d.dateISO));
     expect(uniqueDates.size).toBe(105);

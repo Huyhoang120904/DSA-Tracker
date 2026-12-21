@@ -12,12 +12,23 @@ import {
   FileJson,
   Eye,
   EyeOff,
+  Clock,
+  ShieldCheck,
+  ArrowRight,
 } from 'lucide-react';
 import { CourseSettings, CourseStoreState, Language, ScheduleResult } from '@/data/types';
 import { formatFullDate, isValidISODate } from '@/lib/dateUtils';
 import { getCopy, getTrackCopy } from '@/lib/i18n';
 import { formatSlotTimeRange, getHolidayPresets } from '@/lib/scheduler';
 import { useTrack } from '@/tracks/TrackContext';
+import {
+  computeImportDiff,
+  getBackupReminderStatus,
+  parseBackupJson,
+  readLastExportISO,
+  writeLastExportISO,
+  type ImportDiffSummary,
+} from '@/lib/backup';
 import {
   downloadFile,
   exportToCSV,
@@ -26,6 +37,7 @@ import {
   exportToMarkdown,
   parseImportedJSON,
 } from '@/lib/exporters';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
@@ -44,6 +56,9 @@ interface SettingsExportsViewProps {
   state: CourseStoreState;
   schedule: ScheduleResult;
   lang: Language;
+  todayISO?: string;
+  lastExportISO?: string | null;
+  onBackupExported?: () => void;
   onSetStartDate: (dateISO: string) => void;
   onUpdateStudyTimes: (patch: Partial<CourseSettings>) => void;
   onToggleSkipDate: (dateISO: string) => void;
@@ -53,10 +68,29 @@ interface SettingsExportsViewProps {
   onNotify: (message: string) => void;
 }
 
+interface PendingImport {
+  filename: string;
+  state: CourseStoreState;
+  diff: ImportDiffSummary;
+}
+
+function getLocalTodayISO(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function formatSignedDelta(delta: number): string {
+  if (delta > 0) return `+${delta}`;
+  return String(delta);
+}
+
 export function SettingsExportsView({
   state,
   schedule,
   lang,
+  todayISO,
+  lastExportISO,
+  onBackupExported,
   onSetStartDate,
   onUpdateStudyTimes,
   onToggleSkipDate,
@@ -75,8 +109,36 @@ export function SettingsExportsView({
   const [importFeedback, setImportFeedback] = React.useState<{ ok: boolean; msg: string } | null>(
     null,
   );
+  const [pendingImport, setPendingImport] = React.useState<PendingImport | null>(null);
+  const [localLastExportISO, setLocalLastExportISO] = React.useState<string | null>(
+    lastExportISO ?? null,
+  );
+  const [clientTodayISO, setClientTodayISO] = React.useState<string | null>(todayISO ?? null);
   const [resetOpen, setResetOpen] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (lastExportISO === undefined) {
+      setLocalLastExportISO(readLastExportISO());
+    }
+    if (todayISO === undefined) {
+      setClientTodayISO(getLocalTodayISO());
+    }
+  }, [lastExportISO, todayISO]);
+
+  const effectiveLastExportISO = lastExportISO !== undefined ? lastExportISO : localLastExportISO;
+  const effectiveTodayISO = todayISO ?? clientTodayISO;
+  const lastBackupDaysAgo = React.useMemo(() => {
+    if (!effectiveLastExportISO || !effectiveTodayISO) return 0;
+    return (
+      getBackupReminderStatus({
+        lastExportISO: effectiveLastExportISO,
+        dismissedISO: null,
+        todayISO: effectiveTodayISO,
+        hasActivity: false,
+      }).daysSinceExport ?? 0
+    );
+  }, [effectiveLastExportISO, effectiveTodayISO]);
 
   const exportSettings = React.useMemo(() => ({ ...settings, lang }), [settings, lang]);
 
@@ -132,6 +194,10 @@ export function SettingsExportsView({
       content,
       'application/json;charset=utf-8',
     );
+    const exportedOn = todayISO ?? getLocalTodayISO();
+    writeLastExportISO(exportedOn);
+    setLocalLastExportISO(exportedOn);
+    onBackupExported?.();
     onNotify(copy.toasts.expJson);
   };
 
@@ -140,17 +206,34 @@ export function SettingsExportsView({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      const result = parseImportedJSON(String(reader.result ?? ''), track.id, lang);
+      const rawText = String(reader.result ?? '');
+      const jsonCheck = parseBackupJson(rawText);
+      if (!jsonCheck.ok) {
+        setImportFeedback({ ok: false, msg: copy.backup.invalidJsonError });
+        return;
+      }
+      const result = parseImportedJSON(rawText, track.id, lang);
       if (result.ok) {
-        onImportState(result.state);
-        setImportFeedback({ ok: true, msg: copy.toasts.restoredBackupFile(file.name) });
-        onNotify(copy.toasts.restoredBackup);
+        const diff = computeImportDiff(state, result.state);
+        setImportFeedback(null);
+        setPendingImport({ filename: file.name, state: result.state, diff });
       } else {
         setImportFeedback({ ok: false, msg: result.error });
       }
     };
     reader.readAsText(file);
     e.target.value = '';
+  };
+
+  const handleConfirmImport = () => {
+    if (!pendingImport) return;
+    onImportState(pendingImport.state);
+    setImportFeedback({
+      ok: true,
+      msg: copy.toasts.restoredBackupFile(pendingImport.filename),
+    });
+    onNotify(copy.toasts.restoredBackup);
+    setPendingImport(null);
   };
 
   return (
@@ -356,34 +439,214 @@ export function SettingsExportsView({
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleImportFile}
-              className="hidden"
-              aria-label={copy.settings.restoreBtn}
-            />
-            <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-              <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-              {copy.settings.restoreBtn}
-            </Button>
-
-            <Button variant="ghost" size="sm" onClick={() => setShowMdPreview((v) => !v)}>
-              {showMdPreview ? (
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              {effectiveLastExportISO ? (
                 <>
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  {copy.settings.hideMd}
+                  <ShieldCheck
+                    className="h-3.5 w-3.5 shrink-0 text-status-green"
+                    aria-hidden="true"
+                  />
+                  <span className="font-mono tabular-nums">
+                    {copy.backup.lastBackupLabel(effectiveLastExportISO, lastBackupDaysAgo)}
+                  </span>
                 </>
               ) : (
                 <>
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                  {copy.settings.previewMd}
+                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{copy.backup.neverBackedUp}</span>
                 </>
               )}
-            </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportFile}
+                className="hidden"
+                aria-label={copy.settings.restoreBtn}
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                className="max-lg:min-h-[44px]"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                {copy.settings.restoreBtn}
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                className="max-lg:min-h-[44px]"
+                onClick={() => setShowMdPreview((v) => !v)}
+              >
+                {showMdPreview ? (
+                  <>
+                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    {copy.settings.hideMd}
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    {copy.settings.previewMd}
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
+
+          <Dialog
+            open={Boolean(pendingImport)}
+            onOpenChange={(open) => {
+              if (!open) setPendingImport(null);
+            }}
+          >
+            <DialogContent className="max-h-[85dvh] max-w-lg overflow-y-auto">
+              {pendingImport ? (
+                <>
+                  <DialogHeader>
+                    <DialogTitle>{copy.backup.previewTitle}</DialogTitle>
+                    <DialogDescription>
+                      {copy.backup.previewDesc(pendingImport.filename)}
+                    </DialogDescription>
+                  </DialogHeader>
+
+                  <div className="mt-4 flex flex-col gap-3">
+                    {!pendingImport.diff.hasChanges ? (
+                      <p className="rounded-md bg-surface-elevated/60 px-3 py-2 text-xs text-muted-foreground">
+                        {copy.backup.unchangedNotice}
+                      </p>
+                    ) : null}
+
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="rounded-md bg-status-green-soft/60 px-3 py-2">
+                        <span className="block text-[11px] leading-snug text-status-green-text">
+                          {copy.backup.statAdded}
+                        </span>
+                        <span className="font-mono text-base font-semibold tabular-nums text-status-green-text">
+                          {pendingImport.diff.itemsAdded}
+                        </span>
+                      </div>
+                      <div className="rounded-md bg-status-yellow-soft/60 px-3 py-2">
+                        <span className="block text-[11px] leading-snug text-status-yellow-text">
+                          {copy.backup.statUpdated}
+                        </span>
+                        <span className="font-mono text-base font-semibold tabular-nums text-status-yellow-text">
+                          {pendingImport.diff.itemsUpdated}
+                        </span>
+                      </div>
+                      <div className="rounded-md bg-surface-elevated/60 px-3 py-2">
+                        <span className="block text-[11px] leading-snug text-muted-foreground">
+                          {copy.backup.statUnchanged}
+                        </span>
+                        <span className="font-mono text-base font-semibold tabular-nums text-foreground">
+                          {pendingImport.diff.itemsUnchanged}
+                        </span>
+                      </div>
+                      <div className="rounded-md bg-status-red-soft/60 px-3 py-2">
+                        <span className="block text-[11px] leading-snug text-status-red-text">
+                          {copy.backup.statRemoved}
+                        </span>
+                        <span className="font-mono text-base font-semibold tabular-nums text-status-red-text">
+                          {pendingImport.diff.itemsRemoved}
+                        </span>
+                      </div>
+                    </div>
+
+                    <dl className="divide-y divide-border text-xs">
+                      {(
+                        [
+                          [
+                            copy.backup.statMastered,
+                            pendingImport.diff.masteredBefore,
+                            pendingImport.diff.masteredAfter,
+                          ],
+                          [
+                            copy.backup.statTheory,
+                            pendingImport.diff.theoryWeeksBefore,
+                            pendingImport.diff.theoryWeeksAfter,
+                          ],
+                          [
+                            copy.backup.statFoundations,
+                            pendingImport.diff.foundationsBefore,
+                            pendingImport.diff.foundationsAfter,
+                          ],
+                          [
+                            copy.backup.statActivity,
+                            pendingImport.diff.activityDaysBefore,
+                            pendingImport.diff.activityDaysAfter,
+                          ],
+                        ] as const
+                      ).map(([label, before, after]) => (
+                        <div key={label} className="flex items-center justify-between gap-2 py-2">
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className="inline-flex items-center gap-1.5 font-mono tabular-nums text-foreground">
+                            <span>{before}</span>
+                            <ArrowRight
+                              className="h-3 w-3 text-muted-foreground"
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={cn(
+                                after !== before && 'font-semibold text-primary',
+                              )}
+                            >
+                              {after}
+                            </span>
+                          </dd>
+                        </div>
+                      ))}
+
+                      <div className="flex items-center justify-between gap-2 py-2">
+                        <dt className="text-muted-foreground">{copy.backup.statNotes}</dt>
+                        <dd className="font-mono tabular-nums text-foreground">
+                          {pendingImport.diff.notesChanged}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 py-2">
+                        <dt className="text-muted-foreground">{copy.backup.statStartDate}</dt>
+                        <dd className="font-mono tabular-nums text-foreground">
+                          {pendingImport.diff.startDateChanged
+                            ? `${copy.backup.changedYes} (${state.settings.startDate} → ${pendingImport.state.settings.startDate})`
+                            : copy.backup.changedNo}
+                        </dd>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 py-2">
+                        <dt className="text-muted-foreground">{copy.backup.statSkippedDelta}</dt>
+                        <dd className="font-mono tabular-nums text-foreground">
+                          {formatSignedDelta(pendingImport.diff.skippedDaysDelta)}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="max-lg:min-h-[44px]"
+                      onClick={() => setPendingImport(null)}
+                    >
+                      {copy.backup.cancel}
+                    </Button>
+                    <Button
+                      size="sm"
+                      className="max-lg:min-h-[44px]"
+                      onClick={handleConfirmImport}
+                    >
+                      {copy.backup.confirmImport}
+                    </Button>
+                  </div>
+                </>
+              ) : null}
+            </DialogContent>
+          </Dialog>
 
           {importFeedback ? (
             <p

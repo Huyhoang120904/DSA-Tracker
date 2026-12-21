@@ -10,17 +10,22 @@ import {
   Play,
   SlidersHorizontal,
 } from 'lucide-react';
-import { Language, MindmapNodeLayout, ProblemProgress } from '@/data/types';
+import { Language, ProblemProgress } from '@/data/types';
 import { getCopy, getTrackCopy } from '@/lib/i18n';
 import {
   EASE_OUT_EXPO,
   SPRING_INDICATOR,
   svgDrawVariants,
 } from '@/lib/motion';
+import {
+  RoadmapMasteryCounts,
+  computeBoardEdges,
+  computeMasteryCounts,
+  resolveNodeStatus,
+} from '@/lib/roadmapBoard';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { ProgressBar } from '@/components/ui/Controls';
 import {
   Drawer,
   DrawerContent,
@@ -32,6 +37,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
 import { Md } from '@/components/ui/InlineMarkdown';
 import { useTrack } from '@/tracks/TrackContext';
+import { MasteryProgressBar, getNodeStatusVisual } from './MasteryProgressBar';
 
 interface RoadmapMindmapProps {
   progress: Record<string, ProblemProgress>;
@@ -42,43 +48,16 @@ interface RoadmapMindmapProps {
   onStartPractice: (week: number) => void;
 }
 
-function getEdgePath(
-  fromWeek: number,
-  toWeek: number,
-  nodes: MindmapNodeLayout[],
-  nodeSize: { width: number; height: number },
-  isDsaTrack: boolean,
-): string {
-  const from = nodes.find((n) => n.week === fromWeek)!;
-  const to = nodes.find((n) => n.week === toWeek)!;
-  const halfW = nodeSize.width / 2;
-  const h = nodeSize.height;
-
-  // Dedicated left-gutter curve for DSA W7 -> W15 so it never crosses W9/W12/W13
-  if (isDsaTrack && fromWeek === 7 && toWeek === 15) {
-    const startX = from.cx - halfW + 22;
-    const startY = from.y + h;
-    const endX = to.cx - halfW;
-    const endY = to.y + h / 2;
-    return `M ${startX} ${startY} C ${startX} ${startY + 340}, ${startX} ${endY}, ${endX} ${endY}`;
-  }
-
-  // Dedicated right-lane curve for DSA W8 -> W11 so it routes cleanly right of W10
-  if (isDsaTrack && fromWeek === 8 && toWeek === 11) {
-    const startX = from.cx - 12;
-    const startY = from.y + h;
-    const endX = to.cx + halfW - 22;
-    const endY = to.y;
-    return `M ${startX} ${startY} C ${startX} ${startY + 95}, ${startX} ${endY - 40}, ${endX} ${endY}`;
-  }
-
-  const startX = from.cx;
-  const startY = from.y + h;
-  const endX = to.cx;
-  const endY = to.y;
-  const midY = startY + (endY - startY) * 0.5;
-  return `M ${startX} ${startY} C ${startX} ${midY}, ${endX} ${midY}, ${endX} ${endY}`;
-}
+const EMPTY_MASTERY_COUNTS: RoadmapMasteryCounts = {
+  mastered: 0,
+  review: 0,
+  weak: 0,
+  untouched: 0,
+  attempted: 0,
+  total: 0,
+  pctMastered: 0,
+  pctAttempted: 0,
+};
 
 export function RoadmapMindmap({
   progress,
@@ -127,17 +106,20 @@ export function RoadmapMindmap({
   const focusedWeek = hoveredWeek ?? selectedWeek;
 
   const weekStats = React.useMemo(() => {
-    const map = new Map<number, { green: number; attempted: number; total: number }>();
+    const map = new Map<number, RoadmapMasteryCounts>();
     for (let w = 1; w <= track.totalWeeks; w++) {
-      const probs = track.getItemsForWeek(w);
-      const green = probs.filter((p) => progress[p.id]?.rating === 'green').length;
-      const attempted = probs.filter(
-        (p) => progress[p.id]?.rating && progress[p.id].rating !== 'none',
-      ).length;
-      map.set(w, { green, attempted, total: probs.length });
+      map.set(w, computeMasteryCounts(track.getItemsForWeek(w), progress));
     }
     return map;
   }, [progress, track]);
+
+  const boardEdges = React.useMemo(
+    () =>
+      computeBoardEdges(mindmapNodes, mindmapEdges, mindmapNodeSize, {
+        trackId: track.id,
+      }),
+    [mindmapNodes, mindmapEdges, mindmapNodeSize, track.id],
+  );
 
   const completedTheorySet = React.useMemo(
     () => new Set(completedTheoryWeeks),
@@ -156,18 +138,22 @@ export function RoadmapMindmap({
 
   const activeEdgeSet = React.useMemo(() => {
     const set = new Set<string>();
-    for (const edge of mindmapEdges) {
+    for (const edge of boardEdges) {
       if (highlightedNodes.has(edge.from) && highlightedNodes.has(edge.to)) {
-        set.add(`${edge.from}-${edge.to}`);
+        set.add(edge.key);
       }
     }
     return set;
-  }, [highlightedNodes, mindmapEdges]);
+  }, [highlightedNodes, boardEdges]);
 
   const inspectedTheory = track.getWeekTheory(selectedWeek);
   const inspectedPhase = track.getPhaseForWeek(selectedWeek);
   const inspectedMeta = track.localizeWeek(track.getWeekMeta(selectedWeek), lang);
-  const inspectedStats = weekStats.get(selectedWeek) ?? { green: 0, attempted: 0, total: 0 };
+  const inspectedStats = weekStats.get(selectedWeek) ?? EMPTY_MASTERY_COUNTS;
+  const inspectedStatusVisual = getNodeStatusVisual(
+    resolveNodeStatus(inspectedStats),
+    copy.roadmapBoard,
+  );
   const inspectedTheoryDone = completedTheorySet.has(selectedWeek);
   const unlockedWeeks = track.getDirectUnlockedWeeks(selectedWeek);
 
@@ -214,16 +200,23 @@ export function RoadmapMindmap({
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">{copy.mindmap.inspectorPracticeStatus}</span>
-            <span className="font-mono tabular-nums text-foreground">
-              {inspectedStats.green}/{inspectedStats.total}
+            <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-foreground">
+              <inspectedStatusVisual.Icon
+                className={cn('h-3.5 w-3.5 shrink-0', inspectedStatusVisual.textClass)}
+                aria-hidden="true"
+              />
+              <span>
+                {inspectedStats.mastered}/{inspectedStats.total}
+              </span>
             </span>
           </div>
-          <ProgressBar
-            value={inspectedStats.green}
-            max={inspectedStats.total}
-            className="h-1.5"
-            indicatorClassName="bg-status-green"
-            label={copy.mindmap.inspectorPracticeStatus}
+          <MasteryProgressBar
+            mastered={inspectedStats.mastered}
+            review={inspectedStats.review}
+            weak={inspectedStats.weak}
+            total={inspectedStats.total}
+            className="h-2"
+            label={`${copy.mindmap.inspectorPracticeStatus}: ${inspectedStats.mastered}/${inspectedStats.total} (${inspectedStatusVisual.label})`}
           />
         </div>
       </div>
@@ -457,14 +450,12 @@ export function RoadmapMindmap({
                   })}
 
                   {/* Edges with smooth prerequisite draw & active flow */}
-                  {mindmapEdges.map((edge, idx) => {
-                    const key = `${edge.from}-${edge.to}`;
-                    const isActive = activeEdgeSet.has(key);
-                    const pathD = getEdgePath(edge.from, edge.to, mindmapNodes, mindmapNodeSize, track.id === 'dsa');
+                  {boardEdges.map((edge, idx) => {
+                    const isActive = activeEdgeSet.has(edge.key);
                     return (
-                      <g key={key}>
+                      <g key={edge.key}>
                         <motion.path
-                          d={pathD}
+                          d={edge.pathD}
                           fill="none"
                           stroke={isActive ? 'hsl(var(--primary))' : 'hsl(var(--border-strong))'}
                           strokeWidth={isActive ? 2.5 : 1.75}
@@ -480,7 +471,7 @@ export function RoadmapMindmap({
                         />
                         {isActive && !prefersReduced ? (
                           <motion.path
-                            d={pathD}
+                            d={edge.pathD}
                             fill="none"
                             stroke="hsl(var(--primary-hover))"
                             strokeWidth={2.5}
@@ -505,12 +496,13 @@ export function RoadmapMindmap({
                   {/* Nodes */}
                   {mindmapNodes.map((node, nodeIdx) => {
                     const theory = track.getWeekTheory(node.week);
-                    const stats = weekStats.get(node.week) ?? { green: 0, attempted: 0, total: 1 };
+                    const stats = weekStats.get(node.week) ?? EMPTY_MASTERY_COUNTS;
                     const theoryDone = completedTheorySet.has(node.week);
                     const isSelected = selectedWeek === node.week;
                     const isHighlighted = highlightedNodes.has(node.week);
                     const isKeyboardFocused = keyboardFocusedWeek === node.week;
-                    const allMastered = stats.total > 0 && stats.green === stats.total;
+                    const nodeStatus = resolveNodeStatus(stats);
+                    const allMastered = nodeStatus === 'mastered';
 
                     const x = node.cx - mindmapNodeSize.width / 2;
                     const y = node.y;
@@ -518,13 +510,20 @@ export function RoadmapMindmap({
                     const h = mindmapNodeSize.height;
                     const barW = w - 24;
                     const trackW = barW - 32;
-                    const fillW =
-                      stats.total > 0 && stats.green > 0
-                        ? Math.min(trackW, Math.max(4, Math.round((stats.green / stats.total) * trackW)))
+                    const denom = Math.max(1, stats.total);
+                    const greenW =
+                      stats.mastered > 0 ? Math.min(trackW, (stats.mastered / denom) * trackW) : 0;
+                    const yellowW =
+                      stats.review > 0
+                        ? Math.min(trackW - greenW, (stats.review / denom) * trackW)
+                        : 0;
+                    const redW =
+                      stats.weak > 0
+                        ? Math.min(trackW - greenW - yellowW, (stats.weak / denom) * trackW)
                         : 0;
 
                     const shortPlain = stripInlineMarkdown(theory.shortLabel[lang]);
-                    const labelText = `${copy.timetable.weekPrefix}${node.week}: ${shortPlain} — ${stats.green}/${stats.total}`;
+                    const labelText = `${copy.timetable.weekPrefix}${node.week}: ${shortPlain} — ${stats.mastered}/${stats.total}`;
 
                     return (
                       <motion.g
@@ -667,7 +666,7 @@ export function RoadmapMindmap({
                             : shortPlain}
                         </text>
 
-                        {/* Progress track + numeric count */}
+                        {/* Progress track + segmented G/Y/R fill + numeric count */}
                         <rect
                           x={x + 12}
                           y={y + 49}
@@ -676,14 +675,34 @@ export function RoadmapMindmap({
                           rx="2.25"
                           fill="hsl(var(--surface-elevated))"
                         />
-                        {fillW > 0 ? (
+                        {greenW > 0 ? (
                           <rect
                             x={x + 12}
                             y={y + 49}
-                            width={fillW}
+                            width={greenW}
                             height="4.5"
                             rx="2.25"
                             fill="hsl(var(--status-green))"
+                          />
+                        ) : null}
+                        {yellowW > 0 ? (
+                          <rect
+                            x={x + 12 + greenW}
+                            y={y + 49}
+                            width={yellowW}
+                            height="4.5"
+                            rx="1.5"
+                            fill="hsl(var(--status-yellow))"
+                          />
+                        ) : null}
+                        {redW > 0 ? (
+                          <rect
+                            x={x + 12 + greenW + yellowW}
+                            y={y + 49}
+                            width={redW}
+                            height="4.5"
+                            rx="1.5"
+                            fill="hsl(var(--status-red))"
                           />
                         ) : null}
                         <text
@@ -694,7 +713,7 @@ export function RoadmapMindmap({
                           fontSize="9.5"
                           fontFamily="var(--font-mono)"
                         >
-                          {stats.green}/{stats.total}
+                          {stats.mastered}/{stats.total}
                         </text>
                       </motion.g>
                     );
@@ -775,7 +794,7 @@ export function RoadmapMindmap({
                 <div className="divide-y divide-border">
                   {phase.weeks.map((weekNum) => {
                     const theory = track.getWeekTheory(weekNum);
-                    const stats = weekStats.get(weekNum) ?? { green: 0, attempted: 0, total: 0 };
+                    const stats = weekStats.get(weekNum) ?? EMPTY_MASTERY_COUNTS;
                     const theoryDone = completedTheorySet.has(weekNum);
                     return (
                       <div
@@ -810,8 +829,16 @@ export function RoadmapMindmap({
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                            <MasteryProgressBar
+                              mastered={stats.mastered}
+                              review={stats.review}
+                              weak={stats.weak}
+                              total={stats.total}
+                              decorative
+                              className="h-1.5 w-24 shrink-0"
+                            />
                             <span className="font-mono tabular-nums text-foreground">
-                              {trackCopy.weekProgress(stats.green, stats.total)}
+                              {trackCopy.weekProgress(stats.mastered, stats.total)}
                             </span>
                             {theory.prerequisites.length > 0 ? (
                               <span>

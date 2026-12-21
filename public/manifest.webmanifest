@@ -1,0 +1,18 @@
+{
+  "name": "Cadence — DSA & System Design Tracker",
+  "short_name": "Cadence",
+  "description": "Structured 12–15 week DSA & System Design interview prep tracker with spaced repetition.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111722",
+  "theme_color": "#111722",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

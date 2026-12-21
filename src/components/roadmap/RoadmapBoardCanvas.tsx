@@ -1,22 +1,17 @@
 import * as React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
-  AlertTriangle,
-  CheckCircle2,
   ChevronRight,
-  Circle,
   FilterX,
   Maximize2,
   Minus,
   Plus,
-  RotateCcw,
 } from 'lucide-react';
 import { Language, ProblemProgress } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
 import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
 import {
   BreakdownDimension,
-  NodeStatus,
   RoadmapBoardFilter,
   RoadmapBoardSummary,
   RoadmapNodeProgress,
@@ -30,6 +25,7 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { useTrack } from '@/tracks/TrackContext';
+import { MasteryProgressBar, getNodeStatusVisual } from './MasteryProgressBar';
 
 const MIN_SCALE = 0.45;
 const MAX_SCALE = 1.8;
@@ -56,81 +52,6 @@ export interface RoadmapBoardCanvasProps {
 
 function clampScale(scale: number): number {
   return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
-}
-
-function getStatusVisual(status: NodeStatus, copy: ReturnType<typeof getCopy>['roadmapBoard']) {
-  switch (status) {
-    case 'mastered':
-      return {
-        label: copy.status.mastered,
-        Icon: CheckCircle2,
-        textClass: 'text-status-green-text',
-        badgeClass: 'bg-status-green-soft text-status-green-text border-status-green/35',
-      };
-    case 'needs-review':
-      return {
-        label: copy.status.needsReview,
-        Icon: RotateCcw,
-        textClass: 'text-status-red-text',
-        badgeClass: 'bg-status-red-soft text-status-red-text border-status-red/35',
-      };
-    case 'in-progress':
-      return {
-        label: copy.status.inProgress,
-        Icon: AlertTriangle,
-        textClass: 'text-status-yellow-text',
-        badgeClass: 'bg-status-yellow-soft text-status-yellow-text border-status-yellow/35',
-      };
-    default:
-      return {
-        label: copy.status.untouched,
-        Icon: Circle,
-        textClass: 'text-muted-foreground',
-        badgeClass: 'bg-surface-elevated text-muted-foreground border-border',
-      };
-  }
-}
-
-function SegmentedMasteryBar({
-  mastered,
-  review,
-  weak,
-  total,
-  label,
-  className,
-}: {
-  mastered: number;
-  review: number;
-  weak: number;
-  total: number;
-  label: string;
-  className?: string;
-}) {
-  const denom = Math.max(1, total);
-  const gPct = (mastered / denom) * 100;
-  const yPct = (review / denom) * 100;
-  const rPct = (weak / denom) * 100;
-
-  return (
-    <div
-      role="img"
-      aria-label={label}
-      className={cn(
-        'flex h-1.5 w-full gap-px overflow-hidden rounded-full bg-surface-elevated',
-        className,
-      )}
-    >
-      {mastered > 0 ? (
-        <span className="h-full bg-status-green" style={{ width: `${gPct}%` }} />
-      ) : null}
-      {review > 0 ? (
-        <span className="h-full bg-status-yellow" style={{ width: `${yPct}%` }} />
-      ) : null}
-      {weak > 0 ? (
-        <span className="h-full bg-status-red" style={{ width: `${rPct}%` }} />
-      ) : null}
-    </div>
-  );
 }
 
 export function RoadmapBoardCanvas({
@@ -799,7 +720,7 @@ export function RoadmapBoardCanvas({
           {/* HTML interactive node cards */}
           <div className="relative z-10 h-full w-full">
             {summary.nodes.map((node) => {
-              const statusVisual = getStatusVisual(node.status, rb);
+              const statusVisual = getNodeStatusVisual(node.status, rb);
               const StatusIcon = statusVisual.Icon;
               const plainTitle = stripInlineMarkdown(node.title);
               const plainFullTitle = stripInlineMarkdown(node.fullTitle);
@@ -898,7 +819,7 @@ export function RoadmapBoardCanvas({
 
                   {/* Row 3: inline segmented G/Y/R bar + compact count */}
                   <div className="flex w-full items-center gap-1.5">
-                    <SegmentedMasteryBar
+                    <MasteryProgressBar
                       mastered={node.mastered}
                       review={node.review}
                       weak={node.weak}
@@ -1008,7 +929,7 @@ export function RoadmapBoardCanvas({
 
             <div className="divide-y divide-border">
               {section.nodes.map((node) => {
-                const statusVisual = getStatusVisual(node.status, rb);
+                const statusVisual = getNodeStatusVisual(node.status, rb);
                 const StatusIcon = statusVisual.Icon;
                 const plainTitle = stripInlineMarkdown(node.fullTitle);
                 const isSelected = selectedWeek === node.week;
@@ -1059,7 +980,7 @@ export function RoadmapBoardCanvas({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <SegmentedMasteryBar
+                        <MasteryProgressBar
                           mastered={node.mastered}
                           review={node.review}
                           weak={node.weak}

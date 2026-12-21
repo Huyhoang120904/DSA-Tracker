@@ -31,6 +31,17 @@ export interface UICopy {
     switchToLight: string;
     switchToDark: string;
     switchLangAria: string;
+    primaryNavAria: string;
+    mobileNavAria: string;
+    quickNavAria: string;
+    mobileDrawerDesc: string;
+    shortDashboard: string;
+    shortRoadmap: string;
+    shortCourse: string;
+    shortSchedule: string;
+    shortReviews: string;
+    shortResources: string;
+    shortSettings: string;
   };
   badges: {
     difficulty: Record<Difficulty, string>;
@@ -638,6 +649,60 @@ export interface UICopy {
       prereqShort: (weeks: string) => string;
     };
   };
+  profileCard: {
+    triggerAria: (green: number, total: number, streak: number) => string;
+    dialogLabel: string;
+    learnerName: string;
+    activeToday: string;
+    mastered: string;
+    attempted: string;
+    currentStreak: string;
+    bestStreak: string;
+    masteryMix: string;
+    green: string;
+    yellow: string;
+    red: string;
+    theory: string;
+    dueReview: string;
+    daysUnit: (n: number) => string;
+    openDashboard: string;
+    openRoadmap: string;
+    scopeActive: string;
+    scopeAll: string;
+    weeklyGoalLabel: string;
+    weeklyGoalProgress: (done: number, target: number) => string;
+    weeklyGoalReached: string;
+    weeklyGoalPresetsAria: string;
+    tracksTracked: (n: number) => string;
+    backupNudgeTitle: string;
+    backupNudgeDesc: (days: number) => string;
+    backupNudgeNever: string;
+    backupNudgeCta: string;
+    backupNudgeDismiss: string;
+  };
+  backup: {
+    lastBackupLabel: (dateISO: string, daysAgo: number) => string;
+    neverBackedUp: string;
+    previewTitle: string;
+    previewDesc: (filename: string) => string;
+    statAdded: string;
+    statUpdated: string;
+    statUnchanged: string;
+    statRemoved: string;
+    statMastered: string;
+    statTheory: string;
+    statFoundations: string;
+    statActivity: string;
+    statNotes: string;
+    statStartDate: string;
+    statSkippedDelta: string;
+    changedYes: string;
+    changedNo: string;
+    unchangedNotice: string;
+    confirmImport: string;
+    cancel: string;
+    invalidJsonError: string;
+  };
 }
 
 export const UI_COPY: Record<Language, UICopy> = {
@@ -665,6 +730,17 @@ export const UI_COPY: Record<Language, UICopy> = {
       switchToLight: 'Chuyển sang giao diện sáng',
       switchToDark: 'Chuyển sang giao diện tối',
       switchLangAria: 'Switch language to English',
+      primaryNavAria: 'Điều hướng chính',
+      mobileNavAria: 'Menu di động',
+      quickNavAria: 'Điều hướng nhanh',
+      mobileDrawerDesc: 'Menu điều hướng chính và tiến độ học tập',
+      shortDashboard: 'Tiến độ',
+      shortRoadmap: 'Lộ trình',
+      shortCourse: 'Lý thuyết',
+      shortSchedule: 'Lịch học',
+      shortReviews: 'Ôn tập',
+      shortResources: 'Tài liệu',
+      shortSettings: 'Cài đặt',
     },
     badges: {
       difficulty: { Easy: 'Dễ', Medium: 'Trung bình', Hard: 'Khó' },
@@ -1308,6 +1384,64 @@ export const UI_COPY: Record<Language, UICopy> = {
         prereqShort: (weeks) => `Trước: ${weeks}`,
       },
     },
+    profileCard: {
+      triggerAria: (green, total, streak) =>
+        `Thống kê học tập: ${green}/${total} thành thạo, chuỗi ${streak} ngày`,
+      dialogLabel: 'Thẻ thống kê học viên',
+      learnerName: 'Học viên Cadence',
+      activeToday: 'Đã học hôm nay',
+      mastered: 'Thành thạo',
+      attempted: 'Đã làm',
+      currentStreak: 'Chuỗi hiện tại',
+      bestStreak: 'Kỷ lục chuỗi',
+      masteryMix: 'Tỉ lệ thành thạo',
+      green: 'Xanh',
+      yellow: 'Vàng',
+      red: 'Đỏ',
+      theory: 'Lý thuyết',
+      dueReview: 'Cần ôn tập',
+      daysUnit: (_n) => 'ngày',
+      openDashboard: 'Tiến độ',
+      openRoadmap: 'Lộ trình',
+      scopeActive: 'Lộ trình này',
+      scopeAll: 'Tất cả',
+      weeklyGoalLabel: 'Mục tiêu tuần',
+      weeklyGoalProgress: (done, target) => `${done}/${target} lượt tuần này`,
+      weeklyGoalReached: 'Đã đạt mục tiêu tuần!',
+      weeklyGoalPresetsAria: 'Chọn mục tiêu học hàng tuần',
+      tracksTracked: (n) => `${n} lộ trình`,
+      backupNudgeTitle: 'Nhắc sao lưu dữ liệu',
+      backupNudgeDesc: (days) => `Đã ${days} ngày kể từ lần sao lưu JSON gần nhất.`,
+      backupNudgeNever: 'Bạn chưa xuất bản sao lưu JSON nào.',
+      backupNudgeCta: 'Sao lưu ngay',
+      backupNudgeDismiss: 'Nhắc sau',
+    },
+    backup: {
+      lastBackupLabel: (dateISO, daysAgo) =>
+        daysAgo === 0
+          ? `Lần sao lưu gần nhất: ${dateISO} (hôm nay)`
+          : `Lần sao lưu gần nhất: ${dateISO} (${daysAgo} ngày trước)`,
+      neverBackedUp: 'Chưa có bản sao lưu JSON nào được ghi nhận.',
+      previewTitle: 'Xem trước thay đổi khi khôi phục',
+      previewDesc: (filename) => `So sánh dữ liệu hiện tại với file "${filename}" trước khi ghi đè.`,
+      statAdded: 'Mục thêm mới',
+      statUpdated: 'Mục cập nhật',
+      statUnchanged: 'Giữ nguyên',
+      statRemoved: 'Mục sẽ xóa',
+      statMastered: 'Bài thành thạo',
+      statTheory: 'Tuần lý thuyết',
+      statFoundations: 'Bài nền tảng',
+      statActivity: 'Ngày có học',
+      statNotes: 'Ghi chú / Trigger đổi',
+      statStartDate: 'Ngày bắt đầu',
+      statSkippedDelta: 'Chênh lệch ngày nghỉ',
+      changedYes: 'Có thay đổi',
+      changedNo: 'Không đổi',
+      unchangedNotice: 'File sao lưu trùng khớp hoàn toàn với tiến độ hiện tại.',
+      confirmImport: 'Xác nhận khôi phục',
+      cancel: 'Hủy',
+      invalidJsonError: 'File JSON không hợp lệ hoặc bị hỏng.',
+    },
   },
   en: {
     nav: {
@@ -1333,6 +1467,17 @@ export const UI_COPY: Record<Language, UICopy> = {
       switchToLight: 'Switch to light theme',
       switchToDark: 'Switch to dark theme',
       switchLangAria: 'Chuyển sang tiếng Việt',
+      primaryNavAria: 'Primary navigation',
+      mobileNavAria: 'Mobile navigation',
+      quickNavAria: 'Quick navigation',
+      mobileDrawerDesc: 'Primary navigation menu and study progress',
+      shortDashboard: 'Progress',
+      shortRoadmap: 'Roadmap',
+      shortCourse: 'Theory',
+      shortSchedule: 'Schedule',
+      shortReviews: 'Reviews',
+      shortResources: 'Docs',
+      shortSettings: 'Settings',
     },
     badges: {
       difficulty: { Easy: 'Easy', Medium: 'Medium', Hard: 'Hard' },
@@ -1975,6 +2120,64 @@ export const UI_COPY: Record<Language, UICopy> = {
         listIntro: 'Topics stacked in roadmap order — tap any topic to inspect items.',
         prereqShort: (weeks) => `Prereqs: ${weeks}`,
       },
+    },
+    profileCard: {
+      triggerAria: (green, total, streak) =>
+        `Study stats: ${green}/${total} mastered, ${streak}-day streak`,
+      dialogLabel: 'Learner stats card',
+      learnerName: 'Cadence Learner',
+      activeToday: 'Active today',
+      mastered: 'Mastered',
+      attempted: 'Attempted',
+      currentStreak: 'Current streak',
+      bestStreak: 'Best streak',
+      masteryMix: 'Mastery mix',
+      green: 'Green',
+      yellow: 'Yellow',
+      red: 'Red',
+      theory: 'Theory',
+      dueReview: 'Due for review',
+      daysUnit: (n) => (n === 1 ? 'day' : 'days'),
+      openDashboard: 'Dashboard',
+      openRoadmap: 'Roadmap',
+      scopeActive: 'This track',
+      scopeAll: 'All tracks',
+      weeklyGoalLabel: 'Weekly goal',
+      weeklyGoalProgress: (done, target) => `${done}/${target} this week`,
+      weeklyGoalReached: 'Weekly goal reached!',
+      weeklyGoalPresetsAria: 'Choose weekly study goal',
+      tracksTracked: (n) => (n === 1 ? '1 track' : `${n} tracks`),
+      backupNudgeTitle: 'Backup reminder',
+      backupNudgeDesc: (days) => `It has been ${days} days since your last JSON backup.`,
+      backupNudgeNever: 'You have not exported a JSON backup yet.',
+      backupNudgeCta: 'Back up now',
+      backupNudgeDismiss: 'Later',
+    },
+    backup: {
+      lastBackupLabel: (dateISO, daysAgo) =>
+        daysAgo === 0
+          ? `Last backup: ${dateISO} (today)`
+          : `Last backup: ${dateISO} (${daysAgo === 1 ? '1 day' : `${daysAgo} days`} ago)`,
+      neverBackedUp: 'No JSON backup recorded yet.',
+      previewTitle: 'Preview Import Changes',
+      previewDesc: (filename) => `Compare your current progress against "${filename}" before restoring.`,
+      statAdded: 'Items added',
+      statUpdated: 'Items updated',
+      statUnchanged: 'Unchanged',
+      statRemoved: 'Items removed',
+      statMastered: 'Mastered',
+      statTheory: 'Theory weeks',
+      statFoundations: 'Foundations',
+      statActivity: 'Active days',
+      statNotes: 'Notes / Triggers changed',
+      statStartDate: 'Start date',
+      statSkippedDelta: 'Skipped days delta',
+      changedYes: 'Changed',
+      changedNo: 'Unchanged',
+      unchangedNotice: 'This backup matches your current progress with no differences.',
+      confirmImport: 'Confirm restore',
+      cancel: 'Cancel',
+      invalidJsonError: 'Backup file is not valid JSON.',
     },
   },
 };

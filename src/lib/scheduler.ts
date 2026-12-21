@@ -1,9 +1,8 @@
 import { HolidayPreset, Language, ScheduleResult, ScheduledDay } from '@/data/types';
-import { DSA_TRACK } from '@/tracks/dsa';
 import { TrackRuntime } from '@/tracks/types';
 import { addDays, getWeekdayName, isValidISODate } from './dateUtils';
 
-export const DEFAULT_START_DATE = DSA_TRACK.defaultStartDate;
+export const DEFAULT_START_DATE = '2026-12-21';
 
 export const HOLIDAY_PRESETS: HolidayPreset[] = [
   {
@@ -57,8 +56,11 @@ export function generateSchedule(
   skippedDates: string[] = [],
   totalDays?: number,
   lang: Language = 'en',
-  track: TrackRuntime = DSA_TRACK,
+  track?: TrackRuntime,
 ): ScheduleResult {
+  if (!track) {
+    throw new Error('generateSchedule() requires an explicit TrackRuntime argument.');
+  }
   const resolvedTotalDays = totalDays ?? track.totalDays;
   const safeStart = isValidISODate(startDate) ? startDate : track.defaultStartDate;
   const skippedDateSet = new Set(skippedDates.filter(isValidISODate));
