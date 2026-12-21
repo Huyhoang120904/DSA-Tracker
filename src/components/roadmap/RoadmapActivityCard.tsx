@@ -250,7 +250,7 @@ export function RoadmapActivityCard({
                   aria-current={cell.isToday ? 'date' : undefined}
                   title={ariaLabel}
                   className={cn(
-                    'flex aspect-square select-none flex-col items-center justify-center gap-0.5 rounded-sm border font-mono text-xs tabular-nums lg:aspect-auto lg:h-[26px] lg:gap-px lg:text-[11px]',
+                    'relative flex aspect-square select-none flex-col items-center justify-center gap-0.5 rounded-sm border font-mono text-xs tabular-nums lg:aspect-auto lg:h-[26px] lg:gap-px lg:text-[11px]',
                     !cell.inCurrentMonth && 'opacity-40',
                     isSkipped
                       ? 'skipped-hatch border-dashed border-status-skipped text-muted-foreground'

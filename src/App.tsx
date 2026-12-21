@@ -4,13 +4,23 @@ import { Toaster, toast } from 'sonner';
 import { RouteKey, StudyStep, TrackId } from '@/data/types';
 import { getCopy } from '@/lib/i18n';
 import { TRANSITION_ENTER } from '@/lib/motion';
+import {
+  getBackupReminderStatus,
+  readBackupDismissISO,
+  readLastExportISO,
+  writeBackupDismissISO,
+} from '@/lib/backup';
+import {
+  computeCrossTrackSummary,
+  readWeeklyGoal,
+  writeWeeklyGoal,
+} from '@/lib/crossTrackStats';
 import { findDayIndexForDate } from '@/lib/scheduler';
 import { computeStreaks } from '@/lib/streaks';
 import { useCourseStore } from '@/hooks/useCourseStore';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { TrackProvider } from '@/tracks/TrackContext';
-import { DSA_TRACK } from '@/tracks/dsa';
 import { loadTrack } from '@/tracks/registry';
 import { readActiveTrackId, readSharedPrefs, writeActiveTrackId } from '@/tracks/prefs';
 import type { TrackRuntime } from '@/tracks/types';
@@ -91,6 +101,25 @@ function CourseApp({
     const idx = findDayIndexForDate(store.schedule, store.todayISO);
     return store.schedule.days[idx]?.week ?? 1;
   });
+  const [weeklyGoal, setWeeklyGoal] = React.useState<number>(() => readWeeklyGoal(7));
+  const [lastExportISO, setLastExportISO] = React.useState<string | null>(() => readLastExportISO());
+  const [backupDismissISO, setBackupDismissISO] = React.useState<string | null>(() =>
+    readBackupDismissISO(),
+  );
+
+  const handleChangeWeeklyGoal = React.useCallback((goal: number) => {
+    writeWeeklyGoal(goal);
+    setWeeklyGoal(goal);
+  }, []);
+
+  const handleBackupExported = React.useCallback(() => {
+    setLastExportISO(readLastExportISO());
+  }, []);
+
+  const handleDismissBackupReminder = React.useCallback(() => {
+    writeBackupDismissISO(store.todayISO);
+    setBackupDismissISO(store.todayISO);
+  }, [store.todayISO]);
 
   const notify = React.useCallback(
     (message: string, tone: 'default' | 'success' | 'warning' | 'error' = 'default') => {
@@ -180,6 +209,38 @@ function CourseApp({
     };
   }, [store.activityLog, store.todayISO, store.state.settings.skippedDates]);
 
+  const crossTrack = React.useMemo(
+    () =>
+      computeCrossTrackSummary({
+        activeTrackId,
+        activeState: store.state,
+        activeTotalItems: track.items.length,
+        todayISO: store.todayISO,
+      }),
+    [activeTrackId, store.state, track.items.length, store.todayISO],
+  );
+
+  const backupReminder = React.useMemo(
+    () =>
+      getBackupReminderStatus({
+        lastExportISO,
+        dismissedISO: backupDismissISO,
+        todayISO: store.todayISO,
+        hasActivity:
+          Object.keys(store.activityLog).length > 0 ||
+          store.stats.attempted > 0 ||
+          crossTrack.activeDaysMerged > 0,
+      }),
+    [
+      lastExportISO,
+      backupDismissISO,
+      store.todayISO,
+      store.activityLog,
+      store.stats.attempted,
+      crossTrack.activeDaysMerged,
+    ],
+  );
+
   if (auth.status === 'checking') {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background text-foreground">
@@ -245,6 +306,12 @@ function CourseApp({
         todayIsSkipped={todayIsSkipped}
         stats={store.stats}
         streak={headerStreak}
+        crossTrack={crossTrack}
+        weeklySolved={crossTrack.weeklySolved}
+        weeklyGoal={weeklyGoal}
+        onChangeWeeklyGoal={handleChangeWeeklyGoal}
+        backupReminder={backupReminder}
+        onDismissBackupReminder={handleDismissBackupReminder}
       >
         <motion.div
           key={activeRoute}
@@ -446,6 +513,9 @@ function CourseApp({
                 state={store.state}
                 schedule={store.schedule}
                 lang={store.lang}
+                todayISO={store.todayISO}
+                lastExportISO={lastExportISO}
+                onBackupExported={handleBackupExported}
                 onSetStartDate={store.setStartDate}
                 onUpdateStudyTimes={store.updateStudyTimes}
                 onToggleSkipDate={store.toggleSkipDate}
@@ -467,12 +537,8 @@ export function App() {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [activeRoute, setActiveRoute] = React.useState<RouteKey>('today');
   const [activeTrackId, setActiveTrackId] = React.useState<TrackId>(readActiveTrackId);
-  const [track, setTrack] = React.useState<TrackRuntime | null>(() =>
-    activeTrackId === 'dsa' ? DSA_TRACK : null,
-  );
-  const trackCacheRef = React.useRef<Partial<Record<TrackId, TrackRuntime>>>({
-    dsa: DSA_TRACK,
-  });
+  const [track, setTrack] = React.useState<TrackRuntime | null>(null);
+  const trackCacheRef = React.useRef<Partial<Record<TrackId, TrackRuntime>>>({});
 
   React.useEffect(() => {
     const cached = trackCacheRef.current[activeTrackId];

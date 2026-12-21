@@ -6,7 +6,6 @@ import {
   ScheduleResult,
   TrackId,
 } from '@/data/types';
-import { DSA_TRACK } from '@/tracks/dsa';
 import { TrackRuntime } from '@/tracks/types';
 import { formatFullDate, isValidISODate } from './dateUtils';
 import { formatSlotTimeRange } from './scheduler';
@@ -63,7 +62,7 @@ export function exportToMarkdown(
   schedule: ScheduleResult,
   progressMap: Record<string, ProblemProgress>,
   settings: CourseSettings,
-  track: TrackRuntime = DSA_TRACK,
+  track: TrackRuntime,
 ): string {
   const lang: Language = settings.lang ?? 'vi';
   const isVi = lang === 'vi';
@@ -218,7 +217,7 @@ export function exportToMarkdown(
 export function exportToICS(
   schedule: ScheduleResult,
   settings: CourseSettings,
-  track: TrackRuntime = DSA_TRACK,
+  track: TrackRuntime,
 ): string {
   const lang: Language = settings.lang ?? 'vi';
   const isVi = lang === 'vi';
@@ -313,8 +312,11 @@ export function exportToCSV(
   schedule: ScheduleResult,
   progressMap: Record<string, ProblemProgress>,
   lang: Language = 'vi',
-  track: TrackRuntime = DSA_TRACK,
+  track?: TrackRuntime,
 ): string {
+  if (!track) {
+    throw new Error('exportToCSV() requires an explicit TrackRuntime argument.');
+  }
   const isVi = lang === 'vi';
   const isSd = track.id === 'sysdesign';
   const headers = isSd

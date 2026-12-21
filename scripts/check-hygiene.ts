@@ -238,10 +238,13 @@ function checkRawColors(): number {
 }
 
 // ---------------------------------------------------------------------------
-// Gate 2: No static imports of System Design track content outside allowed files
+// Gate 2: No static imports of DSA or System Design track content outside allowed files
 // ---------------------------------------------------------------------------
 function checkStaticTrackImports(): number {
   const files = walkFiles(SRC_DIR, new Set(['.ts', '.tsx']));
+  const dsaContentRoot = path.resolve(SRC_DIR, 'content', 'tracks', 'dsa');
+  const dsaTrackFile = path.resolve(SRC_DIR, 'tracks', 'dsa.ts');
+  const dsaTrackBase = path.resolve(SRC_DIR, 'tracks', 'dsa');
   const sysdesignContentRoot = path.resolve(SRC_DIR, 'content', 'tracks', 'sysdesign');
   const sysdesignTrackFile = path.resolve(SRC_DIR, 'tracks', 'systemDesign.ts');
   const sysdesignTrackBase = path.resolve(SRC_DIR, 'tracks', 'systemDesign');
@@ -253,6 +256,10 @@ function checkStaticTrackImports(): number {
 
   const isForbiddenSpecifier = (specifier: string, fromFile: string): boolean => {
     if (
+      specifier === '@/content/tracks/dsa' ||
+      specifier.startsWith('@/content/tracks/dsa/') ||
+      specifier === '@/tracks/dsa' ||
+      specifier.startsWith('@/tracks/dsa/') ||
       specifier === '@/content/tracks/sysdesign' ||
       specifier.startsWith('@/content/tracks/sysdesign/') ||
       specifier === '@/tracks/systemDesign' ||
@@ -263,6 +270,10 @@ function checkStaticTrackImports(): number {
     if (specifier.startsWith('.')) {
       const resolved = path.resolve(path.dirname(fromFile), specifier);
       return (
+        resolved === dsaContentRoot ||
+        resolved.startsWith(dsaContentRoot + path.sep) ||
+        resolved === dsaTrackFile ||
+        resolved === dsaTrackBase ||
         resolved === sysdesignContentRoot ||
         resolved.startsWith(sysdesignContentRoot + path.sep) ||
         resolved === sysdesignTrackFile ||
@@ -276,6 +287,9 @@ function checkStaticTrackImports(): number {
   for (const file of files) {
     const resolvedFile = path.resolve(file);
     const isAllowed =
+      resolvedFile === dsaTrackFile ||
+      resolvedFile === dsaContentRoot ||
+      resolvedFile.startsWith(dsaContentRoot + path.sep) ||
       resolvedFile === sysdesignTrackFile ||
       resolvedFile === sysdesignContentRoot ||
       resolvedFile.startsWith(sysdesignContentRoot + path.sep) ||
@@ -383,7 +397,7 @@ function checkTokenContrast(): number {
 }
 
 // ---------------------------------------------------------------------------
-// Gate 4: Lazy chunk verification (systemDesign-*.js split from index-*.js)
+// Gate 4: Lazy chunk verification (dsa-*.js & systemDesign-*.js split from index-*.js < 500 KB)
 // ---------------------------------------------------------------------------
 function checkDistChunks(): string {
   if (!fs.existsSync(DIST_ASSETS_DIR)) {
@@ -399,27 +413,9 @@ function checkDistChunks(): string {
   }
 
   const assets = fs.readdirSync(DIST_ASSETS_DIR);
+  const dsaChunks = assets.filter((f) => /^dsa-.*\.js$/.test(f));
   const sdChunks = assets.filter((f) => /^systemDesign-.*\.js$/.test(f));
   const indexChunks = assets.filter((f) => /^index-.*\.js$/.test(f));
-
-  if (sdChunks.length === 0) {
-    violations.push({
-      gate: 'chunk-split',
-      location: 'dist/assets',
-      message: 'No separate systemDesign-*.js chunk found — track data may have been inlined.',
-    });
-    return 'missing systemDesign chunk';
-  }
-
-  const sdChunkName = sdChunks[0];
-  const sdSizeBytes = fs.statSync(path.join(DIST_ASSETS_DIR, sdChunkName)).size;
-  if (sdSizeBytes < 100 * 1024) {
-    violations.push({
-      gate: 'chunk-split',
-      location: `dist/assets/${sdChunkName}`,
-      message: `Expected lazy chunk > 100 KB, got ${(sdSizeBytes / 1024).toFixed(1)} KB.`,
-    });
-  }
 
   if (indexChunks.length === 0) {
     violations.push({
@@ -430,27 +426,70 @@ function checkDistChunks(): string {
     return 'missing index chunk';
   }
 
+  const maxIndexBytes = 500 * 1024;
+  const indexReport: string[] = [];
   for (const idxName of indexChunks) {
-    const code = fs.readFileSync(path.join(DIST_ASSETS_DIR, idxName), 'utf8');
-    // Static ES imports (no paren): import"./systemDesign-..." or from"./systemDesign-..."
-    const staticRef = new RegExp(`(?:from\\s*|\\bimport\\s+)['"]\\./${sdChunkName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`);
-    if (staticRef.test(code)) {
+    const idxSizeBytes = fs.statSync(path.join(DIST_ASSETS_DIR, idxName)).size;
+    indexReport.push(`${idxName} (${(idxSizeBytes / 1024).toFixed(1)} KB)`);
+    if (idxSizeBytes >= maxIndexBytes) {
       violations.push({
         gate: 'chunk-split',
         location: `dist/assets/${idxName}`,
-        message: `Entry chunk statically imports ${sdChunkName}; keep it strictly lazy via dynamic import().`,
-      });
-    }
-    if (code.includes('"sd-w1-')) {
-      violations.push({
-        gate: 'chunk-split',
-        location: `dist/assets/${idxName}`,
-        message: 'Detected System Design lesson IDs (`sd-w1-`) inlined inside entry bundle.',
+        message: `Entry chunk is ${(idxSizeBytes / 1024).toFixed(1)} KB (must stay < 500.0 KB).`,
       });
     }
   }
 
-  return `${sdChunkName} (${(sdSizeBytes / 1024).toFixed(1)} KB) split from ${indexChunks.join(', ')}`;
+  const trackChunkDefs = [
+    { label: 'dsa', chunks: dsaChunks, sentinel: '"w1-two-sum"' },
+    { label: 'systemDesign', chunks: sdChunks, sentinel: '"sd-w1-' },
+  ];
+  const splitReport: string[] = [];
+
+  for (const def of trackChunkDefs) {
+    if (def.chunks.length === 0) {
+      violations.push({
+        gate: 'chunk-split',
+        location: 'dist/assets',
+        message: `No separate ${def.label}-*.js chunk found — track data may have been inlined.`,
+      });
+      continue;
+    }
+
+    const chunkName = def.chunks[0];
+    const sizeBytes = fs.statSync(path.join(DIST_ASSETS_DIR, chunkName)).size;
+    splitReport.push(`${chunkName} (${(sizeBytes / 1024).toFixed(1)} KB)`);
+    if (sizeBytes < 100 * 1024) {
+      violations.push({
+        gate: 'chunk-split',
+        location: `dist/assets/${chunkName}`,
+        message: `Expected lazy chunk > 100 KB, got ${(sizeBytes / 1024).toFixed(1)} KB.`,
+      });
+    }
+
+    const staticRef = new RegExp(
+      `(?:from\\s*|\\bimport\\s+)['"]\\./${chunkName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"]`,
+    );
+    for (const idxName of indexChunks) {
+      const code = fs.readFileSync(path.join(DIST_ASSETS_DIR, idxName), 'utf8');
+      if (staticRef.test(code)) {
+        violations.push({
+          gate: 'chunk-split',
+          location: `dist/assets/${idxName}`,
+          message: `Entry chunk statically imports ${chunkName}; keep it strictly lazy via dynamic import().`,
+        });
+      }
+      if (code.includes(def.sentinel)) {
+        violations.push({
+          gate: 'chunk-split',
+          location: `dist/assets/${idxName}`,
+          message: `Detected ${def.label} content sentinel (${def.sentinel}) inlined inside entry bundle.`,
+        });
+      }
+    }
+  }
+
+  return `${splitReport.join(', ')} split from ${indexReport.join(', ')}`;
 }
 
 // ---------------------------------------------------------------------------

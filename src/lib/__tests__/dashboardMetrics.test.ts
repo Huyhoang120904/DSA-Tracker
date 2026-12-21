@@ -19,7 +19,7 @@ function makeMetrics(opts: {
 }) {
   const todayISO = opts.todayISO ?? START;
   const progress = opts.progress ?? {};
-  const schedule = generateSchedule(START, opts.skippedDates ?? []);
+  const schedule = generateSchedule(START, opts.skippedDates ?? [], undefined, 'en', DSA_TRACK);
   const reviewBuckets = getReviewBuckets(ALL_PROBLEMS, progress, todayISO);
   return computeDashboardMetrics({
     schedule,
@@ -28,6 +28,8 @@ function makeMetrics(opts: {
     completedTheoryWeeks: opts.completedTheoryWeeks ?? [],
     completedCsWeeks: opts.completedCsWeeks ?? [],
     todayISO,
+    phases: DSA_TRACK.phases,
+    radarDomains: DSA_TRACK.radarDomains,
   });
 }
 
@@ -228,7 +230,7 @@ describe('computeDashboardMetrics', () => {
     });
 
     // 4. Practice when theory is read (counts unmastered problems on today, fallback to total if all today done)
-    const schedule = generateSchedule(START);
+    const schedule = generateSchedule(START, [], undefined, 'en', DSA_TRACK);
     const day0Problems = schedule.days[0].problems;
     expect(day0Problems.length).toBeGreaterThan(0);
     const allTodayGreen: Record<string, ProblemProgress> = {};

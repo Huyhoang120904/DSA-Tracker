@@ -1,27 +1,26 @@
 import { Language, Problem, PythonToolkitItem, QuickRefRow, StudyItem, TechResource, WeekMeta } from '@/data/types';
-import { DSA_TRACK } from '@/tracks/dsa';
 import { TrackRuntime } from '@/tracks/types';
 
-export function localizeProblem(problem: Problem, lang: Language): Problem {
-  return DSA_TRACK.localizeItem(problem, lang);
+export function localizeProblem(problem: Problem, lang: Language, track: TrackRuntime): Problem {
+  return track.localizeItem(problem, lang);
 }
 
 export function localizeStudyItem<T extends StudyItem>(
   item: T,
   lang: Language,
-  track: TrackRuntime = DSA_TRACK,
+  track: TrackRuntime,
 ): T {
   return track.localizeItem(item, lang);
 }
 
-export function localizeWeek(week: WeekMeta, lang: Language, track: TrackRuntime = DSA_TRACK): WeekMeta {
+export function localizeWeek(week: WeekMeta, lang: Language, track: TrackRuntime): WeekMeta {
   return track.localizeWeek(week, lang);
 }
 
 export function localizeResource(
   resource: TechResource,
   lang: Language,
-  track: TrackRuntime = DSA_TRACK,
+  track: TrackRuntime,
 ): TechResource {
   return track.localizeResource(resource, lang);
 }
@@ -29,11 +28,11 @@ export function localizeResource(
 export function localizeToolkitItem(
   item: PythonToolkitItem,
   lang: Language,
-  track: TrackRuntime = DSA_TRACK,
+  track: TrackRuntime,
 ): PythonToolkitItem {
   return track.localizeToolkitItem(item, lang);
 }
 
-export function localizeBigORow(row: QuickRefRow, lang: Language, track: TrackRuntime = DSA_TRACK) {
+export function localizeBigORow(row: QuickRefRow, lang: Language, track: TrackRuntime) {
   return track.localizeQuickRow(row, lang);
 }

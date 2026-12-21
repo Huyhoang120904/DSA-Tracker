@@ -15,11 +15,10 @@ import {
   recordActivity,
   sanitizeActivityLog,
 } from '@/lib/streaks';
-import { DSA_TRACK } from '@/tracks/dsa';
 import { readSharedPrefs, writeSharedPrefs } from '@/tracks/prefs';
 import { TrackRuntime } from '@/tracks/types';
 
-export const STORAGE_KEY = DSA_TRACK.storageKey;
+export const STORAGE_KEY = 'cadence_dsa_v1';
 
 function sanitizePositiveInts(values: unknown): number[] | undefined {
   if (!Array.isArray(values)) return undefined;
@@ -59,7 +58,7 @@ function resolveReviewPolicy(
   };
 }
 
-export function createDefaultState(track: TrackRuntime = DSA_TRACK): CourseStoreState {
+export function createDefaultState(track: TrackRuntime): CourseStoreState {
   const prefs = readSharedPrefs();
   const { weekdayTime, weekdayDurationMin, weekendTime, weekendDurationMin } =
     track.schedule.defaultSession;
@@ -145,7 +144,7 @@ function loadInitialState(track: TrackRuntime): CourseStoreState {
   }
 }
 
-export function useCourseStore(track: TrackRuntime = DSA_TRACK) {
+export function useCourseStore(track: TrackRuntime) {
   const [state, setState] = useState<CourseStoreState>(() => loadInitialState(track));
   const todayISO = useMemo(() => getTodayISO(), []);
   const lang: Language = state.settings.lang ?? 'vi';

@@ -1,8 +1,7 @@
 import * as React from 'react';
-import { DSA_TRACK } from './dsa';
 import { TrackRuntime } from './types';
 
-const TrackContext = React.createContext<TrackRuntime>(DSA_TRACK);
+const TrackContext = React.createContext<TrackRuntime | null>(null);
 
 export interface TrackProviderProps {
   track: TrackRuntime;
@@ -14,5 +13,9 @@ export function TrackProvider({ track, children }: TrackProviderProps) {
 }
 
 export function useTrack(): TrackRuntime {
-  return React.useContext(TrackContext);
+  const track = React.useContext(TrackContext);
+  if (!track) {
+    throw new Error('useTrack() must be called inside <TrackProvider track={...}>.');
+  }
+  return track;
 }

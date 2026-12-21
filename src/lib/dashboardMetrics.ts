@@ -9,7 +9,6 @@ import {
   ScheduleResult,
   StudyItem,
 } from '@/data/types';
-import { DSA_TRACK } from '@/tracks/dsa';
 import { addDays, diffDays } from './dateUtils';
 import { findDayIndexForDate } from './scheduler';
 
@@ -134,7 +133,7 @@ export function computeDashboardMetrics({
   completedTheoryWeeks,
   completedCsWeeks,
   todayISO,
-  phases = DSA_TRACK.phases,
+  phases = [],
   radarDomains,
 }: ComputeDashboardMetricsInput): DashboardMetrics {
   const seenProblemIds = new Set<string>();
@@ -297,7 +296,6 @@ export function computeDashboardMetrics({
 
   const activeRadarDomains =
     radarDomains ??
-    (phases === DSA_TRACK.phases ? DSA_TRACK.radarDomains : undefined) ??
     phases.map((phase) => ({
       id: `phase-${phase.id}`,
       label: phase.title,
