@@ -18,7 +18,7 @@ export function readActiveTrackId(): TrackId {
   if (typeof window === 'undefined') return 'dsa';
   try {
     const raw = window.localStorage.getItem(ACTIVE_TRACK_KEY);
-    return raw === 'sysdesign' ? 'sysdesign' : 'dsa';
+    return raw === 'sysdesign' || raw === 'devops' ? raw : 'dsa';
   } catch {
     return 'dsa';
   }

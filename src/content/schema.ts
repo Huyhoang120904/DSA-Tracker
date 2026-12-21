@@ -11,6 +11,8 @@ import type {
   FoundationConceptBlock,
   FoundationDeepReading,
   FoundationTopic,
+  LabConfigSkeleton,
+  LabExerciseType,
   RadarDomainConfig,
   ResourceCategory,
   ReviewIntervalPolicy,
@@ -31,6 +33,8 @@ export type {
   FoundationConceptBlock,
   FoundationDeepReading,
   FoundationTopic,
+  LabConfigSkeleton,
+  LabExerciseType,
   RadarDomainConfig,
   ReviewIntervalPolicy,
   StudySessionDefaults,
@@ -171,7 +175,28 @@ export interface DesignLesson extends BaseUnifiedLesson {
   buildingBlocks: string[];
 }
 
-export type UnifiedLesson = DsaLesson | DesignLesson;
+export interface LocalizedVerificationCheck {
+  command: string;
+  expected: LocalizedText;
+}
+
+export interface LabLesson extends BaseUnifiedLesson {
+  kind: 'lab';
+  exerciseType: LabExerciseType;
+  timeboxMinutes: number;
+  referenceUrl: string;
+  referenceSource: string;
+  objective: LocalizedText;
+  environment: string;
+  prerequisites: LocalizedText[];
+  steps: LocalizedText[];
+  configSkeleton: LabConfigSkeleton;
+  verificationChecks: LocalizedVerificationCheck[];
+  troubleshooting: LocalizedQA[];
+  tools: string[];
+}
+
+export type UnifiedLesson = DsaLesson | DesignLesson | LabLesson;
 
 export interface WeekUnit<TLesson extends UnifiedLesson = UnifiedLesson> {
   week: number;

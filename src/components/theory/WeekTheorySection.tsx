@@ -34,6 +34,9 @@ import { TheoryDiagram } from './TheoryDiagram';
 const SystemDesignDiagram = React.lazy(() =>
   import('./SystemDesignDiagram').then((m) => ({ default: m.SystemDesignDiagram })),
 );
+const DevOpsDiagram = React.lazy(() =>
+  import('./DevOpsDiagram').then((m) => ({ default: m.DevOpsDiagram })),
+);
 
 interface WeekTheorySectionProps {
   week: number;
@@ -264,6 +267,17 @@ export function WeekTheorySection({
                 }
               >
                 <SystemDesignDiagram week={week} diagramKey={theory.diagramKey} lang={lang} />
+              </React.Suspense>
+            ) : track.id === 'devops' ? (
+              <React.Suspense
+                fallback={
+                  <div
+                    className="aspect-[32/11] w-full animate-pulse rounded-md border border-border bg-background"
+                    aria-hidden="true"
+                  />
+                }
+              >
+                <DevOpsDiagram week={week} diagramKey={theory.diagramKey} lang={lang} />
               </React.Suspense>
             ) : (
               <TheoryDiagram week={week} diagramKey={theory.diagramKey} lang={lang} />
@@ -571,7 +585,7 @@ export function WeekTheorySection({
                   <h3 className="text-base font-semibold text-foreground">
                     <Md text={theory.coreTemplate.title[lang]} />
                   </h3>
-                  {track.id === 'sysdesign' ? (
+                  {track.id === 'sysdesign' || track.id === 'devops' ? (
                     <Badge variant="neutral" className="text-[11px]">
                       {trackCopy.theoryTemplateTitle}
                     </Badge>

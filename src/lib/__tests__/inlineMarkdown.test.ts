@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DesignProblemTranslation, ProblemTranslation } from '@/data/types';
-import { parseInlineMarkdown, stripInlineMarkdown } from '@/lib/inlineMarkdown';
-import { isDesignProblem } from '@/lib/studyItem';
+import { DesignProblemTranslation, LabExerciseTranslation, ProblemTranslation } from '@/data/types';
+import { parseInlineMarkdown, stripInlineMarkdown, type InlineToken } from '@/lib/inlineMarkdown';
+import { isDesignProblem, isLabExercise } from '@/lib/studyItem';
+import { DEVOPS_TRACK } from '@/tracks/devops';
 import { DSA_TRACK } from '@/tracks/dsa';
 import { SYSTEM_DESIGN_TRACK } from '@/tracks/systemDesign';
 import type { TrackRuntime } from '@/tracks/types';
@@ -75,13 +76,26 @@ function collectProseStrings(track: TrackRuntime): Array<{ path: string; text: s
         push(`${base}.deepDives[${i}].question`, dd.question);
         push(`${base}.deepDives[${i}].answer`, dd.answer);
       });
+    } else if (isLabExercise(item)) {
+      push(`${base}.objective`, item.objective);
+      item.prerequisites.forEach((pr, i) => push(`${base}.prerequisites[${i}]`, pr));
+      item.steps.forEach((st, i) => push(`${base}.steps[${i}]`, st));
+      item.verificationChecks.forEach((vc, i) => {
+        push(`${base}.verificationChecks[${i}].expected`, vc.expected);
+      });
+      item.troubleshooting.forEach((dd, i) => {
+        push(`${base}.troubleshooting[${i}].question`, dd.question);
+        push(`${base}.troubleshooting[${i}].answer`, dd.answer);
+      });
     }
   }
 
   // Item VI translations
   for (const [id, tr] of Object.entries(track.translations.items)) {
     const base = `${track.id}.tr.item.${id}`;
-    const p = tr as ProblemTranslation & Partial<DesignProblemTranslation>;
+    const p = tr as ProblemTranslation &
+      Partial<DesignProblemTranslation> &
+      Partial<LabExerciseTranslation>;
     push(`${base}.hint`, p.hint);
     p.edgeCases?.forEach((ec, i) => push(`${base}.edgeCases[${i}]`, ec));
     push(`${base}.prompt`, p.prompt);
@@ -92,6 +106,14 @@ function collectProseStrings(track: TrackRuntime): Array<{ path: string; text: s
     p.deepDives?.forEach((dd, i) => {
       push(`${base}.deepDives[${i}].question`, dd.question);
       push(`${base}.deepDives[${i}].answer`, dd.answer);
+    });
+    push(`${base}.objective`, p.objective);
+    p.prerequisites?.forEach((pr, i) => push(`${base}.prerequisites[${i}]`, pr));
+    p.steps?.forEach((st, i) => push(`${base}.steps[${i}]`, st));
+    p.verificationExpected?.forEach((ex, i) => push(`${base}.verificationExpected[${i}]`, ex));
+    p.troubleshooting?.forEach((dd, i) => {
+      push(`${base}.troubleshooting[${i}].question`, dd.question);
+      push(`${base}.troubleshooting[${i}].answer`, dd.answer);
     });
   }
 
@@ -177,15 +199,26 @@ describe('inlineMarkdown parser', () => {
   });
 });
 
-describe('inlineMarkdown content lint across both tracks', () => {
-  for (const track of [DSA_TRACK, SYSTEM_DESIGN_TRACK]) {
+function hasUnbalancedMarkerInText(tokens: InlineToken[]): boolean {
+  for (const token of tokens) {
+    if (token.type === 'text' && (token.value.includes('**') || token.value.includes('`'))) {
+      return true;
+    }
+    if ((token.type === 'strong' || token.type === 'em') && hasUnbalancedMarkerInText(token.children)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+describe('inlineMarkdown content lint across all three tracks', () => {
+  for (const track of [DSA_TRACK, SYSTEM_DESIGN_TRACK, DEVOPS_TRACK]) {
     it(`${track.id}: all prose strings have balanced ** and \` markers`, () => {
       const entries = collectProseStrings(track);
       expect(entries.length).toBeGreaterThan(100);
       const issues: string[] = [];
       for (const { path, text } of entries) {
-        const stripped = stripInlineMarkdown(text);
-        if (stripped.includes('**') || stripped.includes('`')) {
+        if (hasUnbalancedMarkerInText(parseInlineMarkdown(text))) {
           issues.push(`${path}: ${JSON.stringify(text)}`);
         }
       }

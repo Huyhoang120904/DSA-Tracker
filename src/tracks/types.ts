@@ -5,6 +5,7 @@ import {
   DaySlotMeta,
   DesignProblemTranslation,
   FoundationTopic,
+  LabExerciseTranslation,
   Language,
   MindmapNodeLayout,
   ProblemTranslation,
@@ -29,7 +30,7 @@ export interface TrackMindmapConfig {
 }
 
 export interface TrackTranslations {
-  items: Record<string, ProblemTranslation | DesignProblemTranslation>;
+  items: Record<string, ProblemTranslation | DesignProblemTranslation | LabExerciseTranslation>;
   weeks: Record<number, WeekTranslation>;
   resources: Record<string, string>;
   toolkit: Record<string, ToolkitTranslation>;

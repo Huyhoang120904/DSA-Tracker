@@ -19,6 +19,7 @@ export interface TrackSwitcherProps {
 const TRACK_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   dsa: Code2,
   sysdesign: Layers,
+  devops: Terminal,
 };
 
 const FALLBACK_TRACK_ICON: React.ComponentType<{ className?: string }> = Terminal;
@@ -30,13 +31,21 @@ function formatFallbackTrackLabel(id: string): string {
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-function getTrackShortLabel(id: TrackId, lang: Language): string {
+function getTrackLabels(
+  id: TrackId,
+  lang: Language,
+  useCompact: boolean,
+): { displayLabel: string; fullLabel: string } {
   const optionCopy = getTrackCopy(id, lang);
   // getTrackCopy falls back to the DSA entry object for unregistered track IDs.
   if (id !== 'dsa' && optionCopy === getTrackCopy('dsa', lang)) {
-    return formatFallbackTrackLabel(id);
+    const fallback = formatFallbackTrackLabel(id);
+    return { displayLabel: fallback, fullLabel: fallback };
   }
-  return optionCopy.shortLabel;
+  return {
+    displayLabel: useCompact ? optionCopy.compactLabel : optionCopy.shortLabel,
+    fullLabel: optionCopy.trackLabel,
+  };
 }
 
 export function TrackSwitcher({
@@ -53,7 +62,8 @@ export function TrackSwitcher({
   if (trackIds.length === 0) return null;
 
   const hasActiveInList = trackIds.includes(activeTrackId);
-  const isCompactMulti = trackIds.length >= 3;
+  const isThreeTracks = trackIds.length === 3;
+  const isFourPlusTracks = trackIds.length >= 4;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     let nextIndex: number | null = null;
@@ -83,11 +93,13 @@ export function TrackSwitcher({
       aria-label={activeCopy.switcherAriaLabel}
       className={cn(
         'w-full gap-1 rounded-md border border-rail-border bg-rail-hover/50 p-1',
-        isCompactMulti
-          ? 'flex flex-wrap'
-          : trackIds.length === 1
-            ? 'grid grid-cols-1'
-            : 'grid grid-cols-2',
+        isThreeTracks
+          ? 'grid grid-cols-3'
+          : isFourPlusTracks
+            ? 'flex flex-wrap'
+            : trackIds.length === 1
+              ? 'grid grid-cols-1'
+              : 'grid grid-cols-2',
         className,
       )}
     >
@@ -95,7 +107,7 @@ export function TrackSwitcher({
         const Icon = TRACK_ICONS[id] ?? FALLBACK_TRACK_ICON;
         const selected = activeTrackId === id;
         const tabFocusable = hasActiveInList ? selected : idx === 0;
-        const label = getTrackShortLabel(id, lang);
+        const { displayLabel, fullLabel } = getTrackLabels(id, lang, isThreeTracks);
 
         return (
           <button
@@ -106,14 +118,17 @@ export function TrackSwitcher({
             type="button"
             role="radio"
             aria-checked={selected}
+            aria-label={fullLabel}
+            title={fullLabel}
             tabIndex={tabFocusable ? 0 : -1}
             onClick={() => {
               if (!selected) onSwitchTrack(id);
             }}
             onKeyDown={(e) => handleKeyDown(e, idx)}
             className={cn(
-              'relative flex min-h-[36px] min-w-0 items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 text-xs font-medium transition-colors duration-fast focus-ring max-lg:min-h-[44px]',
-              isCompactMulti && 'flex-1 basis-[calc(50%-0.25rem)]',
+              'relative flex min-h-[36px] min-w-0 items-center justify-center rounded-sm py-1.5 font-medium transition-colors duration-fast focus-ring max-lg:min-h-[44px]',
+              isThreeTracks ? 'gap-1 px-1.5 text-[11px]' : 'gap-1.5 px-2 text-xs',
+              isFourPlusTracks && 'flex-1 basis-[calc(50%-0.25rem)]',
               selected
                 ? 'text-rail-foreground'
                 : 'text-rail-muted hover:text-rail-foreground',
@@ -127,8 +142,11 @@ export function TrackSwitcher({
                 aria-hidden="true"
               />
             ) : null}
-            <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="relative z-10 truncate">{label}</span>
+            <Icon
+              className={cn('relative z-10 shrink-0', isThreeTracks ? 'h-3 w-3' : 'h-3.5 w-3.5')}
+              aria-hidden="true"
+            />
+            <span className="relative z-10 truncate">{displayLabel}</span>
           </button>
         );
       })}

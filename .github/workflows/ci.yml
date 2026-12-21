@@ -55,9 +55,10 @@ jobs:
       - name: Run hygiene & token/chunk gate
         run: bun run check:hygiene --check-dist
 
-      - name: Verify dated schedule generation (SCHEDULE.md & SCHEDULE_SYSTEM_DESIGN.md)
+      - name: Verify dated schedule generation (SCHEDULE.md, SCHEDULE_SYSTEM_DESIGN.md & SCHEDULE_DEVOPS.md)
         run: |
           bun run generate:schedule
           test -s SCHEDULE.md
           test -s SCHEDULE_SYSTEM_DESIGN.md
-          git diff --exit-code SCHEDULE.md SCHEDULE_SYSTEM_DESIGN.md
+          test -s SCHEDULE_DEVOPS.md
+          git diff --exit-code SCHEDULE.md SCHEDULE_SYSTEM_DESIGN.md SCHEDULE_DEVOPS.md

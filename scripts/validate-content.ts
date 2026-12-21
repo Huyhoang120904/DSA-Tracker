@@ -7,9 +7,14 @@ import {
 import { validateTrackContent, type ContentValidationIssue } from '../src/content/validate';
 import { DSA_CONTENT } from '../src/content/tracks/dsa';
 import { SYSTEM_DESIGN_CONTENT } from '../src/content/tracks/sysdesign';
+import { DEVOPS_CONTENT } from '../src/content/tracks/devops';
 
 const jsonMode = process.argv.includes('--json');
-const tracks: UnifiedTrackContent<UnifiedLesson>[] = [DSA_CONTENT, SYSTEM_DESIGN_CONTENT];
+const tracks: UnifiedTrackContent<UnifiedLesson>[] = [
+  DSA_CONTENT,
+  SYSTEM_DESIGN_CONTENT,
+  DEVOPS_CONTENT,
+];
 
 const allIssues: ContentValidationIssue[] = [];
 const summaries: string[] = [];
@@ -37,6 +42,7 @@ if (jsonMode) {
       tracks: {
         dsa: DSA_CONTENT,
         sysdesign: SYSTEM_DESIGN_CONTENT,
+        devops: DEVOPS_CONTENT,
       },
     }),
   );

@@ -11,6 +11,7 @@ import {
 import { validateTrackContent } from '@/content/validate';
 import { DSA_CONTENT } from '@/content/tracks/dsa';
 import { SYSTEM_DESIGN_CONTENT } from '@/content/tracks/sysdesign';
+import { DEVOPS_CONTENT } from '@/content/tracks/devops';
 import { createDefaultState } from '@/hooks/useCourseStore';
 import { computeDashboardMetrics } from '@/lib/dashboardMetrics';
 import { exportToCSV, exportToICS, exportToMarkdown } from '@/lib/exporters';
@@ -222,15 +223,21 @@ function makeSyntheticTrack(): UnifiedTrackContent<DsaLesson> {
 }
 
 describe('unified content schema v2', () => {
-  it('validates DSA_CONTENT and SYSTEM_DESIGN_CONTENT with zero errors', () => {
+  it('validates DSA_CONTENT, SYSTEM_DESIGN_CONTENT, and DEVOPS_CONTENT with zero errors', () => {
     const dsaErrors = validateTrackContent(DSA_CONTENT).filter((i) => i.severity === 'error');
     const sdErrors = validateTrackContent(SYSTEM_DESIGN_CONTENT).filter((i) => i.severity === 'error');
+    const doErrors = validateTrackContent(DEVOPS_CONTENT).filter((i) => i.severity === 'error');
     expect(dsaErrors).toEqual([]);
     expect(sdErrors).toEqual([]);
+    expect(doErrors).toEqual([]);
   });
 
-  it('compiles identically after pure JSON round-trip for both tracks', () => {
-    const tracks: UnifiedTrackContent<UnifiedLesson>[] = [DSA_CONTENT, SYSTEM_DESIGN_CONTENT];
+  it('compiles identically after pure JSON round-trip for all three tracks', () => {
+    const tracks: UnifiedTrackContent<UnifiedLesson>[] = [
+      DSA_CONTENT,
+      SYSTEM_DESIGN_CONTENT,
+      DEVOPS_CONTENT,
+    ];
     for (const content of tracks) {
       const direct = compileTrack(content);
       const roundTripped = compileTrack(cloneContent(content));
@@ -455,6 +462,71 @@ describe('unified content schema v2', () => {
     expect(
       validateTrackContent(fEmptyShortTitle).some(
         (i) => i.severity === 'error' && i.path === 'foundations[0].shortTitle.vi',
+      ),
+    ).toBe(true);
+
+    // 12. LabLesson negative validation checks (DevOps)
+    const badLabType = cloneContent(DEVOPS_CONTENT);
+    (badLabType.weeks[0].lessons[0] as unknown as { exerciseType: string }).exerciseType = 'design';
+    expect(
+      validateTrackContent(badLabType).some(
+        (i) => i.severity === 'error' && i.path === 'weeks[0].lessons[0].exerciseType',
+      ),
+    ).toBe(true);
+
+    const badLabTimebox = cloneContent(DEVOPS_CONTENT);
+    badLabTimebox.weeks[0].lessons[0].timeboxMinutes = 90;
+    expect(
+      validateTrackContent(badLabTimebox).some(
+        (i) => i.severity === 'error' && i.path === 'weeks[0].lessons[0].timeboxMinutes',
+      ),
+    ).toBe(true);
+
+    const badLabTool = cloneContent(DEVOPS_CONTENT);
+    badLabTool.weeks[0].lessons[0].tools.push('do-tool-nonexistent');
+    expect(
+      validateTrackContent(badLabTool).some(
+        (i) => i.severity === 'error' && /unknown toolkit tool id/i.test(i.message),
+      ),
+    ).toBe(true);
+
+    const badLabSkeleton = cloneContent(DEVOPS_CONTENT);
+    badLabSkeleton.weeks[0].lessons[0].configSkeleton.code = 'echo hi';
+    expect(
+      validateTrackContent(badLabSkeleton).some(
+        (i) => i.severity === 'error' && i.path === 'weeks[0].lessons[0].configSkeleton.code',
+      ),
+    ).toBe(true);
+
+    const badLabChecks = cloneContent(DEVOPS_CONTENT);
+    badLabChecks.weeks[0].lessons[0].verificationChecks = badLabChecks.weeks[0].lessons[0].verificationChecks.slice(0, 1);
+    expect(
+      validateTrackContent(badLabChecks).some(
+        (i) => i.severity === 'error' && i.path === 'weeks[0].lessons[0].verificationChecks',
+      ),
+    ).toBe(true);
+
+    const badLabSteps = cloneContent(DEVOPS_CONTENT);
+    badLabSteps.weeks[0].lessons[0].steps = badLabSteps.weeks[0].lessons[0].steps.slice(0, 2);
+    expect(
+      validateTrackContent(badLabSteps).some(
+        (i) => i.severity === 'error' && i.path === 'weeks[0].lessons[0].steps',
+      ),
+    ).toBe(true);
+
+    const badLabPrereqs = cloneContent(DEVOPS_CONTENT);
+    badLabPrereqs.weeks[0].lessons[0].prerequisites = badLabPrereqs.weeks[0].lessons[0].prerequisites.slice(0, 1);
+    expect(
+      validateTrackContent(badLabPrereqs).some(
+        (i) => i.severity === 'error' && i.path === 'weeks[0].lessons[0].prerequisites',
+      ),
+    ).toBe(true);
+
+    const badLabTrouble = cloneContent(DEVOPS_CONTENT);
+    badLabTrouble.weeks[0].lessons[0].troubleshooting = badLabTrouble.weeks[0].lessons[0].troubleshooting.slice(0, 1);
+    expect(
+      validateTrackContent(badLabTrouble).some(
+        (i) => i.severity === 'error' && i.path === 'weeks[0].lessons[0].troubleshooting',
       ),
     ).toBe(true);
   });

@@ -22,7 +22,7 @@ import {
   filterRoadmapItems,
   hasActiveBoardFilter,
 } from '@/lib/roadmapBoard';
-import { isDesignProblem } from '@/lib/studyItem';
+import { isDesignProblem, isLabExercise } from '@/lib/studyItem';
 import { stripInlineMarkdown } from '@/lib/inlineMarkdown';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useTrack } from '@/tracks/TrackContext';
@@ -332,10 +332,6 @@ export function RoadmapNodeDrawer({
               const itemProgress = progress[item.id];
               const rating: MasteryRating = itemProgress?.rating ?? 'none';
               const isHighlighted = item.id === highlightedItemId;
-              const designItem = isDesignProblem(item);
-              const exerciseLabel = designItem
-                ? rb.stats.breakdownLabels.exerciseType[item.exerciseType]
-                : null;
 
               return (
                 <li
@@ -352,9 +348,9 @@ export function RoadmapNodeDrawer({
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        {designItem ? (
+                        {isDesignProblem(item) || isLabExercise(item) ? (
                           <span className="inline-flex items-center rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
-                            {exerciseLabel} · {item.timeboxMinutes}m
+                            {rb.stats.breakdownLabels.exerciseType[item.exerciseType]} · {item.timeboxMinutes}m
                           </span>
                         ) : (
                           <span className="font-mono text-[11px] tabular-nums text-muted-foreground">

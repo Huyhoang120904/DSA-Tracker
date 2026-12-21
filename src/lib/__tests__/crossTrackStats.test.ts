@@ -155,12 +155,73 @@ describe('computeCrossTrackSummary', () => {
     expect(strict.totalKnownItems).toBe(122); // 120 active + 2 keys in inactive progress
   });
 
+  it('merges DSA, System Design, and DevOps progress cleanly', () => {
+    expect(TRACK_STORAGE_KEYS.devops).toBe('cadence_devops_v1');
+
+    const dsaState = makeState({
+      progress: {
+        'w1-two-sum': applyRating(undefined, 'green', '2026-12-21'),
+        'w1-anagram': applyRating(undefined, 'red', '2026-12-23'),
+      },
+      activityLog: { '2026-12-21': 1, '2026-12-23': 2 },
+      settings: { ...makeState().settings, skippedDates: ['2026-12-22'] },
+    });
+
+    // Legacy SD backup without activityLog -> derived from progress dates (Dec 20, Dec 23)
+    const sdLegacy = makeState({
+      progress: {
+        'sd-w1-a': applyRating(undefined, 'green', '2026-12-20'),
+        'sd-w1-b': applyRating(undefined, 'yellow', '2026-12-23'),
+      },
+      activityLog: undefined,
+    });
+
+    const devopsState = makeState({
+      progress: {
+        'devops-w1-a': applyRating(undefined, 'green', '2026-12-23'),
+      },
+      activityLog: { '2026-12-23': 1 },
+    });
+
+    const storage = makeMemoryStorage({
+      [TRACK_STORAGE_KEYS.sysdesign]: JSON.stringify(sdLegacy),
+      [TRACK_STORAGE_KEYS.devops]: JSON.stringify(devopsState),
+    });
+
+    const preserved = computeCrossTrackSummary({
+      activeTrackId: 'dsa',
+      activeState: dsaState,
+      activeTotalItems: 120,
+      todayISO: '2026-12-23',
+      storage,
+      knownTotalsByTrack: { sysdesign: 105, devops: 105 },
+      streakPolicy: 'preserve',
+    });
+
+    expect(preserved).toMatchObject({
+      tracksWithData: 3,
+      trackIds: ['dsa', 'sysdesign', 'devops'],
+      mastered: 3,
+      attempted: 5,
+      green: 3,
+      yellow: 1,
+      red: 1,
+      totalKnownItems: 330,
+      activeDaysMerged: 3,
+      currentStreak: 3,
+      bestStreak: 3,
+      activeToday: true,
+      weeklySolved: 5,
+    });
+  });
+
   it('ignores corrupt JSON, empty inactive tracks, and supports future track storage keys', () => {
     const storage = makeMemoryStorage({
       [TRACK_STORAGE_KEYS.sysdesign]: '{not valid json',
-      cadence_devops_v1: JSON.stringify(
+      [TRACK_STORAGE_KEYS.devops]: JSON.stringify(makeState()),
+      cadence_frontend_v1: JSON.stringify(
         makeState({
-          progress: { 'do-1': applyRating(undefined, 'green', '2026-12-23') },
+          progress: { 'fe-1': applyRating(undefined, 'green', '2026-12-23') },
           activityLog: { '2026-12-23': 1 },
         }),
       ),
@@ -171,12 +232,12 @@ describe('computeCrossTrackSummary', () => {
       activeState: makeState(),
       activeTotalItems: 120,
       todayISO: '2026-12-23',
-      trackIds: ['dsa', 'sysdesign', 'devops'] as unknown as readonly TrackId[],
+      trackIds: ['dsa', 'sysdesign', 'devops', 'frontend'] as unknown as readonly TrackId[],
       storage,
     });
 
     expect(summary.tracksWithData).toBe(1);
-    expect(summary.trackIds).toEqual(['devops']);
+    expect(summary.trackIds).toEqual(['frontend']);
     expect(summary.mastered).toBe(1);
     expect(summary.currentStreak).toBe(1);
   });

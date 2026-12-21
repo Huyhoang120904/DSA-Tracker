@@ -8,13 +8,17 @@ import { addDays } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
 import { generateSchedule } from '@/lib/scheduler';
 import { getReviewBuckets } from '@/lib/spacedRepetition';
+import { isLabExercise } from '@/lib/studyItem';
 import { TrackProvider } from '@/tracks/TrackContext';
+import { DEVOPS_TRACK } from '@/tracks/devops';
 import { DSA_TRACK } from '@/tracks/dsa';
 import { SYSTEM_DESIGN_TRACK } from '@/tracks/systemDesign';
 import type { TrackRuntime } from '@/tracks/types';
 import { AppShell } from '@/components/layout/AppShell';
+import { DevOpsDiagram } from '@/components/theory/DevOpsDiagram';
 import { SystemDesignDiagram } from '@/components/theory/SystemDesignDiagram';
 import { TheoryDiagram } from '@/components/theory/TheoryDiagram';
+import { LabWorkbench } from '@/components/workbench/LabWorkbench';
 import { TodayView } from '@/pages/TodayView';
 import { DashboardView } from '@/pages/DashboardView';
 import { RoadmapBoardView } from '@/pages/RoadmapBoardView';
@@ -75,8 +79,8 @@ function makeFixture(track: TrackRuntime, lang: Language) {
   return { state, schedule, reviewBuckets, stats };
 }
 
-describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => {
-  const tracks: TrackRuntime[] = [DSA_TRACK, SYSTEM_DESIGN_TRACK];
+describe('views SSR render smoke suite (DSA, System Design & DevOps × VI & EN)', () => {
+  const tracks: TrackRuntime[] = [DSA_TRACK, SYSTEM_DESIGN_TRACK, DEVOPS_TRACK];
   const langs: Language[] = ['vi', 'en'];
   const sampleDays = [0, 40, 80, 104];
   const courseTabs: CourseHubTab[] = ['foundations', 'mindmap', 'theory', 'python'];
@@ -246,6 +250,11 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
               expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.difficulty.Easy));
               expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.difficulty.Medium));
               expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.difficulty.Hard));
+            } else if (track.id === 'devops') {
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.drill));
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.lab));
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.incident));
+              expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.mock));
             } else {
               expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.drill));
               expect(html).toContain(escapeHtml(rb.stats.breakdownLabels.exerciseType.design));
@@ -344,7 +353,7 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
               if (dayIndex === 0 && studyStep === 'practice') {
                 const firstItem = day.problems[0];
                 expect(html).toContain(escapeHtml(firstItem.title));
-                if (track.id === 'sysdesign') {
+                if (track.id === 'sysdesign' || track.id === 'devops') {
                   expect(html).not.toContain('LeetCode');
                 } else {
                   expect(html).toContain('LeetCode');
@@ -431,6 +440,8 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
           expect(scheduleHtml.length).toBeGreaterThan(100);
           if (track.id === 'sysdesign') {
             expect(scheduleHtml).toContain('2027-03-15');
+          } else if (track.id === 'devops') {
+            expect(scheduleHtml).toContain('2027-06-28');
           }
 
           const reviewsHtml = renderWithTrack(
@@ -543,9 +554,9 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
               }
             }
 
-            if (track.id === 'sysdesign' && tab === 'mindmap') {
+            if ((track.id === 'sysdesign' || track.id === 'devops') && tab === 'mindmap') {
               for (const mod of track.theoryModules) {
-                expect(html, `Missing SD mindmap label W${mod.week}`).toContain(
+                expect(html, `Missing ${track.id} mindmap label W${mod.week}`).toContain(
                   escapeHtml(mod.shortLabel[lang]),
                 );
               }
@@ -573,6 +584,52 @@ describe('views SSR render smoke suite (DSA & System Design × VI & EN)', () => 
         expect(html, `SD W${mod.week} (${String(mod.diagramKey)}) ${lang} role="img"`).toContain(
           'role="img"',
         );
+      }
+    }
+  });
+
+  it('renders DevOpsDiagram with role="img" for all 15 DevOps weeks (with diagramKey) × VI & EN', () => {
+    for (const mod of DEVOPS_TRACK.theoryModules) {
+      for (const lang of langs) {
+        const html = renderToString(
+          React.createElement(
+            MotionConfig,
+            { reducedMotion: 'user' },
+            React.createElement(DevOpsDiagram, {
+              week: mod.week,
+              diagramKey: mod.diagramKey,
+              lang,
+            }),
+          ),
+        );
+        expect(html, `DevOps W${mod.week} (${String(mod.diagramKey)}) ${lang} role="img"`).toContain(
+          'role="img"',
+        );
+      }
+    }
+  });
+
+  it('renders LabWorkbench cleanly in VI & EN across all 4 tabs', () => {
+    const firstLab = DEVOPS_TRACK.items[0];
+    if (!isLabExercise(firstLab)) throw new Error('Expected LabExercise');
+    for (const lang of langs) {
+      for (const activeTab of ['brief', 'steps', 'troubleshooting', 'checklist'] as const) {
+        const html = renderWithTrack(
+          DEVOPS_TRACK,
+          React.createElement(LabWorkbench, {
+            problem: firstLab,
+            progress: undefined,
+            activeTab,
+            lang,
+            onTabChange: noop,
+            onRate: noop,
+            onUpdateNotes: noop,
+            onToggleEdgeCase: noop,
+            onOpenToolkit: noop,
+          }),
+        );
+        expect(html).toContain(escapeHtml(firstLab.title));
+        expect(html).not.toContain('LeetCode');
       }
     }
   });

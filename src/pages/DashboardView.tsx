@@ -20,7 +20,7 @@ import {
   ScheduleResult,
   StudyStep,
 } from '@/data/types';
-import { isDesignProblem } from '@/lib/studyItem';
+import { isDesignProblem, isLabExercise } from '@/lib/studyItem';
 import { computeDashboardMetrics } from '@/lib/dashboardMetrics';
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy, getTrackCopy } from '@/lib/i18n';
@@ -575,7 +575,7 @@ export function DashboardView({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        {isDesignProblem(item.problem) ? (
+                        {isDesignProblem(item.problem) || isLabExercise(item.problem) ? (
                           <span className="shrink-0 rounded-sm border border-border bg-surface-elevated px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase tabular-nums text-muted-foreground">
                             {trackCopy.exerciseTypeLabels[item.problem.exerciseType]} · {item.problem.timeboxMinutes}m
                           </span>

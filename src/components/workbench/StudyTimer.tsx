@@ -5,6 +5,7 @@ import { Language } from '@/data/types';
 import { useTrack } from '@/tracks/TrackContext';
 import { getCopy } from '@/lib/i18n';
 import { getDesignCopy } from '@/lib/i18nDesign';
+import { getLabCopy } from '@/lib/i18nLab';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -36,7 +37,9 @@ export function StudyTimer({
   const track = useTrack();
   const copy = getCopy(lang);
   const dcopy = getDesignCopy(lang);
+  const lcopy = getLabCopy(lang);
   const isDesign = track.id === 'sysdesign';
+  const isDevOps = track.id === 'devops';
   const resolvedPresets = presets ?? track.timerPresets;
   const resolvedDefault = defaultMinutes ?? resolvedPresets.practice;
   const prefersReduced = Boolean(useReducedMotion());
@@ -123,35 +126,55 @@ export function StudyTimer({
   const secs = remaining % 60;
   const loggedMin = Math.floor(loggedSeconds / 60);
   const elapsedMin = Math.max(0, (totalSeconds - remaining) / 60);
-  const showSdCheckpoints = isDesign && targetMinutes === resolvedPresets.mock;
+  const showMockCheckpoints = (isDesign || isDevOps) && targetMinutes === resolvedPresets.mock;
+  const checkpointsTitle = isDevOps ? lcopy.timer.checkpointsTitle : dcopy.timer.checkpointsTitle;
+  const activeCheckpoints = isDevOps ? lcopy.timer.checkpoints : dcopy.timer.checkpoints;
   const presetList =
     resolvedPresets.practice === resolvedPresets.mock
       ? [resolvedPresets.practice]
       : [resolvedPresets.practice, resolvedPresets.mock];
 
   const activeCheckpointIdx = React.useMemo(() => {
-    if (!showSdCheckpoints || elapsedMin <= 0) return -1;
+    if (!showMockCheckpoints || elapsedMin <= 0) return -1;
     let cursor = 0;
-    for (let i = 0; i < dcopy.timer.checkpoints.length; i += 1) {
-      cursor += dcopy.timer.checkpoints[i].minutes;
+    for (let i = 0; i < activeCheckpoints.length; i += 1) {
+      cursor += activeCheckpoints[i].minutes;
       if (elapsedMin < cursor) return i;
     }
-    return dcopy.timer.checkpoints.length - 1;
-  }, [showSdCheckpoints, elapsedMin, dcopy.timer.checkpoints]);
+    return activeCheckpoints.length - 1;
+  }, [showMockCheckpoints, elapsedMin, activeCheckpoints]);
 
-  const timerAria = isDesign ? dcopy.timer.ariaLabel : copy.timer.ariaLabel;
-  const timerTitle = isDesign ? dcopy.timer.title(targetMinutes) : copy.timer.title(targetMinutes);
-  const timerDesc = isDesign
-    ? showSdCheckpoints
-      ? dcopy.timer.descMock(targetMinutes)
-      : dcopy.timer.descPractice(targetMinutes)
-    : targetMinutes === 20
-      ? copy.timer.desc20
-      : copy.timer.desc35;
-  const reachedText = isDesign
-    ? dcopy.timer.reachedBanner(targetMinutes)
-    : copy.timer.reachedBanner(targetMinutes);
-  const openHintText = isDesign ? dcopy.timer.openHint : copy.timer.openHint;
+  const timerAria = isDevOps
+    ? lcopy.timer.ariaLabel
+    : isDesign
+      ? dcopy.timer.ariaLabel
+      : copy.timer.ariaLabel;
+  const timerTitle = isDevOps
+    ? lcopy.timer.title(targetMinutes)
+    : isDesign
+      ? dcopy.timer.title(targetMinutes)
+      : copy.timer.title(targetMinutes);
+  const timerDesc = isDevOps
+    ? showMockCheckpoints
+      ? lcopy.timer.descMock(targetMinutes)
+      : lcopy.timer.descPractice(targetMinutes)
+    : isDesign
+      ? showMockCheckpoints
+        ? dcopy.timer.descMock(targetMinutes)
+        : dcopy.timer.descPractice(targetMinutes)
+      : targetMinutes === 20
+        ? copy.timer.desc20
+        : copy.timer.desc35;
+  const reachedText = isDevOps
+    ? lcopy.timer.reachedBanner(targetMinutes)
+    : isDesign
+      ? dcopy.timer.reachedBanner(targetMinutes)
+      : copy.timer.reachedBanner(targetMinutes);
+  const openHintText = isDevOps
+    ? lcopy.timer.openHint
+    : isDesign
+      ? dcopy.timer.openHint
+      : copy.timer.openHint;
 
   return (
     <section aria-label={timerAria} className="p-4">
@@ -280,13 +303,13 @@ export function StudyTimer({
         {timerDesc}
       </p>
 
-      {showSdCheckpoints ? (
+      {showMockCheckpoints ? (
         <div className="mt-3 border-t border-border pt-2.5">
           <span className="mb-1.5 block text-[11px] font-medium text-muted-foreground">
-            {dcopy.timer.checkpointsTitle}
+            {checkpointsTitle}
           </span>
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono text-[11px] tabular-nums">
-            {dcopy.timer.checkpoints.map((cp, idx) => {
+            {activeCheckpoints.map((cp, idx) => {
               const isActive = activeCheckpointIdx === idx;
               return (
                 <React.Fragment key={cp.label}>

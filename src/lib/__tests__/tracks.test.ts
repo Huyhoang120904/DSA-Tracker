@@ -11,7 +11,8 @@ import {
 import { HOLIDAY_PRESETS, generateSchedule, getHolidayPresets } from '@/lib/scheduler';
 import { applyRating, getReviewBuckets } from '@/lib/spacedRepetition';
 import { addDays } from '@/lib/dateUtils';
-import { isDesignProblem } from '@/lib/studyItem';
+import { isDesignProblem, isLabExercise } from '@/lib/studyItem';
+import { DEVOPS_TRACK } from '@/tracks/devops';
 import { DSA_TRACK } from '@/tracks/dsa';
 import { TRACK_IDS, loadTrack } from '@/tracks/registry';
 import { buildTrackRuntime } from '@/tracks/runtime';
@@ -19,26 +20,35 @@ import { SYSTEM_DESIGN_TRACK } from '@/tracks/systemDesign';
 
 describe('multi-track engine & runtime', () => {
   it('exposes distinct storage keys, defaults, and async track loading', async () => {
-    expect(TRACK_IDS).toEqual(['dsa', 'sysdesign']);
+    expect(TRACK_IDS).toEqual(['dsa', 'sysdesign', 'devops']);
     expect(DSA_TRACK.storageKey).toBe('cadence_dsa_v1');
     expect(SYSTEM_DESIGN_TRACK.storageKey).toBe('cadence_sysdesign_v1');
-    expect(DSA_TRACK.storageKey).not.toBe(SYSTEM_DESIGN_TRACK.storageKey);
+    expect(DEVOPS_TRACK.storageKey).toBe('cadence_devops_v1');
+    expect(
+      new Set([DSA_TRACK.storageKey, SYSTEM_DESIGN_TRACK.storageKey, DEVOPS_TRACK.storageKey]).size,
+    ).toBe(3);
 
     expect(DSA_TRACK.defaultStartDate).toBe('2026-12-21');
     expect(SYSTEM_DESIGN_TRACK.defaultStartDate).toBe('2027-03-15');
+    expect(DEVOPS_TRACK.defaultStartDate).toBe('2027-06-28');
     expect(DSA_TRACK.timerPresets).toEqual({ practice: 20, mock: 35 });
     expect(SYSTEM_DESIGN_TRACK.timerPresets).toEqual({ practice: 30, mock: 45 });
+    expect(DEVOPS_TRACK.timerPresets).toEqual({ practice: 30, mock: 45 });
 
-    const [dsaA, dsaB, sdA, sdB] = await Promise.all([
+    const [dsaA, dsaB, sdA, sdB, doA, doB] = await Promise.all([
       loadTrack('dsa'),
       loadTrack('dsa'),
       loadTrack('sysdesign'),
       loadTrack('sysdesign'),
+      loadTrack('devops'),
+      loadTrack('devops'),
     ]);
     expect(dsaA).toBe(DSA_TRACK);
     expect(dsaB).toBe(dsaA);
     expect(sdA).toBe(SYSTEM_DESIGN_TRACK);
     expect(sdB).toBe(sdA);
+    expect(doA).toBe(DEVOPS_TRACK);
+    expect(doB).toBe(doA);
   });
 
   it('provides accurate lookups and localization through buildTrackRuntime', () => {
@@ -49,6 +59,8 @@ describe('multi-track engine & runtime', () => {
     const firstDsa = DSA_TRACK.items[0];
     expect(DSA_TRACK.getItemById(firstDsa.id)?.id).toBe(firstDsa.id);
     expect(isDesignProblem(firstDsa)).toBe(false);
+    expect(isLabExercise(firstDsa)).toBe(false);
+    expect(isLabExercise(DEVOPS_TRACK.items[0])).toBe(true);
 
     const firstRes = DSA_TRACK.resources[0];
     expect(DSA_TRACK.findResource(firstRes.id)?.id).toBe(firstRes.id);
@@ -165,6 +177,81 @@ describe('multi-track engine & runtime', () => {
     expect(headerVi).not.toMatch(/LeetCode/i);
   });
 
+  it('generates DevOps schedule 2027-06-28 -> 2027-10-10, supports skip shifting, and exports cleanly without LeetCode', () => {
+    const settings = {
+      startDate: DEVOPS_TRACK.defaultStartDate,
+      theme: 'dark' as const,
+      lang: 'en' as const,
+      weekdayTime: '20:00',
+      weekdayDurationMin: 60,
+      weekendTime: '09:00',
+      weekendDurationMin: 150,
+      skippedDates: [] as string[],
+    };
+    const schedule = generateSchedule(
+      settings.startDate,
+      [],
+      DEVOPS_TRACK.totalDays,
+      'vi',
+      DEVOPS_TRACK,
+    );
+    expect(schedule.days).toHaveLength(105);
+    expect(schedule.startDate).toBe('2027-06-28');
+    expect(schedule.endDate).toBe('2027-10-10');
+    expect(schedule.days[0].weekdayName).toBe('T2');
+    expect(schedule.days[104].weekdayName).toBe('CN');
+
+    const shifted = generateSchedule(
+      settings.startDate,
+      ['2027-09-02'],
+      DEVOPS_TRACK.totalDays,
+      'en',
+      DEVOPS_TRACK,
+    );
+    expect(shifted.days).toHaveLength(105);
+    expect(shifted.days.some((d) => d.dateISO === '2027-09-02')).toBe(false);
+    expect(shifted.endDate).toBe('2027-10-11');
+
+    const scheduleEn = generateSchedule(
+      settings.startDate,
+      [],
+      DEVOPS_TRACK.totalDays,
+      'en',
+      DEVOPS_TRACK,
+    );
+    const mdEn = exportToMarkdown(scheduleEn, {}, settings, DEVOPS_TRACK);
+    expect(mdEn).toContain('# Cadence DevOps — 15-Week DevOps & SRE Roadmap');
+    expect(mdEn).toContain('2027-06-28');
+    expect(mdEn).toContain('2027-10-10');
+    expect(mdEn).not.toMatch(/LeetCode/i);
+    expect(mdEn).toContain('| Type |');
+    expect(mdEn).toContain('| Timebox |');
+    expect(mdEn).toContain('Sun (Lab + Postmortem)');
+
+    const mdVi = exportToMarkdown(schedule, {}, { ...settings, lang: 'vi' }, DEVOPS_TRACK);
+    expect(mdVi).toContain('# Cadence DevOps — Lộ trình 15 Tuần Thực chiến');
+    expect(mdVi).not.toMatch(/LeetCode/i);
+    expect(mdVi).toContain('CN (Lab + Postmortem)');
+
+    const ics = exportToICS(scheduleEn, settings, DEVOPS_TRACK);
+    expect(ics).toContain('PRODID:-//Cadence DevOps//15-Week DevOps & SRE Plan//EN');
+    expect(ics).toContain('UID:cadence-devops-day-0-2027-06-28@cadence.local');
+    expect((ics.match(/BEGIN:VEVENT/g) ?? []).length).toBe(105);
+    expect(ics).not.toMatch(/LeetCode/i);
+
+    const csvEn = exportToCSV(scheduleEn, {}, 'en', DEVOPS_TRACK);
+    const headerEn = csvEn.split('\n')[0];
+    expect(headerEn).not.toMatch(/LeetCode/i);
+    expect(headerEn).toContain('Lab Item');
+    expect(headerEn).toContain('Type');
+    expect(headerEn).toContain('Timebox (min)');
+    expect(headerEn).toContain('Reference URL');
+    expect(csvEn.split('\n').length).toBe(1 + DEVOPS_TRACK.items.length);
+
+    const csvVi = exportToCSV(schedule, {}, 'vi', DEVOPS_TRACK);
+    expect(csvVi.split('\n')[0]).not.toMatch(/LeetCode/i);
+  });
+
   it('includes track in exportToJSON and validates track mismatch in parseImportedJSON', () => {
     const dsaState = createDefaultState(DSA_TRACK);
     const dsaJson = exportToJSON(dsaState, 'dsa');
@@ -173,6 +260,10 @@ describe('multi-track engine & runtime', () => {
     const sdState = createDefaultState(SYSTEM_DESIGN_TRACK);
     const sdJson = exportToJSON(sdState, 'sysdesign');
     expect(JSON.parse(sdJson).track).toBe('sysdesign');
+
+    const doState = createDefaultState(DEVOPS_TRACK);
+    const doJson = exportToJSON(doState, 'devops');
+    expect(JSON.parse(doJson).track).toBe('devops');
 
     // Valid round-trips
     const dsaParsed = parseImportedJSON(dsaJson, 'dsa');
@@ -183,7 +274,11 @@ describe('multi-track engine & runtime', () => {
     expect(sdParsed.ok).toBe(true);
     if (sdParsed.ok) expect(sdParsed.state.track).toBe('sysdesign');
 
-    // Mismatches rejected with clear error
+    const doParsed = parseImportedJSON(doJson, 'devops');
+    expect(doParsed.ok).toBe(true);
+    if (doParsed.ok) expect(doParsed.state.track).toBe('devops');
+
+    // Mismatches rejected across all 3 tracks
     const dsaIntoSd = parseImportedJSON(dsaJson, 'sysdesign', 'vi');
     expect(dsaIntoSd.ok).toBe(false);
     if (!dsaIntoSd.ok) expect(dsaIntoSd.error).toMatch(/dsa/i);
@@ -192,10 +287,27 @@ describe('multi-track engine & runtime', () => {
     expect(sdIntoDsa.ok).toBe(false);
     if (!sdIntoDsa.ok) expect(sdIntoDsa.error).toMatch(/sysdesign/i);
 
-    // Legacy backup without `track` accepted for DSA, rejected for SD
+    const doIntoDsa = parseImportedJSON(doJson, 'dsa', 'en');
+    expect(doIntoDsa.ok).toBe(false);
+    if (!doIntoDsa.ok) expect(doIntoDsa.error).toMatch(/devops/i);
+
+    const doIntoSd = parseImportedJSON(doJson, 'sysdesign', 'vi');
+    expect(doIntoSd.ok).toBe(false);
+    if (!doIntoSd.ok) expect(doIntoSd.error).toMatch(/devops/i);
+
+    const dsaIntoDo = parseImportedJSON(dsaJson, 'devops', 'en');
+    expect(dsaIntoDo.ok).toBe(false);
+    if (!dsaIntoDo.ok) expect(dsaIntoDo.error).toMatch(/dsa/i);
+
+    const sdIntoDo = parseImportedJSON(sdJson, 'devops', 'en');
+    expect(sdIntoDo.ok).toBe(false);
+    if (!sdIntoDo.ok) expect(sdIntoDo.error).toMatch(/sysdesign/i);
+
+    // Legacy backup without `track` accepted for DSA, rejected for SD & DevOps
     const legacyRaw = JSON.stringify({ ...dsaState });
     expect(parseImportedJSON(legacyRaw, 'dsa').ok).toBe(true);
     expect(parseImportedJSON(legacyRaw, 'sysdesign').ok).toBe(false);
+    expect(parseImportedJSON(legacyRaw, 'devops').ok).toBe(false);
   });
 
   it('computes dashboard metrics using custom track phases', () => {

@@ -9,7 +9,7 @@ import {
 import { TrackRuntime } from '@/tracks/types';
 import { formatFullDate, isValidISODate } from './dateUtils';
 import { formatSlotTimeRange } from './scheduler';
-import { isDesignProblem } from './studyItem';
+import { isDesignProblem, isLabExercise } from './studyItem';
 
 function ratingLabel(rating: ProblemProgress['rating'] | undefined, lang: Language): string {
   if (lang === 'vi') {
@@ -67,6 +67,7 @@ export function exportToMarkdown(
   const lang: Language = settings.lang ?? 'vi';
   const isVi = lang === 'vi';
   const isSd = track.id === 'sysdesign';
+  const isDevOps = track.id === 'devops';
   const lines: string[] = [];
   const weekdayRange = formatSlotTimeRange(settings.weekdayTime, settings.weekdayDurationMin);
   const weekendRange = formatSlotTimeRange(settings.weekendTime, settings.weekendDurationMin);
@@ -80,13 +81,17 @@ export function exportToMarkdown(
   );
 
   lines.push(
-    isSd
+    isDevOps
       ? isVi
-        ? `# Cadence System Design — Lộ trình ${track.totalWeeks} Tuần Phỏng vấn`
-        : `# Cadence System Design — ${track.totalWeeks}-Week System Design Schedule`
-      : isVi
-        ? `# Cadence DSA — Lộ trình ${track.totalWeeks} Tuần Phỏng vấn Python`
-        : `# Cadence DSA — ${track.totalWeeks}-Week Python Interview Schedule`,
+        ? `# Cadence DevOps — Lộ trình ${track.totalWeeks} Tuần Thực chiến`
+        : `# Cadence DevOps — ${track.totalWeeks}-Week DevOps & SRE Roadmap`
+      : isSd
+        ? isVi
+          ? `# Cadence System Design — Lộ trình ${track.totalWeeks} Tuần Phỏng vấn`
+          : `# Cadence System Design — ${track.totalWeeks}-Week System Design Schedule`
+        : isVi
+          ? `# Cadence DSA — Lộ trình ${track.totalWeeks} Tuần Phỏng vấn Python`
+          : `# Cadence DSA — ${track.totalWeeks}-Week Python Interview Schedule`,
   );
   lines.push('');
   lines.push(
@@ -139,7 +144,14 @@ export function exportToMarkdown(
     lines.push('');
     lines.push(`_${weekMeta.subtitle}_`);
     lines.push('');
-    if (isSd) {
+    if (isDevOps) {
+      lines.push(
+        isVi
+          ? '| Xong | Ngày | Thứ | Buổi | Lab / Bài tập | Loại | Độ khó | Thời lượng | Pattern | Đánh giá | Dấu hiệu Pattern |'
+          : '| Done | Date | Day | Slot | Lab Item | Type | Diff | Timebox | Pattern | Rating | Pattern Trigger |',
+      );
+      lines.push('| :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |');
+    } else if (isSd) {
       lines.push(
         isVi
           ? '| Xong | Ngày | Thứ | Buổi | Bài thiết kế | Loại | Độ khó | Thời lượng | Pattern | Đánh giá | Dấu hiệu Pattern |'
@@ -156,35 +168,47 @@ export function exportToMarkdown(
     }
 
     for (const day of weekDays) {
-      const slotLabel = isSd
+      const slotLabel = isDevOps
         ? isVi
           ? day.slotType === 'weekday'
             ? 'Tối (T2–T6)'
             : day.slotType === 'saturday'
-              ? 'T7 (Ôn + Luyện)'
-              : 'CN (Thiết kế + Case Study)'
+              ? 'T7 (Ôn + Drill)'
+              : 'CN (Lab + Postmortem)'
           : day.slotType === 'weekday'
             ? 'Evening'
             : day.slotType === 'saturday'
               ? 'Sat (Review + Drill)'
-              : 'Sun (Design + Case Study)'
-        : isVi
-          ? day.slotType === 'weekday'
-            ? 'Tối (T2–T6)'
-            : day.slotType === 'saturday'
-              ? 'T7 (Ôn + Mới)'
-              : 'CN (Mới + CS)'
-          : day.slotType === 'weekday'
-            ? 'Evening'
-            : day.slotType === 'saturday'
-              ? 'Sat (Review + New)'
-              : 'Sun (New + Core CS)';
+              : 'Sun (Lab + Postmortem)'
+        : isSd
+          ? isVi
+            ? day.slotType === 'weekday'
+              ? 'Tối (T2–T6)'
+              : day.slotType === 'saturday'
+                ? 'T7 (Ôn + Luyện)'
+                : 'CN (Thiết kế + Case Study)'
+            : day.slotType === 'weekday'
+              ? 'Evening'
+              : day.slotType === 'saturday'
+                ? 'Sat (Review + Drill)'
+                : 'Sun (Design + Case Study)'
+          : isVi
+            ? day.slotType === 'weekday'
+              ? 'Tối (T2–T6)'
+              : day.slotType === 'saturday'
+                ? 'T7 (Ôn + Mới)'
+                : 'CN (Mới + CS)'
+            : day.slotType === 'weekday'
+              ? 'Evening'
+              : day.slotType === 'saturday'
+                ? 'Sat (Review + New)'
+                : 'Sun (New + Core CS)';
 
       for (const p of day.problems) {
         const prog = progressMap[p.id];
         const checked = prog && prog.rating !== 'none' ? 'x' : ' ';
         const trigger = (prog?.patternTrigger ?? '').replace(/\|/g, '\\|');
-        if (isDesignProblem(p)) {
+        if (isDesignProblem(p) || isLabExercise(p)) {
           lines.push(
             `| [${checked}] | ${day.dateISO} | ${day.weekdayName} | ${slotLabel} | [${p.title}](${p.referenceUrl}) | ${p.exerciseType} | ${p.difficulty} | ${p.timeboxMinutes}m | ${p.pattern} | ${ratingLabel(prog?.rating, lang)} | ${trigger} |`,
           );
@@ -199,7 +223,7 @@ export function exportToMarkdown(
     if (weekDays.some((d) => d.coreCs)) {
       lines.push('');
       lines.push(
-        isSd
+        isSd || isDevOps
           ? isVi
             ? `**Chủ nhật ${track.capsuleLabel.vi} (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} phút)`
             : `**Sunday ${track.capsuleLabel.en} (${weekMeta.coreCs.category}):** ${weekMeta.coreCs.title} (~${weekMeta.coreCs.durationMinutes} min)`
@@ -222,23 +246,34 @@ export function exportToICS(
   const lang: Language = settings.lang ?? 'vi';
   const isVi = lang === 'vi';
   const isSd = track.id === 'sysdesign';
-  const uidPrefix = isSd ? 'cadence-sysdesign-' : 'cadence-dsa-';
-  const capsuleTag = isSd ? track.capsuleLabel.en : 'Core CS';
+  const isDevOps = track.id === 'devops';
+  const uidPrefix = isDevOps
+    ? 'cadence-devops-'
+    : isSd
+      ? 'cadence-sysdesign-'
+      : 'cadence-dsa-';
+  const capsuleTag = isSd || isDevOps ? track.capsuleLabel.en : 'Core CS';
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    isSd
-      ? `PRODID:-//Cadence System Design//${track.totalWeeks}-Week System Design Plan//EN`
-      : `PRODID:-//Cadence DSA//${track.totalWeeks}-Week Python Plan//EN`,
+    isDevOps
+      ? `PRODID:-//Cadence DevOps//${track.totalWeeks}-Week DevOps & SRE Plan//EN`
+      : isSd
+        ? `PRODID:-//Cadence System Design//${track.totalWeeks}-Week System Design Plan//EN`
+        : `PRODID:-//Cadence DSA//${track.totalWeeks}-Week Python Plan//EN`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    isSd
+    isDevOps
       ? isVi
-        ? `X-WR-CALNAME:Cadence System Design — Lộ trình ${track.totalWeeks} Tuần`
-        : `X-WR-CALNAME:Cadence System Design — ${track.totalWeeks}-Week Plan`
-      : isVi
-        ? `X-WR-CALNAME:Cadence DSA — Lộ trình ${track.totalWeeks} Tuần`
-        : `X-WR-CALNAME:Cadence DSA — ${track.totalWeeks}-Week Plan`,
+        ? `X-WR-CALNAME:Cadence DevOps — Lộ trình ${track.totalWeeks} Tuần`
+        : `X-WR-CALNAME:Cadence DevOps — ${track.totalWeeks}-Week Plan`
+      : isSd
+        ? isVi
+          ? `X-WR-CALNAME:Cadence System Design — Lộ trình ${track.totalWeeks} Tuần`
+          : `X-WR-CALNAME:Cadence System Design — ${track.totalWeeks}-Week Plan`
+        : isVi
+          ? `X-WR-CALNAME:Cadence DSA — Lộ trình ${track.totalWeeks} Tuần`
+          : `X-WR-CALNAME:Cadence DSA — ${track.totalWeeks}-Week Plan`,
   ];
 
   const dtstamp = '20261220T000000Z';
@@ -252,7 +287,7 @@ export function exportToICS(
 
     const problemNames = day.problems
       .map((p) =>
-        isDesignProblem(p)
+        isDesignProblem(p) || isLabExercise(p)
           ? `${p.title} (${p.exerciseType}, ${p.timeboxMinutes}m)`
           : `${p.title} (#${p.leetcodeNum})`,
       )
@@ -271,7 +306,7 @@ export function exportToICS(
 
     const descParts: string[] = [];
     for (const p of day.problems) {
-      if (isDesignProblem(p)) {
+      if (isDesignProblem(p) || isLabExercise(p)) {
         descParts.push(
           `- ${p.title} (${p.exerciseType}, ${p.difficulty}, ${p.timeboxMinutes}m) — ${p.pattern}: ${p.referenceUrl}`,
         );
@@ -319,14 +354,15 @@ export function exportToCSV(
   }
   const isVi = lang === 'vi';
   const isSd = track.id === 'sysdesign';
-  const headers = isSd
+  const isDevOps = track.id === 'devops';
+  const headers = isDevOps
     ? isVi
       ? [
           'Ngày',
           'Tuần',
           'Thứ',
           'Buổi',
-          'Bài thiết kế',
+          'Lab / Bài tập',
           'Loại',
           'Thời lượng (phút)',
           'Độ khó',
@@ -342,7 +378,7 @@ export function exportToCSV(
           'Week',
           'Day',
           'Slot',
-          'Design Item',
+          'Lab Item',
           'Type',
           'Timebox (min)',
           'Difficulty',
@@ -353,48 +389,82 @@ export function exportToCSV(
           'Pattern Trigger',
           'Reference URL',
         ]
-    : isVi
-      ? [
-          'Ngày',
-          'Tuần',
-          'Thứ',
-          'Buổi',
-          'LeetCode #',
-          'Bài toán',
-          'Độ khó',
-          'Chủ đề',
-          'Pattern',
-          'Time Complexity',
-          'Space Complexity',
-          'Đánh giá',
-          'Ngày ôn tiếp theo',
-          'Dấu hiệu Pattern',
-          'LeetCode URL',
-        ]
-      : [
-          'Date',
-          'Week',
-          'Day',
-          'Slot',
-          'LeetCode #',
-          'Problem',
-          'Difficulty',
-          'Topic',
-          'Pattern',
-          'Time Complexity',
-          'Space Complexity',
-          'Rating',
-          'Next Review Date',
-          'Pattern Trigger',
-          'LeetCode URL',
-        ];
+    : isSd
+      ? isVi
+        ? [
+            'Ngày',
+            'Tuần',
+            'Thứ',
+            'Buổi',
+            'Bài thiết kế',
+            'Loại',
+            'Thời lượng (phút)',
+            'Độ khó',
+            'Chủ đề',
+            'Pattern',
+            'Đánh giá',
+            'Ngày ôn tiếp theo',
+            'Dấu hiệu Pattern',
+            'Tài liệu tham khảo',
+          ]
+        : [
+            'Date',
+            'Week',
+            'Day',
+            'Slot',
+            'Design Item',
+            'Type',
+            'Timebox (min)',
+            'Difficulty',
+            'Topic',
+            'Pattern',
+            'Rating',
+            'Next Review Date',
+            'Pattern Trigger',
+            'Reference URL',
+          ]
+      : isVi
+        ? [
+            'Ngày',
+            'Tuần',
+            'Thứ',
+            'Buổi',
+            'LeetCode #',
+            'Bài toán',
+            'Độ khó',
+            'Chủ đề',
+            'Pattern',
+            'Time Complexity',
+            'Space Complexity',
+            'Đánh giá',
+            'Ngày ôn tiếp theo',
+            'Dấu hiệu Pattern',
+            'LeetCode URL',
+          ]
+        : [
+            'Date',
+            'Week',
+            'Day',
+            'Slot',
+            'LeetCode #',
+            'Problem',
+            'Difficulty',
+            'Topic',
+            'Pattern',
+            'Time Complexity',
+            'Space Complexity',
+            'Rating',
+            'Next Review Date',
+            'Pattern Trigger',
+            'LeetCode URL',
+          ];
 
   const rows: string[] = [headers.map(escapeCSV).join(',')];
 
   for (const day of schedule.days) {
     for (const p of day.problems) {
       const prog = progressMap[p.id];
-      if (isDesignProblem(p)) {
+      if (isDesignProblem(p) || isLabExercise(p)) {
         rows.push(
           [
             day.dateISO,
@@ -469,7 +539,12 @@ export function parseImportedJSON(
       };
     }
 
-    if (parsed.track !== undefined && parsed.track !== 'dsa' && parsed.track !== 'sysdesign') {
+    if (
+      parsed.track !== undefined &&
+      parsed.track !== 'dsa' &&
+      parsed.track !== 'sysdesign' &&
+      parsed.track !== 'devops'
+    ) {
       return {
         ok: false,
         error:
