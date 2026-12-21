@@ -1,6 +1,10 @@
-export type TrackId = 'dsa' | 'sysdesign';
+export type TrackId = 'dsa' | 'sysdesign' | 'devops';
 
 export type DesignExerciseType = 'drill' | 'design' | 'mock';
+
+export type LabExerciseType = 'drill' | 'lab' | 'incident' | 'mock';
+
+export type StudyExerciseType = DesignExerciseType | LabExerciseType;
 
 export interface DesignDeepDive {
   question: string;
@@ -220,6 +224,8 @@ export type CoreCsCategory =
   | 'Networks'
   | 'System Design'
   | 'Case Study'
+  | 'Postmortem'
+  | 'Runbook'
   | 'Behavioral';
 
 export interface Problem {
@@ -271,7 +277,45 @@ export interface DesignProblem {
   isMockSession?: boolean;
 }
 
-export type StudyItem = Problem | DesignProblem;
+export interface LabConfigSkeleton {
+  filename: string;
+  language: string;
+  code: string;
+}
+
+export interface LabVerificationCheck {
+  command: string;
+  expected: string;
+}
+
+export interface LabExercise {
+  kind: 'lab';
+  id: string; // /^devops-w\d{1,2}-[a-z0-9-]+$/
+  week: number;
+  dayIndex: number; // 0..104
+  slotType: SlotType;
+  title: string;
+  difficulty: Difficulty;
+  topic: string;
+  pattern: string;
+  exerciseType: LabExerciseType;
+  timeboxMinutes: number; // 20..60
+  referenceUrl: string; // https only
+  referenceSource: string;
+  objective: string;
+  environment: string;
+  prerequisites: string[]; // >=2
+  steps: string[]; // >=3
+  configSkeleton: LabConfigSkeleton;
+  verificationChecks: LabVerificationCheck[]; // >=2
+  troubleshooting: DesignDeepDive[]; // >=2
+  tools: string[]; // >=1, ids from DEVOPS_TOOLKIT
+  hint: string; // >10 chars
+  edgeCases: string[]; // >=3 hardening / failure checks
+  isMockSession?: boolean;
+}
+
+export type StudyItem = Problem | DesignProblem | LabExercise;
 
 export interface QuickRefRow {
   constraint: string;
@@ -291,6 +335,14 @@ export interface DesignProblemTranslation extends ProblemTranslation {
   estimation: string;
   highLevelDesign: string[];
   deepDives: DesignDeepDive[];
+}
+
+export interface LabExerciseTranslation extends ProblemTranslation {
+  objective: string;
+  prerequisites: string[];
+  steps: string[];
+  verificationExpected: string[];
+  troubleshooting: DesignDeepDive[];
 }
 
 export interface WeekTranslation {

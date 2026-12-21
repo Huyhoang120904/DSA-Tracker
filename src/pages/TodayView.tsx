@@ -25,10 +25,11 @@ import {
   StudyStep,
 } from '@/data/types';
 import { useTrack } from '@/tracks/TrackContext';
-import { isDesignProblem } from '@/lib/studyItem';
+import { isDesignProblem, isLabExercise } from '@/lib/studyItem';
 import { formatFullDate } from '@/lib/dateUtils';
 import { getCopy } from '@/lib/i18n';
 import { getDesignCopy } from '@/lib/i18nDesign';
+import { getLabCopy } from '@/lib/i18nLab';
 import { formatSlotTimeRange } from '@/lib/scheduler';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -41,6 +42,7 @@ import { WeekTheorySection } from '@/components/theory/WeekTheorySection';
 import { StudyTimer } from '@/components/workbench/StudyTimer';
 import { ProblemWorkbench } from '@/components/workbench/ProblemWorkbench';
 import { DesignWorkbench } from '@/components/workbench/DesignWorkbench';
+import { LabWorkbench } from '@/components/workbench/LabWorkbench';
 import { EASE_OUT_EXPO } from '@/lib/motion';
 
 interface TodayViewProps {
@@ -110,10 +112,13 @@ export function TodayView({
 }: TodayViewProps) {
   const track = useTrack();
   const isDesign = track.id === 'sysdesign';
+  const isDevOps = track.id === 'devops';
   const copy = getCopy(lang);
   const dcopy = getDesignCopy(lang);
+  const lcopy = getLabCopy(lang);
   const [workbenchTab, setWorkbenchTab] = React.useState('hint');
   const [designTab, setDesignTab] = React.useState('prompt');
+  const [labTab, setLabTab] = React.useState('brief');
   const [coreCsOpen, setCoreCsOpen] = React.useState(false);
   const [protocolOpen, setProtocolOpen] = React.useState(false);
   const prefersReduced = Boolean(useReducedMotion());
@@ -137,6 +142,7 @@ export function TodayView({
   const activeProblem =
     day.problems.find((p) => p.id === selectedProblemId) ?? day.problems[0];
   const activeIsDesign = activeProblem ? isDesignProblem(activeProblem) : false;
+  const activeIsLab = activeProblem ? isLabExercise(activeProblem) : false;
 
   const isSelectedToday = day.dateISO === todayISO;
   const slotTime =
@@ -398,6 +404,18 @@ export function TodayView({
                       onToggleEdgeCase={onToggleEdgeCase}
                       onOpenToolkit={onOpenToolkit}
                     />
+                  ) : isLabExercise(activeProblem) ? (
+                    <LabWorkbench
+                      problem={activeProblem}
+                      progress={progress[activeProblem.id]}
+                      activeTab={labTab}
+                      lang={lang}
+                      onTabChange={setLabTab}
+                      onRate={onRateProblem}
+                      onUpdateNotes={onUpdateNotes}
+                      onToggleEdgeCase={onToggleEdgeCase}
+                      onOpenToolkit={onOpenToolkit}
+                    />
                   ) : (
                     <ProblemWorkbench
                       problem={activeProblem}
@@ -419,7 +437,7 @@ export function TodayView({
               {activeProblem ? (
                 <StudyTimer
                   defaultMinutes={
-                    isDesignProblem(activeProblem)
+                    isDesignProblem(activeProblem) || isLabExercise(activeProblem)
                       ? activeProblem.isMockSession
                         ? track.timerPresets.mock
                         : activeProblem.timeboxMinutes
@@ -433,14 +451,26 @@ export function TodayView({
                   loggedSeconds={progress[activeProblem.id]?.secondsLogged ?? 0}
                   onLogSeconds={onLogSeconds}
                   onSuggestHint={() =>
-                    activeIsDesign ? setDesignTab('prompt') : setWorkbenchTab('hint')
+                    activeIsDesign
+                      ? setDesignTab('prompt')
+                      : activeIsLab
+                        ? setLabTab('brief')
+                        : setWorkbenchTab('hint')
                   }
                 />
               ) : null}
 
-              {/* Sunday Core CS / Case Study Capsule (default collapsed) */}
+              {/* Sunday Core CS / Case Study / Postmortem & Runbook Capsule (default collapsed) */}
               {day.coreCs ? (
-                <section aria-label={isDesign ? dcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category) : copy.today.coreCsHeading(day.coreCs.category)}>
+                <section
+                  aria-label={
+                    isDesign
+                      ? dcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category)
+                      : isDevOps
+                        ? lcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category)
+                        : copy.today.coreCsHeading(day.coreCs.category)
+                  }
+                >
                   <h2 className="min-w-0">
                     <button
                       type="button"
@@ -463,8 +493,16 @@ export function TodayView({
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="text-xs font-semibold leading-snug text-foreground">
                             {isDesign
-                              ? dcopy.today.capsuleHeading(track.capsuleLabel[lang], day.coreCs.category)
-                              : copy.today.coreCsHeading(day.coreCs.category)}
+                              ? dcopy.today.capsuleHeading(
+                                  track.capsuleLabel[lang],
+                                  day.coreCs.category,
+                                )
+                              : isDevOps
+                                ? lcopy.today.capsuleHeading(
+                                    track.capsuleLabel[lang],
+                                    day.coreCs.category,
+                                  )
+                                : copy.today.coreCsHeading(day.coreCs.category)}
                           </span>
                           {!coreCsOpen ? (
                             <span className="line-clamp-1 text-[11px] font-normal leading-snug text-muted-foreground">
@@ -531,8 +569,16 @@ export function TodayView({
                 </section>
               ) : null}
 
-              {/* Talk-Aloud 5-Step Protocol / Hello Interview Framework (default collapsed) */}
-              <section aria-label={isDesign ? dcopy.today.deliveryTitle : copy.today.talkAloudTitle}>
+              {/* Talk-Aloud 5-Step Protocol / Hello Interview Framework / DevOps Operational Protocol (default collapsed) */}
+              <section
+                aria-label={
+                  isDevOps
+                    ? lcopy.today.protocolTitle
+                    : isDesign
+                      ? dcopy.today.deliveryTitle
+                      : copy.today.talkAloudTitle
+                }
+              >
                 <h2 className="min-w-0">
                   <button
                     type="button"
@@ -543,7 +589,11 @@ export function TodayView({
                     <span className="flex min-w-0 items-center gap-2">
                       <MessageSquare className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                       <span className="truncate text-xs font-semibold leading-snug text-foreground">
-                        {isDesign ? dcopy.today.deliveryTitle : copy.today.talkAloudTitle}
+                        {isDevOps
+                          ? lcopy.today.protocolTitle
+                          : isDesign
+                            ? dcopy.today.deliveryTitle
+                            : copy.today.talkAloudTitle}
                       </span>
                     </span>
                     <ChevronDown
@@ -557,7 +607,12 @@ export function TodayView({
                 </h2>
                 <CollapsibleMotion open={protocolOpen}>
                   <ol className="flex flex-col gap-2 px-4 pb-4 pt-1 text-xs leading-relaxed text-muted-foreground">
-                    {(isDesign ? dcopy.today.deliverySteps : copy.today.talkAloudSteps).map(
+                    {(isDevOps
+                      ? lcopy.today.protocolSteps
+                      : isDesign
+                        ? dcopy.today.deliverySteps
+                        : copy.today.talkAloudSteps
+                    ).map(
                       (step, idx) => (
                         <li key={idx} className="flex items-start gap-2.5">
                           <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm bg-surface-elevated font-mono text-[11px] font-medium tabular-nums text-foreground">

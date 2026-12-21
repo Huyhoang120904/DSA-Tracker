@@ -3,6 +3,8 @@ import type {
   DaySlotMeta,
   DesignProblem,
   DesignProblemTranslation,
+  LabExercise,
+  LabExerciseTranslation,
   Problem,
   ProblemTranslation,
   PythonToolkitItem,
@@ -88,7 +90,10 @@ export function compileTrack<TLesson extends UnifiedLesson = UnifiedLesson>(
   const weeks: WeekMeta[] = [];
   const weekTranslations: Record<number, WeekTranslation> = {};
   const items: StudyItem[] = [];
-  const itemTranslations: Record<string, ProblemTranslation | DesignProblemTranslation> = {};
+  const itemTranslations: Record<
+    string,
+    ProblemTranslation | DesignProblemTranslation | LabExerciseTranslation
+  > = {};
   const theoryModules: WeekTheoryModule[] = [];
 
   for (const w of sortedWeeks) {
@@ -171,7 +176,7 @@ export function compileTrack<TLesson extends UnifiedLesson = UnifiedLesson>(
           hint: lesson.hint.vi,
           edgeCases: lesson.edgeCases.map((e) => e.vi),
         };
-      } else {
+      } else if (lesson.kind === 'design') {
         const design: DesignProblem = {
           kind: 'design',
           id: lesson.id,
@@ -214,6 +219,56 @@ export function compileTrack<TLesson extends UnifiedLesson = UnifiedLesson>(
           deepDives: lesson.deepDives.map((d) => ({
             question: d.question.vi,
             answer: d.answer.vi,
+          })),
+        };
+      } else {
+        const lab: LabExercise = {
+          kind: 'lab',
+          id: lesson.id,
+          week: w.week,
+          dayIndex,
+          slotType,
+          title: lesson.title,
+          difficulty: lesson.difficulty,
+          topic,
+          pattern: lesson.pattern,
+          exerciseType: lesson.exerciseType,
+          timeboxMinutes: lesson.timeboxMinutes,
+          referenceUrl: lesson.referenceUrl,
+          referenceSource: lesson.referenceSource,
+          objective: lesson.objective.en,
+          environment: lesson.environment,
+          prerequisites: lesson.prerequisites.map((p) => p.en),
+          steps: lesson.steps.map((s) => s.en),
+          configSkeleton: {
+            filename: lesson.configSkeleton.filename,
+            language: lesson.configSkeleton.language,
+            code: lesson.configSkeleton.code,
+          },
+          verificationChecks: lesson.verificationChecks.map((v) => ({
+            command: v.command,
+            expected: v.expected.en,
+          })),
+          troubleshooting: lesson.troubleshooting.map((t) => ({
+            question: t.question.en,
+            answer: t.answer.en,
+          })),
+          tools: [...lesson.tools],
+          hint: lesson.hint.en,
+          edgeCases: lesson.edgeCases.map((e) => e.en),
+          ...(lesson.isMockSession !== undefined ? { isMockSession: lesson.isMockSession } : {}),
+        };
+        items.push(lab);
+        itemTranslations[lesson.id] = {
+          hint: lesson.hint.vi,
+          edgeCases: lesson.edgeCases.map((e) => e.vi),
+          objective: lesson.objective.vi,
+          prerequisites: lesson.prerequisites.map((p) => p.vi),
+          steps: lesson.steps.map((s) => s.vi),
+          verificationExpected: lesson.verificationChecks.map((v) => v.expected.vi),
+          troubleshooting: lesson.troubleshooting.map((t) => ({
+            question: t.question.vi,
+            answer: t.answer.vi,
           })),
         };
       }

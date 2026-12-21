@@ -28,7 +28,12 @@ import {
   shiftMonth,
 } from '@/lib/dateUtils';
 import { getCopy, getTrackCopy } from '@/lib/i18n';
-import { isDesignProblem } from '@/lib/studyItem';
+import {
+  getItemReferenceSource,
+  getItemReferenceUrl,
+  isDesignProblem,
+  isLabExercise,
+} from '@/lib/studyItem';
 import { EASE_OUT_EXPO, SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
@@ -140,7 +145,12 @@ export function ScheduleView({
         ? p.exerciseType.toLowerCase().includes(query) ||
           p.referenceSource.toLowerCase().includes(query) ||
           `${p.timeboxMinutes}m`.includes(query)
-        : String(p.leetcodeNum).includes(query);
+        : isLabExercise(p)
+          ? p.exerciseType.toLowerCase().includes(query) ||
+            p.referenceSource.toLowerCase().includes(query) ||
+            p.environment.toLowerCase().includes(query) ||
+            `${p.timeboxMinutes}m`.includes(query)
+          : String(p.leetcodeNum).includes(query);
       return (
         p.title.toLowerCase().includes(query) ||
         p.pattern.toLowerCase().includes(query) ||
@@ -465,7 +475,7 @@ export function ScheduleView({
                                   className="text-left text-sm font-semibold text-foreground hover:text-primary focus-ring"
                                 >
                                   {problem.title}{' '}
-                                  {isDesignProblem(problem) ? (
+                                  {isDesignProblem(problem) || isLabExercise(problem) ? (
                                     <span className="ml-1 inline-flex items-center gap-1 align-middle font-mono text-[11px] font-normal text-muted-foreground">
                                       <Badge variant="neutral" className="px-1.5 py-0 text-[10px] uppercase">
                                         {trackCopy.exerciseTypeLabels[problem.exerciseType]}
@@ -497,21 +507,17 @@ export function ScheduleView({
                                   <Button
                                     variant="secondary"
                                     size="sm"
-                                    className="min-h-[36px] flex-1 text-xs"
+                                    className="min-h-[44px] flex-1 text-xs"
                                     onClick={() => onOpenDayProblem(day.dayIndex, problem.id)}
                                   >
                                     {copy.schedule.openBtn}
                                   </Button>
                                   <a
-                                    href={isDesignProblem(problem) ? problem.referenceUrl : problem.leetcodeUrl}
+                                    href={getItemReferenceUrl(problem)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    aria-label={
-                                      isDesignProblem(problem)
-                                        ? `${problem.title} — ${problem.referenceSource}`
-                                        : `${problem.title} — LeetCode`
-                                    }
-                                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-surface-elevated hover:text-foreground focus-ring"
+                                    aria-label={`${problem.title} — ${getItemReferenceSource(problem)}`}
+                                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border text-muted-foreground hover:bg-surface-elevated hover:text-foreground focus-ring"
                                   >
                                     <ExternalLink className="h-4 w-4" />
                                   </a>
@@ -566,7 +572,7 @@ export function ScheduleView({
                                           className="w-fit text-left font-medium text-foreground hover:text-primary hover:underline focus-ring"
                                         >
                                           {problem.title}{' '}
-                                          {isDesignProblem(problem) ? (
+                                          {isDesignProblem(problem) || isLabExercise(problem) ? (
                                             <span className="ml-1 inline-flex items-center gap-1 align-middle font-mono text-[11px] font-normal text-muted-foreground">
                                               <Badge variant="neutral" className="px-1.5 py-0 text-[10px] uppercase">
                                                 {trackCopy.exerciseTypeLabels[problem.exerciseType]}
@@ -606,19 +612,11 @@ export function ScheduleView({
                                           {copy.schedule.openBtn}
                                         </Button>
                                         <a
-                                          href={isDesignProblem(problem) ? problem.referenceUrl : problem.leetcodeUrl}
+                                          href={getItemReferenceUrl(problem)}
                                           target="_blank"
                                           rel="noopener noreferrer"
-                                          title={
-                                            isDesignProblem(problem)
-                                              ? problem.referenceSource
-                                              : 'LeetCode'
-                                          }
-                                          aria-label={
-                                            isDesignProblem(problem)
-                                              ? `${problem.title} — ${problem.referenceSource}`
-                                              : `${problem.title} — LeetCode`
-                                          }
+                                          title={getItemReferenceSource(problem)}
+                                          aria-label={`${problem.title} — ${getItemReferenceSource(problem)}`}
                                           className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-elevated hover:text-foreground focus-ring"
                                         >
                                           <ExternalLink className="h-3.5 w-3.5" />

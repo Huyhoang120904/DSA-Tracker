@@ -1,9 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
-import { BookOpen, CheckCircle2, Code2, Workflow } from 'lucide-react';
+import { BookOpen, CheckCircle2, Code2, Terminal, Workflow } from 'lucide-react';
 import { Language, StudyStep } from '@/data/types';
 import { useTrack } from '@/tracks/TrackContext';
 import { getCopy } from '@/lib/i18n';
 import { getDesignCopy } from '@/lib/i18nDesign';
+import { getLabCopy } from '@/lib/i18nLab';
 import { SPRING_INDICATOR } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
@@ -31,22 +32,34 @@ export function StudyPhaseStepper({
   const track = useTrack();
   const copy = getCopy(lang);
   const dcopy = getDesignCopy(lang);
+  const lcopy = getLabCopy(lang);
   const isDesign = track.id === 'sysdesign';
+  const isDevOps = track.id === 'devops';
   const prefersReduced = Boolean(useReducedMotion());
 
   const step1Meta = theoryCompleted
     ? copy.stepper.step1DoneMeta
-    : isDesign
-      ? dcopy.stepper.step1Meta(theoryReadMinutes)
-      : copy.stepper.step1Meta(theoryReadMinutes);
+    : isDevOps
+      ? lcopy.stepper.step1Meta(theoryReadMinutes)
+      : isDesign
+        ? dcopy.stepper.step1Meta(theoryReadMinutes)
+        : copy.stepper.step1Meta(theoryReadMinutes);
 
-  const step2Meta = isDesign
-    ? dcopy.stepper.step2Meta(dayMasteredCount, dayProblemCount)
-    : copy.stepper.step2Meta(dayMasteredCount, dayProblemCount);
+  const step2Meta = isDevOps
+    ? lcopy.stepper.step2Meta(dayMasteredCount, dayProblemCount)
+    : isDesign
+      ? dcopy.stepper.step2Meta(dayMasteredCount, dayProblemCount)
+      : copy.stepper.step2Meta(dayMasteredCount, dayProblemCount);
 
   return (
     <nav
-      aria-label={isDesign ? dcopy.stepper.ariaLabel : copy.stepper.ariaLabel}
+      aria-label={
+        isDevOps
+          ? lcopy.stepper.ariaLabel
+          : isDesign
+            ? dcopy.stepper.ariaLabel
+            : copy.stepper.ariaLabel
+      }
       className="flex min-w-0 items-stretch gap-3 border-b border-border sm:gap-6"
     >
       <button
@@ -110,7 +123,17 @@ export function StudyPhaseStepper({
             aria-hidden="true"
           />
         ) : null}
-        {isDesign ? (
+        {isDevOps ? (
+          <Terminal
+            className={cn(
+              'h-4 w-4 shrink-0 transition-colors',
+              step === 'practice'
+                ? 'text-primary'
+                : 'text-muted-foreground group-hover:text-foreground',
+            )}
+            aria-hidden="true"
+          />
+        ) : isDesign ? (
           <Workflow
             className={cn(
               'h-4 w-4 shrink-0 transition-colors',
@@ -133,7 +156,11 @@ export function StudyPhaseStepper({
         )}
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="text-[13px] font-semibold leading-snug sm:text-sm">
-            {isDesign ? dcopy.stepper.step2Title : copy.stepper.step2Title}
+            {isDevOps
+              ? lcopy.stepper.step2Title
+              : isDesign
+                ? dcopy.stepper.step2Title
+                : copy.stepper.step2Title}
           </span>
           <span className="hidden shrink-0 font-mono text-xs tabular-nums text-muted-foreground sm:inline">
             {step2Meta}

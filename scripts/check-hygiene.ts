@@ -238,7 +238,7 @@ function checkRawColors(): number {
 }
 
 // ---------------------------------------------------------------------------
-// Gate 2: No static imports of DSA or System Design track content outside allowed files
+// Gate 2: No static imports of track content outside allowed files
 // ---------------------------------------------------------------------------
 function checkStaticTrackImports(): number {
   const files = walkFiles(SRC_DIR, new Set(['.ts', '.tsx']));
@@ -248,6 +248,9 @@ function checkStaticTrackImports(): number {
   const sysdesignContentRoot = path.resolve(SRC_DIR, 'content', 'tracks', 'sysdesign');
   const sysdesignTrackFile = path.resolve(SRC_DIR, 'tracks', 'systemDesign.ts');
   const sysdesignTrackBase = path.resolve(SRC_DIR, 'tracks', 'systemDesign');
+  const devopsContentRoot = path.resolve(SRC_DIR, 'content', 'tracks', 'devops');
+  const devopsTrackFile = path.resolve(SRC_DIR, 'tracks', 'devops.ts');
+  const devopsTrackBase = path.resolve(SRC_DIR, 'tracks', 'devops');
   const testsRoot = path.resolve(SRC_DIR, 'lib', '__tests__');
 
   const staticImportRe =
@@ -263,7 +266,11 @@ function checkStaticTrackImports(): number {
       specifier === '@/content/tracks/sysdesign' ||
       specifier.startsWith('@/content/tracks/sysdesign/') ||
       specifier === '@/tracks/systemDesign' ||
-      specifier.startsWith('@/tracks/systemDesign/')
+      specifier.startsWith('@/tracks/systemDesign/') ||
+      specifier === '@/content/tracks/devops' ||
+      specifier.startsWith('@/content/tracks/devops/') ||
+      specifier === '@/tracks/devops' ||
+      specifier.startsWith('@/tracks/devops/')
     ) {
       return true;
     }
@@ -277,7 +284,11 @@ function checkStaticTrackImports(): number {
         resolved === sysdesignContentRoot ||
         resolved.startsWith(sysdesignContentRoot + path.sep) ||
         resolved === sysdesignTrackFile ||
-        resolved === sysdesignTrackBase
+        resolved === sysdesignTrackBase ||
+        resolved === devopsContentRoot ||
+        resolved.startsWith(devopsContentRoot + path.sep) ||
+        resolved === devopsTrackFile ||
+        resolved === devopsTrackBase
       );
     }
     return false;
@@ -293,6 +304,9 @@ function checkStaticTrackImports(): number {
       resolvedFile === sysdesignTrackFile ||
       resolvedFile === sysdesignContentRoot ||
       resolvedFile.startsWith(sysdesignContentRoot + path.sep) ||
+      resolvedFile === devopsTrackFile ||
+      resolvedFile === devopsContentRoot ||
+      resolvedFile.startsWith(devopsContentRoot + path.sep) ||
       resolvedFile.startsWith(testsRoot + path.sep);
     if (isAllowed) continue;
 
@@ -397,7 +411,7 @@ function checkTokenContrast(): number {
 }
 
 // ---------------------------------------------------------------------------
-// Gate 4: Lazy chunk verification (dsa-*.js & systemDesign-*.js split from index-*.js < 500 KB)
+// Gate 4: Lazy chunk verification (dsa/systemDesign/devops split from index-*.js < 500 KB)
 // ---------------------------------------------------------------------------
 function checkDistChunks(): string {
   if (!fs.existsSync(DIST_ASSETS_DIR)) {
@@ -415,6 +429,7 @@ function checkDistChunks(): string {
   const assets = fs.readdirSync(DIST_ASSETS_DIR);
   const dsaChunks = assets.filter((f) => /^dsa-.*\.js$/.test(f));
   const sdChunks = assets.filter((f) => /^systemDesign-.*\.js$/.test(f));
+  const devopsChunks = assets.filter((f) => /^devops-.*\.js$/.test(f));
   const indexChunks = assets.filter((f) => /^index-.*\.js$/.test(f));
 
   if (indexChunks.length === 0) {
@@ -443,6 +458,7 @@ function checkDistChunks(): string {
   const trackChunkDefs = [
     { label: 'dsa', chunks: dsaChunks, sentinel: '"w1-two-sum"' },
     { label: 'systemDesign', chunks: sdChunks, sentinel: '"sd-w1-' },
+    { label: 'devops', chunks: devopsChunks, sentinel: '"devops-w1-' },
   ];
   const splitReport: string[] = [];
 

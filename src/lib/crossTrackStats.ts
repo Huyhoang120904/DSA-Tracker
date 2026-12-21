@@ -17,6 +17,7 @@ export const WEEKLY_GOAL_STORAGE_KEY = 'cadence.weeklyGoal.v1';
 export const TRACK_STORAGE_KEYS: Readonly<Record<string, string>> = {
   dsa: 'cadence_dsa_v1',
   sysdesign: 'cadence_sysdesign_v1',
+  devops: 'cadence_devops_v1',
 };
 
 export interface PerTrackSummary {

@@ -4,6 +4,7 @@ import {
   DaySlotMeta,
   DesignProblemTranslation,
   FoundationTopic,
+  LabExerciseTranslation,
   Language,
   PythonToolkitItem,
   QuickRefRow,
@@ -14,7 +15,7 @@ import {
   WeekMeta,
   WeekTheoryModule,
 } from '@/data/types';
-import { isDesignProblem } from '@/lib/studyItem';
+import { isDesignProblem, isLabExercise } from '@/lib/studyItem';
 import { TrackDefinition, TrackRuntime } from './types';
 
 function computeSlot(
@@ -183,6 +184,22 @@ export function buildTrackRuntime(def: TrackDefinition): TrackRuntime {
         estimation: dtr.estimation,
         highLevelDesign: dtr.highLevelDesign,
         deepDives: dtr.deepDives,
+      } as T;
+    }
+    if (isLabExercise(item)) {
+      const ltr = tr as LabExerciseTranslation;
+      return {
+        ...item,
+        hint: ltr.hint,
+        edgeCases: ltr.edgeCases,
+        objective: ltr.objective,
+        prerequisites: ltr.prerequisites,
+        steps: ltr.steps,
+        verificationChecks: item.verificationChecks.map((check, idx) => ({
+          ...check,
+          expected: ltr.verificationExpected[idx] ?? check.expected,
+        })),
+        troubleshooting: ltr.troubleshooting,
       } as T;
     }
     return {

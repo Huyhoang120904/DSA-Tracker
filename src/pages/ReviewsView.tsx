@@ -4,7 +4,12 @@ import { CheckCircle2, AlertTriangle, RotateCcw, ArrowRight, Eye, EyeOff, Extern
 import { Language, MasteryRating, ReviewBucketItem, ReviewBuckets } from '@/data/types';
 import { formatHumanDate } from '@/lib/dateUtils';
 import { getCopy, getTrackCopy } from '@/lib/i18n';
-import { isDesignProblem } from '@/lib/studyItem';
+import {
+  getItemReferenceSource,
+  getItemReferenceUrl,
+  isDesignProblem,
+  isLabExercise,
+} from '@/lib/studyItem';
 import { SPRING_LAYOUT, listItemVariants } from '@/lib/motion';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -57,7 +62,7 @@ const ReviewRow = React.forwardRef<HTMLDivElement, ReviewRowProps>(function Revi
             onClick={onPractice}
             className="text-left text-sm font-semibold text-foreground hover:text-primary hover:underline focus-ring"
           >
-            {isDesignProblem(item.problem) ? (
+            {isDesignProblem(item.problem) || isLabExercise(item.problem) ? (
               <span className="mr-1.5 inline-flex items-center gap-1 align-middle font-mono text-[11px] font-normal text-muted-foreground">
                 <Badge variant="neutral" className="px-1.5 py-0 text-[10px] uppercase">
                   {trackCopy.exerciseTypeLabels[item.problem.exerciseType]}
@@ -71,15 +76,15 @@ const ReviewRow = React.forwardRef<HTMLDivElement, ReviewRowProps>(function Revi
             )}
             {item.problem.title}
           </button>
-          {isDesignProblem(item.problem) ? (
+          {isDesignProblem(item.problem) || isLabExercise(item.problem) ? (
             <a
-              href={item.problem.referenceUrl}
+              href={getItemReferenceUrl(item.problem)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-[11px] font-medium text-primary hover:underline focus-ring"
-              aria-label={`${item.problem.title} — ${item.problem.referenceSource}`}
+              className="inline-flex items-center gap-1 rounded-sm border border-border px-1.5 py-0.5 text-[11px] font-medium text-primary hover:underline focus-ring max-sm:min-h-[44px] max-sm:px-2.5"
+              aria-label={`${item.problem.title} — ${getItemReferenceSource(item.problem)}`}
             >
-              <span>{item.problem.referenceSource}</span>
+              <span>{getItemReferenceSource(item.problem)}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
           ) : null}

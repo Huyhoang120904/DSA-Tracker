@@ -16,6 +16,7 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const LEETCODE_URL_RE = /^https:\/\/leetcode\.com\/problems\/.+\/$/;
 const DEEP_READING_KINDS = new Set(['book', 'blog', 'paper', 'docs', 'course', 'visualizer']);
 const DEEP_READING_LEVELS = new Set(['core', 'deep', 'reference']);
+const LAB_EXERCISE_TYPES = new Set(['drill', 'lab', 'incident', 'mock']);
 
 function isNonEmpty(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
@@ -603,7 +604,7 @@ export function validateTrackContent<TLesson extends UnifiedLesson = UnifiedLess
         if (lesson.pythonTemplate.trim().length <= 20) {
           error(`${lp}.pythonTemplate`, 'pythonTemplate must be > 20 chars');
         }
-      } else {
+      } else if (lesson.kind === 'design') {
         if (!isHttpsUrl(lesson.referenceUrl)) {
           error(
             `${lp}.referenceUrl`,
@@ -690,6 +691,106 @@ export function validateTrackContent<TLesson extends UnifiedLesson = UnifiedLess
               `${lp}.buildingBlocks[${k}]`,
               `Unknown toolkit buildingBlock id "${blockId}"`,
             );
+          }
+        });
+      } else if (lesson.kind === 'lab') {
+        if (!isHttpsUrl(lesson.referenceUrl)) {
+          error(
+            `${lp}.referenceUrl`,
+            `referenceUrl must be valid https:// URL: "${lesson.referenceUrl}"`,
+          );
+        }
+        if (!isNonEmpty(lesson.referenceSource)) {
+          error(`${lp}.referenceSource`, 'referenceSource must be non-empty');
+        }
+        if (!LAB_EXERCISE_TYPES.has(lesson.exerciseType)) {
+          error(
+            `${lp}.exerciseType`,
+            `Invalid lab exerciseType "${String(lesson.exerciseType)}"; expected one of drill, lab, incident, mock`,
+          );
+        }
+        if (
+          !Number.isFinite(lesson.timeboxMinutes) ||
+          lesson.timeboxMinutes < 20 ||
+          lesson.timeboxMinutes > 60
+        ) {
+          error(
+            `${lp}.timeboxMinutes`,
+            `Expected 20..60 minutes, got ${lesson.timeboxMinutes}`,
+          );
+        }
+        checkBilingual(lesson.objective, `${lp}.objective`, { minEnLength: 11, minViLength: 1 });
+        if (!isNonEmpty(lesson.environment)) {
+          error(`${lp}.environment`, 'environment must be non-empty');
+        }
+
+        if (lesson.prerequisites.length < 2) {
+          error(
+            `${lp}.prerequisites`,
+            `Expected >= 2 prerequisites, got ${lesson.prerequisites.length}`,
+          );
+        }
+        lesson.prerequisites.forEach((req, k) => {
+          checkBilingual(req, `${lp}.prerequisites[${k}]`);
+        });
+
+        if (lesson.steps.length < 3) {
+          error(`${lp}.steps`, `Expected >= 3 steps, got ${lesson.steps.length}`);
+        }
+        lesson.steps.forEach((step, k) => {
+          checkBilingual(step, `${lp}.steps[${k}]`);
+        });
+
+        if (!lesson.configSkeleton || typeof lesson.configSkeleton !== 'object') {
+          error(`${lp}.configSkeleton`, 'configSkeleton object is required');
+        } else {
+          if (!isNonEmpty(lesson.configSkeleton.filename)) {
+            error(`${lp}.configSkeleton.filename`, 'configSkeleton.filename must be non-empty');
+          }
+          if (!isNonEmpty(lesson.configSkeleton.language)) {
+            error(`${lp}.configSkeleton.language`, 'configSkeleton.language must be non-empty');
+          }
+          if (
+            typeof lesson.configSkeleton.code !== 'string' ||
+            lesson.configSkeleton.code.trim().length <= 20
+          ) {
+            error(`${lp}.configSkeleton.code`, 'configSkeleton.code must be > 20 chars');
+          }
+        }
+
+        if (lesson.verificationChecks.length < 2) {
+          error(
+            `${lp}.verificationChecks`,
+            `Expected >= 2 verificationChecks, got ${lesson.verificationChecks.length}`,
+          );
+        }
+        lesson.verificationChecks.forEach((check, k) => {
+          if (!isNonEmpty(check.command)) {
+            error(
+              `${lp}.verificationChecks[${k}].command`,
+              'verificationCheck command must be non-empty',
+            );
+          }
+          checkBilingual(check.expected, `${lp}.verificationChecks[${k}].expected`);
+        });
+
+        if (lesson.troubleshooting.length < 2) {
+          error(
+            `${lp}.troubleshooting`,
+            `Expected >= 2 troubleshooting items, got ${lesson.troubleshooting.length}`,
+          );
+        }
+        lesson.troubleshooting.forEach((item, k) => {
+          checkBilingual(item.question, `${lp}.troubleshooting[${k}].question`);
+          checkBilingual(item.answer, `${lp}.troubleshooting[${k}].answer`);
+        });
+
+        if (lesson.tools.length < 1) {
+          error(`${lp}.tools`, 'Expected >= 1 tool id');
+        }
+        lesson.tools.forEach((toolId, k) => {
+          if (!toolkitIds.has(toolId)) {
+            error(`${lp}.tools[${k}]`, `Unknown toolkit tool id "${toolId}"`);
           }
         });
       }

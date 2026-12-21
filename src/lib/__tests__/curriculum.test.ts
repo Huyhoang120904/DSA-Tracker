@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isDsaProblem } from '@/lib/studyItem';
 import { DSA_TRACK } from '@/tracks/dsa';
 
 const ALL_PROBLEMS = DSA_TRACK.items;
@@ -30,7 +31,7 @@ describe('curriculum integrity', () => {
     const nums = new Set<number>();
 
     for (const p of ALL_PROBLEMS) {
-      if (p.kind === 'design') throw new Error(`Unexpected design item in DSA track: ${p.id}`);
+      if (!isDsaProblem(p)) throw new Error(`Unexpected non-DSA item in DSA track: ${p.id}`);
       expect(ids.has(p.id)).toBe(false);
       ids.add(p.id);
       expect(nums.has(p.leetcodeNum)).toBe(false);

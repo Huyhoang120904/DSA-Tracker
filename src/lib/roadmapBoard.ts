@@ -6,7 +6,7 @@ import {
   StudyItem,
 } from '@/data/types';
 import { TrackRuntime } from '@/tracks/types';
-import { isDesignProblem } from './studyItem';
+import { isDesignProblem, isLabExercise } from './studyItem';
 
 export type RingMetricMode = 'mastered' | 'attempted';
 export type NodeStatus = 'mastered' | 'in-progress' | 'needs-review' | 'untouched';
@@ -118,7 +118,7 @@ export interface PickRandomUnsolvedOptions {
 }
 
 const DIFFICULTY_ORDER = ['Easy', 'Medium', 'Hard'] as const;
-const EXERCISE_TYPE_ORDER = ['drill', 'design', 'mock'] as const;
+const EXERCISE_TYPE_ORDER = ['drill', 'design', 'lab', 'incident', 'mock'] as const;
 
 const DEFAULT_BREAKDOWN_LABELS: Record<Language, Record<string, string>> = {
   en: {
@@ -127,6 +127,8 @@ const DEFAULT_BREAKDOWN_LABELS: Record<Language, Record<string, string>> = {
     Hard: 'Hard',
     drill: 'Drill',
     design: 'Design',
+    lab: 'Lab',
+    incident: 'Incident',
     mock: 'Mock',
   },
   vi: {
@@ -135,6 +137,8 @@ const DEFAULT_BREAKDOWN_LABELS: Record<Language, Record<string, string>> = {
     Hard: 'Khó',
     drill: 'Drill',
     design: 'Thiết kế',
+    lab: 'Lab',
+    incident: 'Sự cố',
     mock: 'Mock',
   },
 };
@@ -162,6 +166,8 @@ function getBreakdownTone(dimension: BreakdownDimension, key: string): Breakdown
   if (dimension === 'exerciseType') {
     if (key === 'drill') return 'green';
     if (key === 'design') return 'primary';
+    if (key === 'lab') return 'primary';
+    if (key === 'incident') return 'red';
     if (key === 'mock') return 'yellow';
     return 'neutral';
   }
@@ -169,7 +175,7 @@ function getBreakdownTone(dimension: BreakdownDimension, key: string): Breakdown
 }
 
 function getItemExerciseType(item: StudyItem): string | undefined {
-  if (isDesignProblem(item)) {
+  if (isDesignProblem(item) || isLabExercise(item)) {
     return item.exerciseType;
   }
   const maybe = (item as unknown as { exerciseType?: unknown }).exerciseType;

@@ -5,6 +5,7 @@ import { exportToMarkdown } from '../src/lib/exporters';
 import { generateSchedule } from '../src/lib/scheduler';
 import { DSA_TRACK } from '../src/tracks/dsa';
 import { SYSTEM_DESIGN_TRACK } from '../src/tracks/systemDesign';
+import { DEVOPS_TRACK } from '../src/tracks/devops';
 import type { TrackRuntime } from '../src/tracks/types';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -39,3 +40,4 @@ function writeScheduleMarkdown(track: TrackRuntime, filename: string) {
 
 writeScheduleMarkdown(DSA_TRACK, 'SCHEDULE.md');
 writeScheduleMarkdown(SYSTEM_DESIGN_TRACK, 'SCHEDULE_SYSTEM_DESIGN.md');
+writeScheduleMarkdown(DEVOPS_TRACK, 'SCHEDULE_DEVOPS.md');
